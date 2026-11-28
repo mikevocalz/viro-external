@@ -6,7 +6,7 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 PARENT="$(dirname "$ROOT")"
-readonly VIRO_SHA="86b989271bdb6d28c5e5be4baa45e6034d1c1318"
+readonly VIRO_SHA="baa1a3787a80b61d15b3b07cb9b9d22ada359705"
 readonly VIROCORE_SHA="8112fb1cf0408b8203b568ce72cec10bfef5f29e"
 
 sync_repo() {

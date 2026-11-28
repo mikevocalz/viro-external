@@ -141,6 +141,21 @@ describe("mountNativeRivePanel", () => {
     mount.dispose();
   });
 
+  test("the material stays untagged so Viro hands the panel its Surface", () => {
+    // viro 3.3.0-moyo.1 picks the canvasSource mode per value. `producer: "nitro"`
+    // means a Nitro CanvasSurface owns the buffer (a lookup by id on rive.5);
+    // a value without it gets the Viro-owned Surface through CanvasSurfaces,
+    // which RiveSurfaceLink subscribes to. Tagging this value would draw nothing.
+    for (const cornerRadiusM of [0, 0.021]) {
+      const fake = createFakeRive();
+      const materials = createFakeMaterials(fake.log);
+      const { options } = mountOptions(fake, materials, { cornerRadiusM });
+      const mount = mountNativeRivePanel(options);
+      assert.equal(Object.hasOwn(materials.created[0].chrome.diffuseTexture, "producer"), false);
+      mount.dispose();
+    }
+  });
+
   test("dispose ends the listener and the panel before deleting the material", async () => {
     const fake = createFakeRive();
     const materials = createFakeMaterials(fake.log);

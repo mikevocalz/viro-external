@@ -1,5 +1,24 @@
 # viro-external — DECISIONS.md (workspace-level)
 
+## 2026-11-28 — CI links Viro 3.3.0-moyo.1
+
+1. **`VIRO_REVISION`, `VIRO_SHA`, the checkout-viro ref and `VIRO_FORK_VERSIONS`
+   move to viro `main` `baa1a3787a80b61d15b3b07cb9b9d22ada359705`
+   (`3.3.0-moyo.1`, viro #88).** 3.3.0-moyo.0 picked the Android canvasSource
+   mode once per app from the Nitro classes it shipped, so an app with
+   nitro-canvas-in-Vision rive.5 sent every value to the lookup path and the
+   native whiteboard and Rive panels, which subscribe to `CanvasSurfaces`, drew
+   blank. moyo.1 decides per value: `producer: "nitro"` (added by viro's
+   `useCanvasPanel`) takes the Nitro path, and an untagged value always gets
+   the Viro-owned Surface. `VIROCORE_SHA` stays at `8112fb1`; the renderer did
+   not change. The move is a fast-forward of one commit.
+2. **native-panels keeps its canvasSource values untagged.** A new
+   `rive-panel.test.mjs` case fails if `mountNativeRivePanel` ever adds a
+   `producer` key. The `QuickDrawBoardSurface` docs now tell hosts to build
+   the whiteboard material without the tag and not through viro's
+   `useCanvasPanel`: Android gives a tagged value to the Nitro path, never to
+   `CanvasSurfaces`.
+
 ## 2026-11-28 — CI links the Viro 3.3.0 fork
 
 1. **`VIRO_REVISION`, `VIRO_SHA`, the checkout-viro ref and `VIRO_FORK_VERSIONS`
