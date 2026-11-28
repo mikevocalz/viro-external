@@ -1,5 +1,22 @@
 # viro-external — DECISIONS.md (workspace-level)
 
+## 2026-11-28 — CI links the Viro 3.3.0 fork
+
+1. **`VIRO_REVISION`, `VIRO_SHA`, the checkout-viro ref and `VIRO_FORK_VERSIONS`
+   move to viro `main` `86b989271bdb6d28c5e5be4baa45e6034d1c1318`
+   (`3.3.0-moyo.0`)**: the upstream ReactVision v3.3.0 merge, virocore 3.3.0
+   binaries and the nitro-canvas-in-Vision rive.5 `nitro_canvas_lookup_v2`
+   bridge. `VIROCORE_SHA` moves to virocore `main` `8112fb1` (v3.3.0), the
+   source those binaries came from. Both moves are fast-forwards (viro 4
+   commits, virocore 1). The sync script and the protected checkout now refuse
+   anything but a `3.3.0-moyo.*` Viro and ViroCore release notes with `## v3.3.0`.
+2. **`check-manifests.mjs` fails instead of warning** when the pinned fork
+   version falls outside the shared `@reactvision/react-viro` range. With the
+   pin inside the range, the warning had nothing left to report, and a future
+   pin that drifts out should stop CI rather than print a line.
+3. The sync script keeps the name `sync-viro-3-1.sh`: `release.sh` reads it by
+   path at the ref it checks, and a rename would break checks of older refs.
+
 ## 2026-11-27 — npm refresh: Expo 58.1, Nitro nightly.138, QuickDraw 0.3, Viro 3.3 peers
 
 1. **Expo-managed packages follow `expo@58.1.0`'s `bundledNativeModules.json`,
@@ -29,10 +46,10 @@
 4. **`@reactvision/react-viro` peers and devDependencies are
    `>=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0`.** `check-manifests.mjs` now
    parses `||`, requires the range to accept 3.3.0 and 3.3.0-moyo.0, and
-   rejects 3.0.x, 3.1.0-moyo.0 and 3.2.0. The workspace still links the fork
+   rejects 3.0.x, 3.1.0-moyo.0 and 3.2.0. The workspace still linked the fork
    through the `link:../viro` override at `8075d97` (3.1.0-moyo.0), because the
-   3.3.0 fork sync is not published. The checker prints a warning naming the
-   pin until it moves. `react-native-viro-webrtc` gained the same
+   3.3.0 fork sync had not landed, and the checker printed a warning naming the
+   pin. The 2026-11-28 entry moves the pin. `react-native-viro-webrtc` gained the same
    devDependency as every other Viro package: without one, pnpm 12.23
    auto-installed stock 3.3.0 from npm for its peer instead of applying the
    override.

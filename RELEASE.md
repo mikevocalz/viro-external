@@ -43,7 +43,7 @@ Porting expo-pico's release-branch workflow here would give viro-external real `
 
 After #80, every viro-external package that peers on react-viro asks for `>=3.1.0-moyo.0 <4.0.0`. An app on an older fork build (MoyoLearn's vendored 3.0.1-moyo.1) fails that peer check until it moves to 3.1.0-moyo.0.
 
-Since 2026-11-27 the range is `>=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0`: stock ReactVision 3.3.0 from npm and the fork's 3.3.0 sync (`3.3.0-moyo.0`, not yet published) both satisfy it, and 3.1.0-moyo.0 does not. CI still links the fork at `8075d97` (3.1.0-moyo.0), so `pnpm install` reports an unmet peer for it and `check-manifests.mjs` prints a warning until `VIRO_REVISION`, `VIRO_SHA` and the checkout-viro ref move to the 3.3.0 fork commit.
+Since 2026-11-27 the range is `>=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0`: stock ReactVision 3.3.0 from npm and the fork's 3.3.0 sync (`3.3.0-moyo.0`) both satisfy it, and 3.1.0-moyo.0 does not. Since 2026-11-28 CI links the fork at viro `main` `86b9892` (`3.3.0-moyo.0`), so `pnpm install` reports no unmet Viro peer. `check-manifests.mjs` fails the run if the pinned fork version ever falls outside the range.
 
 ### What the apps use today
 
@@ -70,7 +70,7 @@ Each step needs the previous one merged and its CI green.
 3. **viro-external**: #80, then #81. #81's head contains #80's.
 4. **expo-pico**: #43, then #44 and #45. #45 is stacked on #43 (its base is `chore/expo-58-nitro-v1`, and its head contains `e501aa2`); retarget it to `main` once #43 merges. #44 targets `main` directly.
 
-#78 pins viro-external's Viro source (`VIRO_SHA` in `scripts/sync-viro-3-1.sh`, `VIRO_REVISION` in `scripts/ci/check-viro-access.mjs`, the protected CI checkout in `.github/actions/checkout-viro/action.yml`) to viro `main` `8075d97`, the commit tagged `v3.1.0-moyo.0`, and `VIROCORE_SHA` to virocore `main` `8a5bdc4`. Move them together the next time viro or virocore `main` advances, and add the new Viro SHA to `VIRO_FORK_VERSIONS` in `scripts/ci/check-manifests.mjs`.
+#78 pinned viro-external's Viro source (`VIRO_SHA` in `scripts/sync-viro-3-1.sh`, `VIRO_REVISION` in `scripts/ci/check-viro-access.mjs`, the protected CI checkout in `.github/actions/checkout-viro/action.yml`) to viro `main` `8075d97` (`v3.1.0-moyo.0`) and `VIROCORE_SHA` to virocore `main` `8a5bdc4`. On 2026-11-28 they moved to viro `main` `86b9892` (`3.3.0-moyo.0`: the upstream v3.3.0 merge, virocore 3.3.0 binaries and the rive.5 `nitro_canvas_lookup_v2` bridge) and virocore `main` `8112fb1` (v3.3.0). The script keeps its `3-1` file name because `release.sh` reads it by path at older refs. Move them together the next time viro or virocore `main` advances, and add the new Viro SHA to `VIRO_FORK_VERSIONS` in `scripts/ci/check-manifests.mjs`.
 
 ## What CI produces after each merge
 

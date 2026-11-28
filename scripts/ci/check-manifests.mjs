@@ -14,6 +14,7 @@ const VIRO_FORK_VERSIONS = {
   '017d5f8380efdfc88b62812c9c486d199822f6e2': '3.1.0-moyo.0',
   'c6a0dbc3033f50b74aeaba54a10ba768a1f5f275': '3.1.0-moyo.0',
   '8075d97bb3584a04a76a0cda7846dfe5fc2ae483': '3.1.0-moyo.0',
+  '86b989271bdb6d28c5e5be4baa45e6034d1c1318': '3.3.0-moyo.0',
 };
 // Versions the peer range must accept: stock ReactVision 3.3.0 from npm and
 // the fork's 3.3.0 sync. Older stock and fork builds must be rejected, so an
@@ -165,16 +166,15 @@ for (const version of REJECTED_VIRO) {
     throw new Error(`@reactvision/react-viro range "${viroRange}" accepts ${version}, which predates the 3.3.0 API`);
   }
 }
-// CI links the fork at VIRO_REVISION. Until that pin moves to a 3.3.0 fork
-// commit, pnpm reports an unmet peer for it; say so on every run rather than
-// letting the mismatch pass unnoticed.
-const pinMatches = satisfies(viroForkVersion, viroRange);
-if (!pinMatches) {
-  console.log(`::warning::CI links Viro ${VIRO_REVISION} (${viroForkVersion}), which "${viroRange}" rejects. Move VIRO_REVISION, VIRO_SHA and the checkout-viro ref to the 3.3.0-moyo fork commit when it lands.`);
+// CI links the fork at VIRO_REVISION through the link:../viro override, so the
+// pinned fork must satisfy the range every package peers on. Otherwise pnpm
+// reports an unmet peer and CI typechecks against a Viro no app may install.
+if (!satisfies(viroForkVersion, viroRange)) {
+  throw new Error(`CI links Viro ${VIRO_REVISION} (${viroForkVersion}), which "${viroRange}" rejects; move VIRO_REVISION, VIRO_SHA and the checkout-viro ref to a fork commit inside the range`);
 }
 if (/^---$/m.test(readFileSync('pnpm-lock.yaml', 'utf8'))) {
   throw new Error('pnpm-lock.yaml must be a single YAML document');
 }
 if (nitroPackages === 0) throw new Error('no package has nitrogen/generated; the Nitro peer check ran on nothing');
 console.log(`${names.size} unique package manifests checked; premium runtime manifests are Nitro/Mux-free; ${nitroPackages} Nitro packages peer on their pinned Nitro.`);
-console.log(`${viroRanges.size} @reactvision/react-viro entries use "${viroRange}", which accepts ${ACCEPTED_VIRO.join(', ')} and rejects ${REJECTED_VIRO.join(', ')}; the CI pin (${viroForkVersion}) ${pinMatches ? 'satisfies' : 'does not satisfy'} it; no files allowlist publishes ${[...AGENT_FILES].join(', ')}.`);
+console.log(`${viroRanges.size} @reactvision/react-viro entries use "${viroRange}", which accepts ${ACCEPTED_VIRO.join(', ')} and rejects ${REJECTED_VIRO.join(', ')}; the CI pin (${viroForkVersion}) satisfies it; no files allowlist publishes ${[...AGENT_FILES].join(', ')}.`);
