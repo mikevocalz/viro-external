@@ -7,9 +7,14 @@ import type { QuickDrawBoardSession } from "./QuickDrawBoardSession";
 
 /**
  * The Viro `canvasSource` material the native renderer draws into. The host
- * allocates it (nitro-canvas `createCanvasSurface` plus `canvasSource`, as
- * viro's `components/CanvasPanel/useCanvasPanel.ts` does) and keeps it alive
- * while the board shows.
+ * creates it and keeps it alive while the board shows. Its `diffuseTexture` is
+ * `{ canvasSource: surfaceId, width: widthPx, height: heightPx }` with no
+ * `producer` key: the renderer draws into the Surface Viro publishes through
+ * `CanvasSurfaces` (Android), and Viro 3.3.0-moyo.1 gives that Surface only to
+ * untagged values. Do not build it with viro's `useCanvasPanel` or
+ * `canvasTextureValue`, which tag the value `producer: "nitro"` for Nitro
+ * CanvasSurfaces. Take the id from a source that cannot collide with
+ * nitro-canvas-in-Vision's ids, as `allocateRiveSurfaceId` does.
  *
  * @see {@linkcode QuickDrawNativeBoardProps.surface}
  */
