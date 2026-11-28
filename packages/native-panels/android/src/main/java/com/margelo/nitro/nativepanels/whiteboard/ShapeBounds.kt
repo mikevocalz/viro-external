@@ -6,7 +6,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** `localBounds` and `pageBounds` from `shapes.js` (QuickDraw 0.2.0). */
+/** `localBounds` and `pageBounds` from `shapes.js` (QuickDraw 0.3.0). */
 internal class ShapeBounds(private val layouts: TextLayoutEngine) {
   /** Bounds in the shape's local frame (origin at x/y, unrotated). */
   fun localBounds(shape: BoardShape): BoardRect =

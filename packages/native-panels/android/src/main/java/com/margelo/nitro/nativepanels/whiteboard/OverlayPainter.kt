@@ -8,7 +8,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * `_renderOverlay` from `editor.js` (QuickDraw 0.2.0): selection chrome,
+ * `_renderOverlay` from `editor.js` (QuickDraw 0.3.0): selection chrome,
  * marquees, eraser trails and laser trails. The canvas is in view units
  * (board units before the camera); page points are mapped with the camera
  * here so line widths stay constant at any zoom. Render thread only.

@@ -88,7 +88,21 @@ class BoardJsonParserTest {
     assertEquals(FillStyle.NONE, shape.fill)
     assertEquals(GeoKind.RECTANGLE, shape.geo)
     assertEquals(StrokeSize.S, shape.labelSize)
+    assertEquals(1.0, shape.labelScale, 0.0)
     assertEquals(0.0, shape.rot, 0.0)
+  }
+
+  @Test
+  fun readsCloudGeoAndLabelScale() {
+    val geo = """{"id":"g","typeName":"shape","type":"geo","x":0,"y":0,"props":{"geo":"cloud","w":10,"h":5,"labelScale":1.5}}"""
+    val shape = BoardJsonParser.parseDiff("""{"added":{"g":$geo}}""").puts.single() as GeoShape
+    assertEquals(GeoKind.CLOUD, shape.geo)
+    assertEquals(1.5, shape.labelScale, 0.0)
+    val zero = geo.replace("1.5", "0")
+    assertEquals(1.0, (BoardJsonParser.parseDiff("""{"added":{"g":$zero}}""").puts.single() as GeoShape).labelScale, 0.0)
+    expectThrows<BoardParseException>("negative labelScale") {
+      BoardJsonParser.parseDiff("""{"added":{"g":${geo.replace("1.5", "-1")}}}""")
+    }
   }
 
   @Test

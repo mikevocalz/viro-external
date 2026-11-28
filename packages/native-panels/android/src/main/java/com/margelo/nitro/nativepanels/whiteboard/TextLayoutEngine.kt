@@ -6,7 +6,7 @@ import kotlin.math.max
 
 /**
  * `textLayout`, `noteLayout`, `geoLabelLayout` and `wrapLines` from
- * `shapes.js` (QuickDraw 0.2.0). Layouts are cached per shape instance;
+ * `shapes.js` (QuickDraw 0.3.0). Layouts are cached per shape instance;
  * records are immutable, so an edited shape is a new instance and misses.
  * Used only on the render thread.
  */
@@ -58,7 +58,7 @@ internal class TextLayoutEngine(private val measurer: TextMeasurer) {
   fun labelLayout(shape: GeoShape): TextBlockLayout? {
     if (shape.label.isEmpty()) return null
     cache[shape]?.let { return it }
-    val fontSize = shape.labelSize.fontSize
+    val fontSize = shape.labelSize.fontSize * shape.labelScale
     val lineHeight = fontSize * 1.3
     val lines = wrapLines(shape.label, shape.font, fontSize, max(24.0, shape.w - BoardPalette.LABEL_PAD * 2))
     val layout = TextBlockLayout(

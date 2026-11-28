@@ -1,7 +1,7 @@
 import { strokeOutline } from "@quickdrawjs/core";
 import type { ShapeRecord } from "@quickdrawjs/core";
 
-// `palette.js` INK_SIZES in @quickdrawjs/core 0.2.0; not re-exported by the index.
+// `palette.js` INK_SIZES in @quickdrawjs/core 0.3.0; not re-exported by the index.
 const INK_SIZES: Record<string, number> = { s: 3.4, m: 5.2, l: 6.5, xl: 10 };
 
 /**

@@ -7,7 +7,8 @@ internal enum class GeoKind(val id: String) {
   TRIANGLE("triangle"),
   DIAMOND("diamond"),
   HEXAGON("hexagon"),
-  STAR("star");
+  STAR("star"),
+  CLOUD("cloud");
 
   companion object {
     /** `geometry.js` draws a missing or unknown kind as a rectangle. */

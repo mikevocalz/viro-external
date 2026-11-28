@@ -25,6 +25,33 @@ class BoardGeometryTest {
   }
 
   @Test
+  fun bowedRectangleMatchesQuickDraw() {
+    // node: bowPolygon(geoPolygon('rectangle', 120, 80), 'shape:geo1') from @quickdrawjs/core 0.3.0
+    val pts = BoardGeometry.bowPolygon(BoardGeometry.geoPolygon(GeoKind.RECTANGLE, 120.0, 80.0), "shape:geo1")
+    assertEquals(84, pts.size)
+    val first = doubleArrayOf(-0.22828744968865067, -0.19108953424729408, 9.0096989926605104, -0.056369011337610408)
+    assertArrayEquals(first, pts.copyOfRange(0, 4), 1e-9)
+    assertArrayEquals(doubleArrayOf(-0.20066681268164288, 9.7956100144585925), pts.copyOfRange(82, 84), 1e-9)
+  }
+
+  @Test
+  fun cloudPolygonMatchesQuickDraw() {
+    // node: cloudPolygon(100, 50) from @quickdrawjs/core 0.3.0
+    val pts = BoardGeometry.geoPolygon(GeoKind.CLOUD, 100.0, 50.0)
+    assertEquals(168, pts.size)
+    assertArrayEquals(doubleArrayOf(15.0, 31.0, 12.021412037037036, 30.552951388888882), pts.copyOfRange(0, 4), 1e-12)
+    assertArrayEquals(doubleArrayOf(15.769097222222223, 31.030381944444443), pts.copyOfRange(166, 168), 1e-12)
+  }
+
+  @Test
+  fun wobbledCloudMatchesQuickDraw() {
+    // node: wobblePolyline(cloudPolygon(100, 50), 'shape:cloud', { step: 30, amp: min(0.8, 150 / 400 + 0.3) })
+    val pts = BoardGeometry.wobblePolyline(BoardGeometry.cloudPolygon(100.0, 50.0), "shape:cloud", 30.0, min(0.8, 150.0 / 400 + 0.3))
+    assertEquals(168, pts.size)
+    assertArrayEquals(doubleArrayOf(15.764715557109499, 31.141300667012295), pts.copyOfRange(166, 168), 1e-9)
+  }
+
+  @Test
   fun starStartsAtTheTopPoint() {
     val star = BoardGeometry.geoPolygon(GeoKind.STAR, 100.0, 50.0)
     assertEquals(20, star.size)
