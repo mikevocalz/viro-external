@@ -40,7 +40,7 @@ The native-panels library (`libNitroNativePanels.so`) has not been built with Gr
 
 ### Not performance evidence
 
-These exist and are worth having, but they say nothing about speed or memory: 16 node tests and 45 JUnit tests for the whiteboard, 15 node tests and one host C++ test for the Rive objects ([capabilities](CAPABILITIES.md)), the virocore geometry and coverage scripts, and kotlinc or NDK clang compiles. Passing them is not a frame-time result.
+These exist and are worth having, but they say nothing about speed or memory: 16 node tests and 70 JUnit tests for the whiteboard, 15 node tests and one host C++ test for the Rive objects ([capabilities](CAPABILITIES.md)), the virocore geometry and coverage scripts, and kotlinc or NDK clang compiles. Passing them is not a frame-time result.
 
 ## Budgets
 

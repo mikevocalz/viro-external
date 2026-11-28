@@ -40,8 +40,8 @@ Short version of the runbook:
 1. Copy the Platform Lab project, then sync the runtime into it:
 
    ```bash
-   npx -y pnpm@12.8.1 --filter @viro-external/specs specs:doctor -- --project "/abs/path/MyAppSpecs"
-   npx -y pnpm@12.8.1 --filter @viro-external/specs specs:sync -- --project "/abs/path/MyAppSpecs"
+   npx -y pnpm@12.23.0 --filter @viro-external/specs specs:doctor -- --project "/abs/path/MyAppSpecs"
+   npx -y pnpm@12.23.0 --filter @viro-external/specs specs:sync -- --project "/abs/path/MyAppSpecs"
    ```
 
    Resyncing a wired project keeps its `.meta` files and your edits. The doctor fails if a required package is missing or below its minimum; [SyncAndDoctor.md](./SyncAndDoctor.md) lists the checks.

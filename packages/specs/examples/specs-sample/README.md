@@ -21,7 +21,7 @@ A two-tab Spectacles page built on `ViroSpecsPresentationHost`: a header with on
 1. Sync the runtime into your project. Resyncing a wired project keeps its `.meta` files and your edits:
 
    ```bash
-   npx -y pnpm@12.8.1 --filter @viro-external/specs specs:sync -- --project "/abs/path/MyAppSpecs"
+   npx -y pnpm@12.23.0 --filter @viro-external/specs specs:sync -- --project "/abs/path/MyAppSpecs"
    ```
 
 2. Copy `SpecsSampleApp.ts` and `SpecsSampleLayout.ts` to `<project>/Assets/SpecsSample/`. The imports expect `Assets/ViroSpecs/lens/` one folder up.

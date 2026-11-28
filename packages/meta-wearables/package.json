@@ -1,6 +1,6 @@
 {
   "name": "@viro-external/meta-wearables",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Meta Wearables Device Access Toolkit 1.0 native transport for React Native/Viro apps.",
   "main": "src/index.ts",
   "types": "src/index.ts",
@@ -25,10 +25,10 @@
     "react-native": ">=0.88.0-rc.0 <0.89.0"
   },
   "devDependencies": {
-    "@expo/config-plugins": "58.0.12",
+    "@expo/config-plugins": "58.0.14",
     "@viro-external/xr-contract": "workspace:*",
-    "expo": "58.0.23",
-    "expo-modules-core": "58.0.30",
+    "expo": "58.1.0",
+    "expo-modules-core": "58.2.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

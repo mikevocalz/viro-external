@@ -8,7 +8,7 @@ Runtime images (`registerImage`, PR #69) and scroll groups (`scroll`, PR #70) ar
 
 To write the Lens UI itself (layouts, buttons, lists, data, WebView), see [BuildingSpecsApps.md](./BuildingSpecsApps.md) and the runnable sample in [`examples/specs-sample/`](../examples/specs-sample/README.md).
 
-Run every package script from the repo root. The local `pnpm` shim on the machine used for this runbook is broken, so the commands go through `npx -y pnpm@12.8.1`, the version pinned in the root `packageManager`. A working `pnpm` 12.8.1 runs the same commands.
+Run every package script from the repo root. The local `pnpm` shim on the machine used for this runbook is broken, so the commands go through `npx -y pnpm@12.23.0`, the version pinned in the root `packageManager`. A working `pnpm` 12.23.0 runs the same commands.
 
 ## Procedure
 
@@ -21,7 +21,7 @@ The scripts expect exactly one `.esproj` in the folder you pass them. Do not lea
 ### 2. Check the project
 
 ```bash
-npx -y pnpm@12.8.1 --filter @viro-external/specs specs:doctor -- --project "/abs/path/MyAppSpecs"
+npx -y pnpm@12.23.0 --filter @viro-external/specs specs:doctor -- --project "/abs/path/MyAppSpecs"
 ```
 
 `specs:doctor` fails unless the folder has one `.esproj`, `targetPlatform: Spectacles`, Lens Studio 5.22 or later, and every required Lens package at or above its minimum version. It reads the version from each package's `package.native`, so an empty or outdated archive fails too. Install or update the package it names through the Asset Library (see [README step 3](../README.md#3-install-lens-packages)). [SyncAndDoctor.md](./SyncAndDoctor.md) lists every check. Installing a package through the MCP also drops its demo objects into the scene; delete them.
@@ -31,8 +31,8 @@ If the Lens fetches `http://` URLs (a local dev server) or uses WebView, tick **
 ### 3. Sync the Lens runtime
 
 ```bash
-npx -y pnpm@12.8.1 --filter @viro-external/specs specs:validate-lens
-npx -y pnpm@12.8.1 --filter @viro-external/specs specs:sync -- --project "/abs/path/MyAppSpecs"
+npx -y pnpm@12.23.0 --filter @viro-external/specs specs:validate-lens
+npx -y pnpm@12.23.0 --filter @viro-external/specs specs:sync -- --project "/abs/path/MyAppSpecs"
 ```
 
 `specs:sync` copies the production runtime to `<project>/Assets/ViroSpecs/lens/`. Add `--with-validation` for the LEAF scenarios, AiPreviewAgent checks and Platform Lab, which go to `Assets/ViroSpecsValidation/lens/` and need the Leaf and AiPreviewAgent packages. The sync replaces files in place and never touches `.meta` files, so Inspector references survive a resync. It keeps any file you edited and lists it; `--force-overwrite <path>` replaces one.
@@ -115,7 +115,7 @@ The same checks run through the Lens Studio MCP without touching the screen:
 
 These are the checks that exist in the repo. None of them compiles `lens/` the way Lens Studio does, so they back up step 9 and do not replace it.
 
-| Command (`npx -y pnpm@12.8.1 --filter <pkg> <script>`) | What it checks |
+| Command (`npx -y pnpm@12.23.0 --filter <pkg> <script>`) | What it checks |
 | --- | --- |
 | `@viro-external/xr-contract build` | Builds the contract `specs` depends on. Run it before `specs build` |
 | `@viro-external/specs typecheck` | `tsc --noEmit` over `src/`. Does not cover `lens/` |
@@ -200,4 +200,4 @@ Lens Studio AI needs the developer logged in to Lens Studio.
 
 ### `pnpm` fails on this machine
 
-The local `pnpm` shim is broken. Use `npx -y pnpm@12.8.1 <cmd>`.
+The local `pnpm` shim is broken. Use `npx -y pnpm@12.23.0 <cmd>`.

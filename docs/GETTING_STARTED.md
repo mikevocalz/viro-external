@@ -19,7 +19,7 @@ git clone https://github.com/mikevocalz/viro-external.git
 cd viro-external
 bash scripts/sync-viro-3-1.sh   # clones or safely fast-forwards sibling 3.1 source repos
 corepack enable
-corepack prepare pnpm@12.8.1 --activate
+corepack prepare pnpm@12.23.0 --activate
 pnpm install --frozen-lockfile --strict-peer-dependencies=false
 ```
 
