@@ -13,7 +13,7 @@ Status on 2026-11-04: every PR in the merge order below is an open draft. `scrip
 | `@reactvision/react-viro` 3.1.0-moyo.0 | mikevocalz/viro, tag `v3.1.0-moyo.0` (created by `release.sh --push` on the merge commit), or a `main` SHA | `"github:mikevocalz/viro#v3.1.0-moyo.0"` or `"github:mikevocalz/viro#<sha>"`. Always give a ref: the repo's default branch is `decax9-three-panel`, not `main`. |
 | `@viro-external/*`, `react-native-viro-mux`, `react-native-viro-webrtc` | mikevocalz/viro-external, tag `release-<date>` (created by `release.sh --push`) | No `github:` spec works yet (see below). Check out the tag next to the app and use `link:`, or vendor `pnpm pack` tarballs built at the tag and use `file:`. |
 | virocore | mikevocalz/virocore `main` SHA, pinned by viro-external's `scripts/sync-viro-3-1.sh` (#78) | None. Apps get the renderer from react-viro (`android/viro_renderer/viro_renderer-release.aar`, `ios/dist/ViroRenderer/ViroKit.framework`) and from `@expo-pico/core` (`plugin/assets/jniLibs/arm64-v8a/libviro_renderer.so`). |
-| `react-native-nitro-modules` | npm (third party) | `1.0.0-alpha.nightly.120.g33ef045b96c0`, the build expo-pico pins. It pulls `nitro-core` at the same version. |
+| `react-native-nitro-modules` | npm (third party) | `1.0.0-alpha.nightly.138.g43e09c161101` since 2026-11-27 (expo-pico pinned nightly.120 when this plan was written). It pulls `nitro-core` at the same version. |
 
 ### expo-pico
 
@@ -42,6 +42,8 @@ viro-external has no release branches. On `main`, every package except `@viro-ex
 Porting expo-pico's release-branch workflow here would give viro-external real `github:` specs. Nobody has done that.
 
 After #80, every viro-external package that peers on react-viro asks for `>=3.1.0-moyo.0 <4.0.0`. An app on an older fork build (MoyoLearn's vendored 3.0.1-moyo.1) fails that peer check until it moves to 3.1.0-moyo.0.
+
+Since 2026-11-27 the range is `>=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0`: stock ReactVision 3.3.0 from npm and the fork's 3.3.0 sync (`3.3.0-moyo.0`, not yet published) both satisfy it, and 3.1.0-moyo.0 does not. CI still links the fork at `8075d97` (3.1.0-moyo.0), so `pnpm install` reports an unmet peer for it and `check-manifests.mjs` prints a warning until `VIRO_REVISION`, `VIRO_SHA` and the checkout-viro ref move to the 3.3.0 fork commit.
 
 ### What the apps use today
 
@@ -158,4 +160,4 @@ Run on 2026-11-04 against the current PR heads, check mode exited 0:
 - MX Ink stylus (virocore #116): never run with a stylus.
 - Meta VR Glasses: not tested.
 - virocore #116, #118 and #119: not run on a headset from their branches.
-- Nitro V1 is still the alpha nightly (`1.0.0-alpha.nightly.120.g33ef045b96c0`).
+- Nitro V1 is still the alpha nightly (`1.0.0-alpha.nightly.138.g43e09c161101`).

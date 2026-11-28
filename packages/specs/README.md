@@ -71,7 +71,7 @@ Moving the snapshot between processes is your job. `SpecsRuntimeTransport` defin
 | Requirement | Version | Where it is checked |
 | --- | --- | --- |
 | Node.js | 22.13.0+ | root `package.json` `engines` |
-| pnpm | 12.8.1 | root `packageManager` |
+| pnpm | 12.23.0 | root `packageManager` |
 | Lens Studio | 5.22.0+ (validated on 5.24.0.26090816) | `specs:doctor` reads `studioVersion` from the `.esproj` |
 | Lens project target | `Spectacles` | `specs:doctor` reads `targetPlatform` |
 | Lens packages | see [step 3](#3-install-lens-packages) | `specs:doctor` reads each installed version and fails below the minimum |

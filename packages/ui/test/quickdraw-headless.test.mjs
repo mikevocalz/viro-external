@@ -400,3 +400,27 @@ describe("headless QuickDraw board", () => {
     assert.throws(() => board.pointerDown(sample(2, 0, 0)), /disposed/);
   });
 });
+
+describe("QuickDraw 0.3.0 cloud geo", () => {
+  test("geoPolygon('cloud') matches QuickDraw's sampled cloud outline", async () => {
+    const { geoPolygon, cloudPolygon } = await import("../src/quickdraw-headless/geometry.ts");
+    const pts = geoPolygon("cloud", 100, 50);
+    // node: cloudPolygon(100, 50) from @quickdrawjs/core 0.3.0 geometry.js
+    assert.equal(pts.length, 168);
+    assert.deepEqual(pts.slice(0, 4), [15, 31, 12.021412037037036, 30.552951388888882]);
+    assert.deepEqual(pts.slice(-2), [15.769097222222223, 31.030381944444443]);
+    assert.deepEqual(cloudPolygon(100, 50), pts);
+  });
+
+  test("a brush over the hollow corner of a cloud's box misses it; one over the cloud hits", () => {
+    const { store, board } = setup();
+    store.put({ id: "shape:cloud", typeName: "shape", type: "geo", x: 0, y: 0, rot: 0, z: 1,
+      props: { geo: "cloud", w: 200, h: 100, color: "black", size: "m", dash: "solid", fill: "none", font: "draw" } });
+    board.setTool("select");
+    // The cloud's box corner (190..200, 0..10) holds no outline: a marquee there selects nothing.
+    stroke(board, 1, [[196, 2], [199, 6]]);
+    assert.deepEqual(board.getEditorState().selection, []);
+    stroke(board, 2, [[90, 40], [110, 60]]);
+    assert.deepEqual(board.getEditorState().selection, ["shape:cloud"]);
+  });
+});

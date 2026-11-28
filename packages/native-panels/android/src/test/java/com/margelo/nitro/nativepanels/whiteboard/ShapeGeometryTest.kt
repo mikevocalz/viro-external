@@ -11,7 +11,7 @@ class ShapeGeometryTest {
     ConnectorShape("shape:c", 0.0, 0.0, 0.0, 1.0, InkColor.BLACK, size, DashStyle.SOLID, dx, dy, bend, hasArrowHead = true)
 
   private fun geo(kind: GeoKind, dash: DashStyle) =
-    GeoShape("shape:g", 0.0, 0.0, 0.0, 1.0, InkColor.BLACK, StrokeSize.M, dash, FillStyle.NONE, kind, 40.0, 20.0, "", StrokeSize.S, BoardFont.DRAW)
+    GeoShape("shape:g", 0.0, 0.0, 0.0, 1.0, InkColor.BLACK, StrokeSize.M, dash, FillStyle.NONE, kind, 40.0, 20.0, "", StrokeSize.S, 1.0, BoardFont.DRAW)
 
   @Test
   fun straightArrowHeadFollowsTheChord() {
@@ -57,6 +57,36 @@ class ShapeGeometryTest {
     ShapeGeometry.geoOutline(sink, geo(GeoKind.RECTANGLE, DashStyle.DRAW))
     assertEquals("Z", sink.commands.last())
     assert(sink.commands.size > 5) { "a wobbled rectangle has more than four corners" }
+  }
+
+  @Test
+  fun solidCloudIsSevenCubicsFromTheStartPoint() {
+    val sink = RecordingPathSink()
+    ShapeGeometry.geoOutline(sink, geo(GeoKind.CLOUD, DashStyle.SOLID))
+    assertEquals(9, sink.commands.size)
+    assertEquals("M 6.0 12.4", sink.commands.first())
+    assert(sink.commands.subList(1, 8).all { it.startsWith("C ") }) { sink.commands.toString() }
+    assertEquals("Z", sink.commands.last())
+  }
+
+  @Test
+  fun drawDashPolygonIsBowedAndJoinedStraight() {
+    val outline = ShapeGeometry.drawnGeoOutline(geo(GeoKind.TRIANGLE, DashStyle.DRAW))
+    assertEquals(false, outline.smooth)
+    val sink = RecordingPathSink()
+    ShapeGeometry.geoOutline(sink, geo(GeoKind.TRIANGLE, DashStyle.DRAW))
+    assert(sink.commands.none { it.startsWith("Q ") }) { "bowed polygons are joined with straight segments" }
+    assertEquals(outline.points.size / 2 + 1, sink.commands.size)
+  }
+
+  @Test
+  fun drawDashEllipseAndCloudAreTracedSmooth() {
+    for (kind in listOf(GeoKind.ELLIPSE, GeoKind.CLOUD)) {
+      assertEquals(true, ShapeGeometry.drawnGeoOutline(geo(kind, DashStyle.DRAW)).smooth)
+      val sink = RecordingPathSink()
+      ShapeGeometry.geoOutline(sink, geo(kind, DashStyle.DRAW))
+      assert(sink.commands.any { it.startsWith("Q ") }) { "$kind is traced with quadratics" }
+    }
   }
 
   @Test

@@ -1,4 +1,4 @@
-// Geometry helpers from @quickdrawjs/core 0.2.0 `src/geometry.js` and
+// Geometry helpers from @quickdrawjs/core 0.3.0 `src/geometry.js` and
 // `src/shapes.js` (MIT). The package's exports map exposes only its index, and
 // the index does not re-export these, so they are carried here unchanged in
 // behavior. Keep them in step with the pinned version.
@@ -62,6 +62,47 @@ export const segIntersectsBounds = (ax: number, ay: number, bx: number, by: numb
   return false;
 };
 
+/** `CLOUD_START`: where the cloud outline begins, as fractions of `w` and `h`. */
+const CLOUD_START: readonly [number, number] = [0.15, 0.62];
+
+/** `CLOUD_CURVES`: cubic segments `[c1x, c1y, c2x, c2y, endX, endY]` in unit space. */
+const CLOUD_CURVES: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
+  [0.02, 0.6, 0.02, 0.38, 0.16, 0.35],
+  [0.16, 0.15, 0.36, 0.1, 0.46, 0.2],
+  [0.54, 0.1, 0.74, 0.1, 0.82, 0.32],
+  [0.98, 0.32, 0.98, 0.58, 0.84, 0.6],
+  [0.82, 0.74, 0.66, 0.8, 0.55, 0.75],
+  [0.44, 0.7, 0.28, 0.78, 0.24, 0.68],
+  [0.22, 0.65, 0.18, 0.62, 0.15, 0.62],
+];
+
+/** `cloudPolygon`: the cloud sampled `steps` times per segment, without the repeated start point. */
+export const cloudPolygon = (w: number, h: number, steps = 12): number[] => {
+  let px = CLOUD_START[0] * w;
+  let py = CLOUD_START[1] * h;
+  const pts = [px, py];
+  for (const [c1x, c1y, c2x, c2y, ex, ey] of CLOUD_CURVES) {
+    const x1 = c1x * w;
+    const y1 = c1y * h;
+    const x2 = c2x * w;
+    const y2 = c2y * h;
+    const x3 = ex * w;
+    const y3 = ey * h;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      pts.push(
+        mt * mt * mt * px + 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t * x3,
+        mt * mt * mt * py + 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t * y3,
+      );
+    }
+    px = x3;
+    py = y3;
+  }
+  pts.length -= 2;
+  return pts;
+};
+
 export const geoPolygon = (geo: string, w: number, h: number): number[] => {
   switch (geo) {
     case "triangle":
@@ -83,6 +124,8 @@ export const geoPolygon = (geo: string, w: number, h: number): number[] => {
       }
       return pts;
     }
+    case "cloud":
+      return cloudPolygon(w, h);
     case "rectangle":
     default:
       return [0, 0, w, 0, w, h, 0, h];

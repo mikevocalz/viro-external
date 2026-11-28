@@ -65,7 +65,7 @@ The scenarios need this branch's `ViroSpecsActionRuntime`,
 viro-external repo root:
 
 ```bash
-npx -y pnpm@12.8.1 --filter @viro-external/specs specs:sync -- --project "/abs/path/to/viro/examples/specs-platform-lab/lens"
+npx -y pnpm@12.23.0 --filter @viro-external/specs specs:sync -- --project "/abs/path/to/viro/examples/specs-platform-lab/lens"
 ```
 
 ### 3. Copy the scenarios

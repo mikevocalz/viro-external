@@ -16,5 +16,7 @@ internal class GeoShape(
   val h: Double,
   val label: String,
   val labelSize: StrokeSize,
+  /** `props.labelScale`, multiplied into the label font size; 1 when absent. */
+  val labelScale: Double,
   val font: BoardFont,
 ) : BoardShape

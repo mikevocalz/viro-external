@@ -9,7 +9,6 @@ package com.margelo.nitro.nativepanels
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
 
 
 /**
@@ -40,23 +39,22 @@ data class WhiteboardRendererOptions(
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is WhiteboardRendererOptions) return false
-    return Objects.deepEquals(this.surfaceId, other.surfaceId)
-      && Objects.deepEquals(this.widthPx, other.widthPx)
-      && Objects.deepEquals(this.heightPx, other.heightPx)
-      && Objects.deepEquals(this.pixelRatio, other.pixelRatio)
-      && Objects.deepEquals(this.cornerRadiusPx, other.cornerRadiusPx)
-      && Objects.deepEquals(this.backgroundColor, other.backgroundColor)
+    return this.surfaceId.toBits() == other.surfaceId.toBits()
+      && this.widthPx.toBits() == other.widthPx.toBits()
+      && this.heightPx.toBits() == other.heightPx.toBits()
+      && this.pixelRatio.toBits() == other.pixelRatio.toBits()
+      && this.cornerRadiusPx.toBits() == other.cornerRadiusPx.toBits()
+      && this.backgroundColor == other.backgroundColor
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      surfaceId,
-      widthPx,
-      heightPx,
-      pixelRatio,
-      cornerRadiusPx,
-      backgroundColor
-    ).contentDeepHashCode()
+    var result = this.surfaceId.hashCode()
+    result = 31 * result + this.widthPx.hashCode()
+    result = 31 * result + this.heightPx.hashCode()
+    result = 31 * result + this.pixelRatio.hashCode()
+    result = 31 * result + this.cornerRadiusPx.hashCode()
+    result = 31 * result + this.backgroundColor.hashCode()
+    return result
   }
 
   companion object {

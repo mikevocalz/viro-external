@@ -169,6 +169,7 @@ internal object BoardJsonParser {
         h = extent(props, "h", propsPath, limits),
         label = optString(props, "label", propsPath, limits),
         labelSize = enumOf(props, "labelSize", propsPath) { StrokeSize.fromId(it, StrokeSize.S) },
+        labelScale = labelScale(props, propsPath),
         font = enumOf(props, "font", propsPath) { BoardFont.fromId(it) },
       )
       "arrow", "line" -> ConnectorShape(
@@ -279,6 +280,13 @@ internal object BoardJsonParser {
     val number = (value as? Number)?.toDouble()
     if (number == null || !number.isFinite()) throw BoardParseException("$path.$key must be a finite number")
     return number
+  }
+
+  /** `shapes.js` reads `p.labelScale || 1`: absent and 0 both mean 1. */
+  private fun labelScale(props: JSONObject, path: String): Double {
+    val scale = optFinite(props, "labelScale", path) ?: return 1.0
+    if (scale < 0) throw BoardParseException("$path.labelScale must be >= 0")
+    return if (scale == 0.0) 1.0 else scale
   }
 
   private fun nonNegative(obj: JSONObject, key: String, path: String): Double {

@@ -8,7 +8,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * The local-space paths `drawShape` in `shapes.js` (QuickDraw 0.2.0) traces
+ * The local-space paths `drawShape` in `shapes.js` (QuickDraw 0.3.0) traces
  * for each shape type, written to a [PathSink].
  */
 internal object ShapeGeometry {
@@ -23,34 +23,71 @@ internal object ShapeGeometry {
     BoardGeometry.traceSmooth(sink, BoardGeometry.xyOfTriplets(points), closed = false)
   }
 
-  /** `geoPath`: the geo outline, wobbled for dash `draw`. */
+  /**
+   * `geoPath`. Dash `draw` strokes [drawnGeoOutline]; other dashes get the
+   * exact outline: an oval, the cloud's cubic segments, or the polygon.
+   */
   fun geoOutline(sink: PathSink, shape: GeoShape) {
     val w = shape.w
     val h = shape.h
-    if (shape.geo == GeoKind.ELLIPSE) {
-      if (shape.dash == DashStyle.DRAW) {
-        val pts = BoardGeometry.wobblePolyline(
-          BoardGeometry.ellipsePolygon(w, h, 40), shape.id, step = 18.0, amp = min(2.0, w / 40 + 0.6),
-        )
-        BoardGeometry.traceSmooth(sink, pts, closed = true)
-        sink.close()
+    if (shape.dash == DashStyle.DRAW) {
+      val outline = drawnGeoOutline(shape)
+      if (outline.smooth) {
+        BoardGeometry.traceSmooth(sink, outline.points, closed = true)
       } else {
+        polyline(sink, outline.points)
+      }
+      sink.close()
+      return
+    }
+    when (shape.geo) {
+      GeoKind.ELLIPSE -> {
         val rx = max(0.5, w / 2)
         val ry = max(0.5, h / 2)
         sink.addOval(w / 2 - rx, h / 2 - ry, w / 2 + rx, h / 2 + ry)
       }
-      return
+      GeoKind.CLOUD -> {
+        sink.moveTo(BoardGeometry.CLOUD_START[0] * w, BoardGeometry.CLOUD_START[1] * h)
+        for (c in BoardGeometry.CLOUD_CURVES) {
+          sink.cubicTo(c[0] * w, c[1] * h, c[2] * w, c[3] * h, c[4] * w, c[5] * h)
+        }
+        sink.close()
+      }
+      else -> {
+        polyline(sink, BoardGeometry.geoPolygon(shape.geo, w, h))
+        sink.close()
+      }
     }
-    val polygon = BoardGeometry.geoPolygon(shape.geo, w, h)
-    val pts = if (shape.dash == DashStyle.DRAW) {
-      BoardGeometry.wobblePolyline(polygon, shape.id, step = 22.0, amp = min(2.2, (w + h) / 160 + 0.6))
-    } else {
-      polygon
+  }
+
+  /**
+   * `geoOutline` from `shapes.js`: the hand-drawn outline of a dash `draw`
+   * geo. Ellipses and clouds are wobbled and traced smooth; the other kinds
+   * are bowed polygons joined straight.
+   */
+  fun drawnGeoOutline(shape: GeoShape): GeoOutline {
+    val w = shape.w
+    val h = shape.h
+    return when (shape.geo) {
+      GeoKind.ELLIPSE -> GeoOutline(
+        smooth = true,
+        points = BoardGeometry.wobblePolyline(
+          BoardGeometry.ellipsePolygon(w, h, 48), shape.id, step = 34.0, amp = min(0.9, (w + h) / 400 + 0.3),
+        ),
+      )
+      GeoKind.CLOUD -> GeoOutline(
+        smooth = true,
+        points = BoardGeometry.wobblePolyline(
+          BoardGeometry.cloudPolygon(w, h), shape.id, step = 30.0, amp = min(0.8, (w + h) / 400 + 0.3),
+        ),
+      )
+      else -> GeoOutline(smooth = false, points = BoardGeometry.bowPolygon(BoardGeometry.geoPolygon(shape.geo, w, h), shape.id))
     }
-    val n = pts.size / 2
+  }
+
+  private fun polyline(sink: PathSink, pts: DoubleArray) {
     sink.moveTo(pts[0], pts[1])
-    for (i in 1 until n) sink.lineTo(pts[i * 2], pts[i * 2 + 1])
-    sink.close()
+    for (i in 1 until pts.size / 2) sink.lineTo(pts[i * 2], pts[i * 2 + 1])
   }
 
   /** Control point of a bent connector: `bend * 2` along the chord normal puts the curve at `bend`. */

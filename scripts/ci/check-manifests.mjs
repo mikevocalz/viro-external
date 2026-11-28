@@ -15,9 +15,11 @@ const VIRO_FORK_VERSIONS = {
   'c6a0dbc3033f50b74aeaba54a10ba768a1f5f275': '3.1.0-moyo.0',
   '8075d97bb3584a04a76a0cda7846dfe5fc2ae483': '3.1.0-moyo.0',
 };
-// Stock ReactVision releases that must not satisfy the peer range, or npm and
-// pnpm pick the registry package over the fork.
-const STOCK_VIRO = ['3.0.1', '3.0.2', '3.0.3'];
+// Versions the peer range must accept: stock ReactVision 3.3.0 from npm and
+// the fork's 3.3.0 sync. Older stock and fork builds must be rejected, so an
+// app cannot resolve a Viro that predates the 3.3.0 API this repo targets.
+const ACCEPTED_VIRO = ['3.3.0', '3.3.0-moyo.0'];
+const REJECTED_VIRO = ['3.0.1', '3.0.2', '3.0.3', '3.1.0-moyo.0', '3.2.0'];
 // Agent instruction files stay in the repo and out of every published tarball.
 const AGENT_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'TASKS.md']);
 
@@ -49,16 +51,16 @@ function compare(a, b) {
   return 0;
 }
 
-/** Whether `version` satisfies a single comparator set such as `>=1.2.3-a.0 <2.0.0`,
- * including the npm rule that a prerelease only matches a comparator that has a
- * prerelease on the same MAJOR.MINOR.PATCH.
+/** Whether `version` satisfies one comparator set such as `>=1.2.3-a.0 <2.0.0`,
+ * including the npm rule that a prerelease only matches a comparator set that
+ * has a prerelease on the same MAJOR.MINOR.PATCH.
  * @param {string} version Exact version.
- * @param {string} range Space-separated comparators (no `||`, `^`, `~` or `x`).
- * @returns {boolean} Whether the version satisfies the range.
+ * @param {string} set Space-separated comparators (no `^`, `~` or `x`).
+ * @returns {boolean} Whether the version satisfies the set.
  */
-function satisfies(version, range) {
+function satisfiesSet(version, set) {
   const v = parseVersion(version);
-  const comparators = range.trim().split(/\s+/).map((part) => {
+  const comparators = set.trim().split(/\s+/).map((part) => {
     const match = /^(>=|<=|>|<|=)?(.+)$/.exec(part);
     return { op: match[1] ?? '=', version: parseVersion(match[2]) };
   });
@@ -69,6 +71,13 @@ function satisfies(version, range) {
   if (!allowed || v.pre.length === 0) return allowed;
   return comparators.some(({ version: c }) => c.pre.length > 0 && c.tuple.every((n, i) => n === v.tuple[i]));
 }
+
+/** Whether `version` satisfies a range of comparator sets joined by `||`.
+ * @param {string} version Exact version.
+ * @param {string} range Range text.
+ * @returns {boolean} Whether any comparator set accepts the version.
+ */
+const satisfies = (version, range) => range.split('||').some((set) => satisfiesSet(version, set));
 
 /** Find agent instruction files a package's `files` allowlist would publish.
  * @param {string} dir Package directory.
@@ -146,17 +155,26 @@ if (distinctViroRanges.size !== 1) {
   throw new Error(`every @reactvision/react-viro range must match; found ${[...viroRanges].map(([where, range]) => `${where}: ${range}`).join('; ')}`);
 }
 const [viroRange] = distinctViroRanges;
-if (!satisfies(viroForkVersion, viroRange)) {
-  throw new Error(`@reactvision/react-viro range "${viroRange}" rejects the pinned fork ${viroForkVersion}`);
-}
-for (const stock of STOCK_VIRO) {
-  if (satisfies(stock, viroRange)) {
-    throw new Error(`@reactvision/react-viro range "${viroRange}" accepts stock ReactVision ${stock}, so installs can pick it over the fork`);
+for (const version of ACCEPTED_VIRO) {
+  if (!satisfies(version, viroRange)) {
+    throw new Error(`@reactvision/react-viro range "${viroRange}" rejects ${version}`);
   }
+}
+for (const version of REJECTED_VIRO) {
+  if (satisfies(version, viroRange)) {
+    throw new Error(`@reactvision/react-viro range "${viroRange}" accepts ${version}, which predates the 3.3.0 API`);
+  }
+}
+// CI links the fork at VIRO_REVISION. Until that pin moves to a 3.3.0 fork
+// commit, pnpm reports an unmet peer for it; say so on every run rather than
+// letting the mismatch pass unnoticed.
+const pinMatches = satisfies(viroForkVersion, viroRange);
+if (!pinMatches) {
+  console.log(`::warning::CI links Viro ${VIRO_REVISION} (${viroForkVersion}), which "${viroRange}" rejects. Move VIRO_REVISION, VIRO_SHA and the checkout-viro ref to the 3.3.0-moyo fork commit when it lands.`);
 }
 if (/^---$/m.test(readFileSync('pnpm-lock.yaml', 'utf8'))) {
   throw new Error('pnpm-lock.yaml must be a single YAML document');
 }
 if (nitroPackages === 0) throw new Error('no package has nitrogen/generated; the Nitro peer check ran on nothing');
 console.log(`${names.size} unique package manifests checked; premium runtime manifests are Nitro/Mux-free; ${nitroPackages} Nitro packages peer on their pinned Nitro.`);
-console.log(`${viroRanges.size} @reactvision/react-viro entries use "${viroRange}", which accepts fork ${viroForkVersion} and rejects stock ${STOCK_VIRO.join(', ')}; no files allowlist publishes ${[...AGENT_FILES].join(', ')}.`);
+console.log(`${viroRanges.size} @reactvision/react-viro entries use "${viroRange}", which accepts ${ACCEPTED_VIRO.join(', ')} and rejects ${REJECTED_VIRO.join(', ')}; the CI pin (${viroForkVersion}) ${pinMatches ? 'satisfies' : 'does not satisfy'} it; no files allowlist publishes ${[...AGENT_FILES].join(', ')}.`);

@@ -9,7 +9,7 @@ import android.graphics.RectF
 import android.graphics.Path
 
 /**
- * `drawShape` from `shapes.js` (QuickDraw 0.2.0), one branch per shape type.
+ * `drawShape` from `shapes.js` (QuickDraw 0.3.0), one branch per shape type.
  * The canvas is already in page space; this applies the shape's own rotate
  * and translate. Paint objects are reused across shapes. Render thread only.
  */

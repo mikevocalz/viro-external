@@ -6,7 +6,7 @@ import org.junit.Test
 
 class BoardDocumentTest {
   private fun geo(id: String, z: Double) =
-    GeoShape(id, 0.0, 0.0, 0.0, z, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.RECTANGLE, 1.0, 1.0, "", StrokeSize.S, BoardFont.DRAW)
+    GeoShape(id, 0.0, 0.0, 0.0, z, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.RECTANGLE, 1.0, 1.0, "", StrokeSize.S, 1.0, BoardFont.DRAW)
 
   private fun highlight(id: String, z: Double) =
     HighlightShape(id, 0.0, 0.0, 0.0, z, InkColor.YELLOW, StrokeSize.M, doubleArrayOf(0.0, 0.0, 0.5))

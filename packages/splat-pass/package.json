@@ -1,6 +1,6 @@
 {
   "name": "@viro-external/splat-pass",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Native 3DGS render-pass stage for ViroCore. GPU-decode + sort + raster, inserted in VROChoreographer after opaque geometry, depth-test on, depth-write off.",
   "main": "src/index.ts",
   "types": "src/index.ts",
@@ -15,21 +15,21 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@reactvision/react-viro": ">=3.1.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": ">=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0",
     "react": ">=19.3.0 <20.0.0",
     "react-native": ">=0.88.0-rc.0 <0.89.0",
     "react-native-viro-mux": "workspace:*",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@expo/config-plugins": "58.0.12",
-    "@reactvision/react-viro": ">=3.1.0-moyo.0 <4.0.0",
-    "@types/react": "19.3.0",
+    "@expo/config-plugins": "58.0.14",
+    "@reactvision/react-viro": ">=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0",
+    "@types/react": "19.3.3",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-viro-mux": "workspace:*",
     "typescript": "7.0.2",
-    "zustand": "5.0.16"
+    "zustand": "5.1.0"
   },
   "sideEffects": false
 }
