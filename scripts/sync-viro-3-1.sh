@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Reproducible Viro 3.1.0 + ViroCore 3.1.0 source pair for Expo SDK 58.
+# Reproducible Viro 3.3.0 + ViroCore 3.3.0 source pair for Expo SDK 58.
 # Never reset local work, move an unrelated branch, or substitute a newer
 # native renderer without its matching React bridge and ABI verification.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 PARENT="$(dirname "$ROOT")"
-readonly VIRO_SHA="8075d97bb3584a04a76a0cda7846dfe5fc2ae483"
-readonly VIROCORE_SHA="8a5bdc47aa0f47d9c6249461ef5f07fe77fe60ac"
+readonly VIRO_SHA="86b989271bdb6d28c5e5be4baa45e6034d1c1318"
+readonly VIROCORE_SHA="8112fb1cf0408b8203b568ce72cec10bfef5f29e"
 
 sync_repo() {
   local name="$1"
@@ -33,7 +33,7 @@ sync_repo() {
   fi
 
   git -C "$dir" fetch --no-tags origin main
-  if ! git -C "$dir" cat-file -e "\${wanted}^{commit}" 2>/dev/null; then
+  if ! git -C "$dir" cat-file -e "${wanted}^{commit}" 2>/dev/null; then
     printf 'ERROR: expected %s revision %s was not fetched\n' "$name" "$wanted" >&2
     return 1
   fi
@@ -51,14 +51,14 @@ node - "$PARENT/viro/package.json" "$PARENT/virocore/RELEASE_NOTES.md" <<'NODE'
 const fs = require('node:fs');
 const viro = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const notes = fs.readFileSync(process.argv[3], 'utf8');
-if (!viro.version.startsWith('3.1.0-moyo.')) {
-  throw Error('Expected Viro 3.1.0 Moyo SDK 58 fork; found ' + viro.version);
+if (!viro.version.startsWith('3.3.0-moyo.')) {
+  throw Error('Expected Viro 3.3.0 Moyo SDK 58 fork; found ' + viro.version);
 }
-if (!/^## v3\.1\.0\b/m.test(notes)) {
-  throw Error('ViroCore source is missing the 3.1.0 release notes; stop before building.');
+if (!/^## v3\.3\.0\b/m.test(notes)) {
+  throw Error('ViroCore source is missing the 3.3.0 release notes; stop before building.');
 }
 console.log('Verified Viro source: ' + viro.version + ' (Expo SDK 58 / RN 0.88 fork)');
-console.log('Verified ViroCore source: v3.1.0');
+console.log('Verified ViroCore source: v3.3.0');
 console.log('Source validation alone does not update AARs, Apple frameworks or web/WASM binaries.');
 NODE
 printf 'Viro revision: '; git -C "$PARENT/viro" rev-parse HEAD
