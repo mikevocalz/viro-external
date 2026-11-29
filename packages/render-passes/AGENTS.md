@@ -7,22 +7,21 @@ CLAUDE.md.
 
 Multiplex layer for `VROChoreographer::setCustomPostOpaquePass`. This
 package exists because that choreographer slot is **single** — see
-`VROChoreographer.h:236` — and D.E.C.A. needs orb + splat + future
+`VROChoreographer.h:236` — and a host app may need orb + splat + future
 custom passes to coexist. Attaching a second pass directly to the
 choreographer silently overwrites the first.
 
 Scope explicitly does NOT include:
 
 - The splat rendering pipeline — that's `@viro-external/splat-pass`.
-- The orb rendering pipeline — that's `@viro-external/deca-orb-pass`
-  (name provisional, package doesn't exist yet).
+- The orb rendering pipeline — that's `@viro-external/orb-pass`.
 - Any change to virocore itself. The multiplex is a userland composition
   around the existing `VRORenderPass` interface. Do not fork
   `VROChoreographer` to hold a list.
 
 ## Decisions baked in
 
-These are NOT to be re-litigated. See `doc/DECA-unified-render-pass-spec.md`
+These are NOT to be re-litigated. See `doc/unified-render-pass-spec.md`
 for the full grounding (file:line citations against `mikevocalz/virocore`
 branch `v2.55.0-nitro-canvas`).
 
@@ -53,9 +52,9 @@ cannot coexist with it yet).
 
 ## When debugging on device
 
-The host app (`decax9`) lives at `/Users/mikevocalz/decax9`. Build with
-`npm run android:pico` from that directory after dropping a fresh
-`viro_renderer-release.aar` into `/Users/mikevocalz/viro/android/viro_renderer/`.
+Build the host app with its PICO target (for example `npm run android:pico`)
+after dropping a fresh `viro_renderer-release.aar` into the viro checkout's
+`android/viro_renderer/`.
 
 Logs filter on tag `Viro` (the renderer's `pinfo` macro). Multiplex
 specific lines are prefixed `MultiplexPass:`.

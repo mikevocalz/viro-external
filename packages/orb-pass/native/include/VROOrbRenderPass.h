@@ -1,7 +1,7 @@
 // VROOrbRenderPass.h
 // @viro-external/orb-pass
 //
-// Renders the D.E.C.A. orb inside Viro's OpenXR per-eye loop as a
+// Renders the ember orb inside Viro's OpenXR per-eye loop as a
 // VROMultiplexRenderPass child. Ported from ~/orb/src/orb.ts:
 //   • Core sphere with fbm-noise ember pulse (buildCoreMaterial, :226-276)
 //   • 3 rotating rings with soft-dot glow (buildRings, :311-359)

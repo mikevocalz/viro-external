@@ -4,7 +4,7 @@
  * Diagnostics surface for the render-passes multiplex, exposed via the Expo
  * module `RenderPasses`. Attach / detach happen from sibling C++ packages
  * (splat-pass, orb-pass) that link against libviro_external_render_passes.so
- * directly — see doc/DECA-unified-render-pass-spec.md §2.1.
+ * directly — see doc/unified-render-pass-spec.md §2.1.
  *
  * On non-Android platforms and in builds where the native module is absent,
  * `isAvailable()` returns false and the accessors return safe defaults.
@@ -48,7 +48,7 @@ export function childIds(choreographerRef: number): string[] {
  * the given choreographer, returning its opaque id. Used to prove
  * multiplex dispatches to N children — attach one alongside splat-pass,
  * confirm both fire in the same frame via `MultiplexPass: dispatch [...]`
- * log. See doc/DECA-unified-render-pass-spec.md §6 gate 5.
+ * log. See doc/unified-render-pass-spec.md §6 gate 5.
  *
  * When a real orb-pass package lands, delete this API.
  */

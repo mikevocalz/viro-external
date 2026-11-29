@@ -15,9 +15,9 @@ Inherits the workspace root preferences. Splat-pass-specific additions:
 
 ## When debugging on device
 
-The host app (`decax9`) lives at `/Users/mikevocalz/decax9`. Build with
-`npm run android:pico` from that directory after dropping a fresh
-`viro_renderer-release.aar` into `/Users/mikevocalz/viro/android/viro_renderer/`.
+Build the host app with its PICO target (for example `npm run android:pico`)
+after dropping a fresh `viro_renderer-release.aar` into the viro checkout's
+`android/viro_renderer/`.
 
 Logs filter on tag `Viro` (the renderer's `pinfo` macro). Splat-pass
 specific lines are prefixed `SplatPass:`.

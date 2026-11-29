@@ -52,8 +52,8 @@ export interface RadialMenu3DProps {
   onFocus?: () => void;
 }
 
-// ── Materials: the D.E.C.A. cyber theme (ember red over dark chrome) — the
-// orb's palette, shared with the account panel and every DECA HUD element.
+// ── Materials: the cyber theme (ember red over dark chrome) — the orb's
+// palette, shared with the account panel and the other HUD elements.
 const RM = {
   plate: DecaTheme.plate,
   plateHover: DecaTheme.plateHover,
