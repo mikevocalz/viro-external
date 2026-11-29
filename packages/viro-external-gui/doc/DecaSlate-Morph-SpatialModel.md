@@ -1,4 +1,4 @@
-# DecaSlate Morph — Phase One Spatial Model
+# Slate Morph — Phase One Spatial Model
 
 Head-relative frame (viroreact-scene-composition §1): **user head = `[0,0,0]`,
 forward = `-Z`, `+X` right, `+Y` up, meters.** All numbers below trace to a real
