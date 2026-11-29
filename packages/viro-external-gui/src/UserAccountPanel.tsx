@@ -4,7 +4,7 @@ import { ClippedImage3D } from "./ClippedImage3D";
 import type { Vec3 } from "react-native-viro-mux";
 import { roundedPlateBuffers } from "./roundedPlate";
 import { annularArcOutlineBuffers } from "./annularArc";
-import { DecaTheme, registerDecaTheme } from "./decaTheme";
+import { CyberTheme, registerCyberTheme } from "./cyberTheme";
 import { Text3D } from "./Text3D";
 
 /**
@@ -34,7 +34,7 @@ const AV = 0.11; // avatar edge, meters
 
 export function UserAccountPanel(props: UserAccountPanelProps): React.ReactElement {
   const { displayName, avatarUrl, userId, subtitle, position, rotation, fallbackAvatar } = props;
-  registerDecaTheme();
+  registerCyberTheme();
   const [hovered, setHovered] = useState(false);
 
   const plate = useMemo(() => roundedPlateBuffers(W, H, H * 0.28, 12), []);
@@ -58,14 +58,14 @@ export function UserAccountPanel(props: UserAccountPanelProps): React.ReactEleme
       <ViroGeometry
         vertices={edge.vertices} normals={edge.normals} texcoords={edge.texcoords}
         triangleIndices={edge.triangleIndices}
-        materials={[hovered ? DecaTheme.emberHot : DecaTheme.ember]}
+        materials={[hovered ? CyberTheme.emberHot : CyberTheme.ember]}
         position={[0, 0, -0.003]} ignoreEventHandling
       />
       {/* Dark chrome plate — also the hover surface. */}
       <ViroGeometry
         vertices={plate.vertices} normals={plate.normals} texcoords={plate.texcoords}
         triangleIndices={plate.triangleIndices}
-        materials={[hovered ? DecaTheme.plateHover : DecaTheme.plate]}
+        materials={[hovered ? CyberTheme.plateHover : CyberTheme.plate]}
         onHover={(h: boolean) => setHovered(h)}
       />
       {/* Avatar + ember ring. ClippedImage3D = geometry-clipped circle — a
@@ -77,7 +77,7 @@ export function UserAccountPanel(props: UserAccountPanelProps): React.ReactEleme
       <ViroGeometry
         vertices={avRing.vertices} normals={avRing.normals} texcoords={avRing.texcoords}
         triangleIndices={avRing.triangleIndices}
-        materials={[DecaTheme.rose]} position={[avX, 0, 0.006]} ignoreEventHandling
+        materials={[CyberTheme.rose]} position={[avX, 0, 0.006]} ignoreEventHandling
       />
       {/* Info column on the right — name, user id, status stacked. */}
       <Text3D
