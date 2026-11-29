@@ -119,7 +119,7 @@ review can sign off slice by slice.
 - [ ] Quest 3: same checks, multiview disabled (serial eye loop).
 - [ ] State leak check: render orb route after splat unmount — opaque
       geometry must look identical pixel-for-pixel to a no-splat run
-      (use the existing decax9 orb screenshot harness).
+      (use the host app's existing orb screenshot harness).
 
 ## Not in scope
 

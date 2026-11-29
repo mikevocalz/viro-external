@@ -35,7 +35,7 @@ This is the load-bearing bug and drives boundary #6.
 
 ### 3. Drawer — own zone, slides laterally clear, never behind the user
 - **Seam:** `MuxPlayerPanel.tsx:798-834` (arc + flat containers), rows `:719-770`.
-- **Invariant (Q3):** the **curved (`ViroGeometry`) path is the shipped one** (decax9 mounts `curvature={0.35}` → `arcF` truthy `:320`); the flat `ViroQuad` path runs only at `curvature=0`. Row hit-tests miss because the curved row plate is custom geometry — fix with a flat additive-black `hitStrip` per row (the seek bar's proven pattern, `M.hitStrip :165`), NOT by making the drawer opaque-white (that caused the white-screen + drawer-from-behind). Slide must be **lateral, in front of the video plane** — never a scale-from-origin or a −Z pose (both read as "from behind").
+- **Invariant (Q3):** the **curved (`ViroGeometry`) path is the shipped one** (the host app mounts `curvature={0.35}` → `arcF` truthy `:320`); the flat `ViroQuad` path runs only at `curvature=0`. Row hit-tests miss because the curved row plate is custom geometry — fix with a flat additive-black `hitStrip` per row (the seek bar's proven pattern, `M.hitStrip :165`), NOT by making the drawer opaque-white (that caused the white-screen + drawer-from-behind). Slide must be **lateral, in front of the video plane** — never a scale-from-origin or a −Z pose (both read as "from behind").
 - **Reveal must not use animated opacity over the video** (Q1 sort) — use position + a mount/`visible` gate, verified on the curved path via the HUD `drawer:` field.
 
 ### 4. Transport — playback controls, opaque chrome
@@ -59,7 +59,7 @@ This is the load-bearing bug and drives boundary #6.
 
 **Delete the flat `ViroQuad` path?** Pending one check: grep all consumers for a
 `MuxPlayerPanel`/`ViroMuxBridgeSurface` mount with `curvature={0}` (or omitted →
-default `curvature = 0` in `MuxPlayerPanel.tsx:253`, but decax9 passes `0.35`).
+default `curvature = 0` in `MuxPlayerPanel.tsx:253`, but the host app passes `0.35`).
 - If **no** consumer ships `curvature=0` → delete the flat branch; it's dead
   weight causing arc/flat drift (halves the surface area I kept mis-fixing).
 - If any consumer relies on flat → keep, but add a HUD `mode:` assertion so
@@ -99,7 +99,7 @@ default `curvature = 0` in `MuxPlayerPanel.tsx:253`, but decax9 passes `0.35`).
    custom geometry (same miss bug) — a `ViroQuad` hitStrip now guarantees the
    click. Moving the pill out of the panel subtree to a recenter-anchored
    system overlay remains open (today it is panel-relative, like the sphere).
-5. **Flat-path delete — DEFERRED.** decax9 is the only consumer (curvature
+5. **Flat-path delete — DEFERRED.** The host app is the only consumer (curvature
    0.35); deleting the flat branch is a wide refactor across every `arcF`
    ternary — do it as its own change, not mid-session.
 

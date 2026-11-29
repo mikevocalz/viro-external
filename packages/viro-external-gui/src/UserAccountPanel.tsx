@@ -8,7 +8,7 @@ import { DecaTheme, registerDecaTheme } from "./decaTheme";
 import { Text3D } from "./Text3D";
 
 /**
- * D.E.C.A. account HUD — a compact cyber panel (ember theme) showing the
+ * Account HUD — a compact cyber panel (ember theme) showing the
  * user's avatar + screen name. Meant to pin in the top-right of the view.
  *
  * Pure presentation: the parent supplies avatarUrl / displayName / status

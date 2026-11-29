@@ -1,6 +1,6 @@
 // No DOM, <canvas>, document, or WebGL APIs are used in this component. Renderer is ViroCore.
 //
-// D.E.C.A. Slate — a single surface that morphs pill → panel → wide on ONE native
+// Morphing slate — a single surface that morphs pill → panel → wide on ONE native
 // spring (ViroAnimations, EaseOut = critically-damped, no overshoot). The surface
 // is built once at the WIDE footprint and never remounted; the morph is a
 // non-uniform scale of that one node, so pill→panel→wide is continuous (not a

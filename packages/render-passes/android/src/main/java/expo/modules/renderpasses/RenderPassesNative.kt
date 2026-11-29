@@ -9,7 +9,7 @@ package expo.modules.renderpasses
  *
  * This surface is diagnostics-only: what's currently attached to a given
  * choreographer, in what order. Used by the six-gate verification in
- * doc/DECA-unified-render-pass-spec.md §6.
+ * doc/unified-render-pass-spec.md §6.
  *
  * A top-level `object` (not a companion) so JNI symbol names avoid Kotlin's
  * companion-object mangling (`_00024Companion`).

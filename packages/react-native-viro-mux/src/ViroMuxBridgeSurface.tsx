@@ -111,7 +111,7 @@ const READY_TIMEOUT_MS = 15000;
  *
  * This intentionally does NOT use ViroMaterialVideo / com.viro.core.VideoTexture
  * (that legacy path deadlocks the OpenXR scene at creation — see
- * doc/TextureBridge.md and decax9 orb-test history).
+ * doc/TextureBridge.md).
  */
 function CurvedVideoMesh(props: {
   width: number;

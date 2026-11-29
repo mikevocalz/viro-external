@@ -147,10 +147,11 @@ dependencies {
   implementation project(":react-native-nitro-modules")
 
   // ExoPlayer (androidx.media3) for ViroMuxPlayerModule. compileOnly on
-  // purpose: the consumer app ALREADY ships these exact artifacts for
-  // virocore's AVPlayer (decax9 android/app/build.gradle:212-215 —
-  // media3-exoplayer / media3-exoplayer-hls 1.1.1). Bundling a second copy
-  // (or version) here would duplicate classes at dex-merge time.
+  // purpose: 1.1.1 matches virocore's AVPlayer dependency (virocore
+  // android/virocore/build.gradle declares media3-exoplayer /
+  // media3-exoplayer-hls 1.1.1), so the consumer app already ships these
+  // exact artifacts. Bundling a second copy (or version) here would
+  // duplicate classes at dex-merge time.
   compileOnly 'androidx.media3:media3-exoplayer:1.1.1'
   compileOnly 'androidx.media3:media3-exoplayer-hls:1.1.1'
 

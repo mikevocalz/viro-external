@@ -189,7 +189,7 @@ Re-resolved against npm + Google Maven (`npm view`, `dl.google.com/android/maven
 | `androidx.media3` | resolve at execution | **1.10.1** (latest stable; 1.11.0-beta01 excluded) | see note |
 | reanimated / worklets / gesture-handler | 4.5 / 0.10 / 2.32 | **4.5.1 / 0.10.2 / 3.0.2** | gesture-handler is 3.x on npm latest — SDK 57 bundles 2.32; follow `npx expo install --fix`, never npm latest |
 
-**media3 note:** consuming app (decax9) + virocore `AVPlayer` currently pin **1.1.1**;
+**media3 note:** the consuming host app + virocore `AVPlayer` currently pin **1.1.1**;
 workspace rule is ONE ExoPlayer copy (`react-native-viro-mux` declares media3
 `compileOnly`). The 1.1.1 → 1.10.1 bump is a G5 decision: read media3 release
 notes for `SurfaceTexture` / `VideoFrameMetadataListener` changes AND check what

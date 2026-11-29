@@ -1,9 +1,9 @@
 import { ViroMaterials } from "@reactvision/react-viro";
 
 /**
- * D.E.C.A. cyber theme — the orb's ember palette (deep red → rose over dark
- * chrome, additive neon glow). Shared by the radial menu, the account panel,
- * and any HUD element that should read as part of D.E.C.A.'s presence.
+ * Cyber theme — the orb's ember palette (deep red → rose over dark chrome,
+ * additive neon glow). Shared by the radial menu, the account panel, and any
+ * HUD element that should match the orb.
  *
  * Colors are Android-order #AARRGGBB (alpha FIRST). Orb embers: deep red
  * #FF3040, mid #FF5060, light rose #FF7888.
@@ -39,7 +39,7 @@ export function registerDecaTheme(): void {
     // (The rotation glitch was the 72 MP 360 texture, not this — safe to keep.)
     // writesToDepthBuffer:false — else the invisible box still carves a
     // box-shaped DEPTH hole over whatever renders behind it (360 background),
-    // showing up as a phantom box. Same fix as decax9's orbProxy.
+    // showing up as a phantom box.
     [DecaTheme.hit]: { diffuseColor: "#000000", lightingModel: "Constant", blendMode: "Add", writesToDepthBuffer: false },
   });
 }

@@ -1,6 +1,6 @@
 # @viro-external/orb-pass — AGENTS
 
-D.E.C.A. orb as a `VRORenderPass` child of the multiplex.
+The host app's orb as a `VRORenderPass` child of the multiplex.
 Ported from `~/orb/src/orb.ts:262-273` (three.js `onBeforeCompile` GLSL) into a
 straight GLES 3.00 ES program. Viro owns the frame; three.js does not run its
 render loop at runtime — the orb's shader source is the only three.js
@@ -35,11 +35,11 @@ artifact that ships.
 ## When rebuilding after changes
 
 Native C++: the host app's CMake picks up changes via `add_subdirectory`.
-`cd ~/decax9/android && ./gradlew :app:externalNativeBuildPicoDebug`.
+`cd <host-app>/android && ./gradlew :app:externalNativeBuildPicoDebug`.
 
 Java (`ViroOrbPassModule.java`): rebuild viro_bridge, drop the AAR:
 ```bash
 cd ~/viro/android && ./gradlew :viro_bridge:assembleRelease
 cp viro_bridge/build/outputs/aar/viro_bridge-release.aar ~/viro/android/react_viro/react_viro-release.aar
-cd ~/decax9 && npx expo prebuild --clean && cd android && ./gradlew :app:assemblePicoDebug -x lint
+cd <host-app> && npx expo prebuild --clean && cd android && ./gradlew :app:assemblePicoDebug -x lint
 ```

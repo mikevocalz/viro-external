@@ -7,7 +7,7 @@ Day-one state: spec-only. Native + TS surface not yet implemented.
 1. **Resolve SEAMs blocking implementation** (spec §8)
    - [x] `VROMatrix4f` layout — column-major confirmed (`VROMatrix4f.cpp:191/211/236/321`). GLSL upload path can use `GL_FALSE` for transpose.
    - [ ] Decide final package name (`render-passes` in day-one skeleton; alternate `xr-pass`).
-   - [x] Grep D.E.C.A. orb source — `~/orb` uses classic **WebGL2 + EffectComposer + ShaderMaterial.onBeforeCompile GLSL**, NOT WebGPU / TSL. Spec §5 corrected. `~/decax9/app/orb.tsx` is a separate Viro-native orb; unrelated.
+   - [x] Grep the orb source — `~/orb` uses classic **WebGL2 + EffectComposer + ShaderMaterial.onBeforeCompile GLSL**, NOT WebGPU / TSL. Spec §5 corrected. The host app's `app/orb.tsx` is a separate Viro-native orb; unrelated.
    - [ ] **NEW SEAM (tone-map / bloom parity)** — the three.js orb uses `ACESFilmicToneMapping` + `UnrealBloomPass`. Wire Viro's `VROChoreographer::getToneMapping()` + `getGaussianBlurPass()` equivalents at scene init and screenshot-diff against the reference orb before migration ships.
 
 2. **Native scaffold** — done
@@ -61,11 +61,11 @@ Day-one state: spec-only. Native + TS surface not yet implemented.
    - [x] `splat-pass/native/CMakeLists.txt` — links against
          `libviro_external_render_passes.so`, requires new cache vars
          `RENDER_PASSES_INCLUDE_DIR` / `RENDER_PASSES_LIB_DIR` from host gradle.
-   - [x] Host gradle wiring (decax9):
-         • `decax9/package.json` — added `@viro-external/render-passes` file: link
+   - [x] Host gradle wiring (host app):
+         • host `package.json` — added `@viro-external/render-passes` file: link
          • `splat-pass/plugin/index.js` — plugin now emits BOTH `add_subdirectory`
            lines (render-passes before splat-pass). Survives `expo prebuild --clean`.
-         • `decax9/android/app/src/main/jni/CMakeLists.txt` — matches plugin output.
+         • host `android/app/src/main/jni/CMakeLists.txt` — matches plugin output.
          • No new gradle cache vars — render-passes only needs the same three
            virocore paths splat-pass already sees via inheritance.
    - [x] .so build verified — `libviro_external_render_passes.so` (1.34 MB) and
@@ -74,7 +74,7 @@ Day-one state: spec-only. Native + TS surface not yet implemented.
          resolved at load time via DT_NEEDED. Direct CMake build; full gradle
          `assemblePicoDebug` blocked by unrelated `react-native-webgpu` (needs API 26)
          and expo-modules-core JSI drift (needs RN 0.86).
-   - [ ] Bump decax9 to current npm packages (per feedback_current_packages):
+   - [ ] Bump the host app to current npm packages (per feedback_current_packages):
          • `react-native` 0.85 → 0.86, `expo` 56 → 57 with expo-* companions
          • `minSdkVersion` 24 → 26 to satisfy react-native-webgpu@0.5.16 AHardwareBuffer refs
          • This is a separate multi-step operation; queued but not attempted here.
@@ -83,8 +83,8 @@ Day-one state: spec-only. Native + TS surface not yet implemented.
          preserved — `ext-N` instead of `splat-N`, but consumers treat as opaque).
 
 5. **Six-gate on-device verification** (spec §6)
-   Setup: install `~/decax9/android/app/build/outputs/apk/pico/debug/app-pico-debug.apk`
-   on PICO. Metro: `EXPO_UNSTABLE_MCP_SERVER=1 npm start` from `~/decax9`.
+   Setup: install the host app's `android/app/build/outputs/apk/pico/debug/app-pico-debug.apk`
+   on PICO. Metro: `EXPO_UNSTABLE_MCP_SERVER=1 npm start` from the host app.
    For gate 5, use the canary — `attachNoOp(getChoreographerRef(), 0)` from
    `@viro-external/render-passes` before splat-pass registers.
    - [ ] Gate 1: `MultiplexPass: installed on choreographer=0x...` on first attach.
