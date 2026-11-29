@@ -8,7 +8,7 @@ import {
 } from "@reactvision/react-viro";
 import { MovableNode, type Vec3 } from "react-native-viro-mux";
 import { roundedPlateBuffers, type PlateBuffers } from "./roundedPlate";
-import { DecaTheme, registerDecaTheme } from "./decaTheme";
+import { CyberTheme, registerCyberTheme } from "./cyberTheme";
 import { annularArcBuffers, annularArcOutlineBuffers } from "./annularArc";
 import { LucideIcon, type LucideIconName } from "./LucideIcon";
 import { Text3D } from "./Text3D";
@@ -55,15 +55,15 @@ export interface RadialMenu3DProps {
 // ── Materials: the cyber theme (ember red over dark chrome) — the orb's
 // palette, shared with the account panel and the other HUD elements.
 const RM = {
-  plate: DecaTheme.plate,
-  plateHover: DecaTheme.plateHover,
-  back: DecaTheme.back,
-  edge: DecaTheme.ember,
-  edgeHot: DecaTheme.emberHot,
-  hit: DecaTheme.hit,
+  plate: CyberTheme.plate,
+  plateHover: CyberTheme.plateHover,
+  back: CyberTheme.back,
+  edge: CyberTheme.ember,
+  edgeHot: CyberTheme.emberHot,
+  hit: CyberTheme.hit,
 } as const;
 function registerRadialMaterials(): void {
-  registerDecaTheme();
+  registerCyberTheme();
 }
 
 let animsRegistered = false;

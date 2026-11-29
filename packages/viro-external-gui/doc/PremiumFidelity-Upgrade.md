@@ -34,7 +34,7 @@ true Liquid-Glass refraction. Any doc/PR/commit that claims otherwise is wrong.
 - `Control3D.tsx` — owns hover/press state + **scale-only** response; comment `:29` explicitly defers material response to "Wave 2" (this work). Pointer position already captured (`:55`). **Upgrade:** add material-uniform feed (`u_pointer`, `u_hover`, `u_press`) + emissive/scale lift, keep the scale.
 - `Button3D.tsx` — flat `ViroQuad` + `createPlaceholderMaterial` (`:56-84`) + centered `ViroText`; texture path stubbed (`contentResolution`/`contentScaleRatio`/`imageUrl` `void`ed `:52-54`). **Upgrade:** extruded/beveled mesh geometry + shaderModifier material + SDF-glass label surface.
 - `MeshButton3D.tsx`, `HolographicButton.tsx` — pre-existing mesh/holographic variants to reconcile (read before duplicating).
-- Tokens live in `viroreact-spatial-layout-system` (`spatialSpacing`, `panelSize`, `distance`, `typeScale`, `materialToken`) + local `decaTheme.ts`/`materials.ts`/`config/defaults.json`. **Extend these**, no parallel token set.
+- Tokens live in `viroreact-spatial-layout-system` (`spatialSpacing`, `panelSize`, `distance`, `typeScale`, `materialToken`) + local `cyberTheme.ts`/`materials.ts`/`config/defaults.json`. **Extend these**, no parallel token set.
 
 ## 3. shaderModifier uniform contract (to implement)
 
@@ -52,7 +52,7 @@ Fragment/surface GLSL (approximation): `fresnel = pow(1 - dot(N,V), u_fresnelExp
 
 ## 4. Scoped implementation order (each increment profiled on PICO before the next — §6 72fps gate)
 
-1. **Tokens** — extend layout-system material set + `decaTheme`: glass fills, glow, bevel depths, fresnel/emissive/highlight params, hover/press transforms.
+1. **Tokens** — extend layout-system material set + `cyberTheme`: glass fills, glow, bevel depths, fresnel/emissive/highlight params, hover/press transforms.
 2. **Control3D** — material-uniform feed + emissive lift (keep scale). Smallest, highest-leverage; unblocks everything.
 3. **Button3D shader** — shaderModifier material (fresnel + emissive + pointer highlight) on the existing quad. Profile: static vs hover vs press.
 4. **Extrusion/bevel builder** in `viro-external-core` (the flagged gap) → Button3D real geometry.

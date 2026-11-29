@@ -10,7 +10,7 @@ export {
   deriveCylinderArc,
 } from "./CylinderPanel";
 export { HolographicSlate, type HolographicSlateProps } from "./HolographicSlate";
-export { DecaSlate, type DecaSlateProps, type SlateMode } from "./DecaSlate";
+export { MorphSlate, type MorphSlateProps, type SlateMode } from "./MorphSlate";
 export { SceneZone, SCENE_ZONES, type SceneZoneProps, type SceneZoneName } from "./SceneZone";
 export { MovablePanelContext, useInsideMovablePanel } from "./MovablePanelContext";
 export { useGuiStore, type GuiState } from "./guiStore";
@@ -59,5 +59,9 @@ export {
 } from "./arc";
 export { Keyboard3D, type Keyboard3DProps } from "./Keyboard3D";
 export { UserAccountPanel, type UserAccountPanelProps } from "./UserAccountPanel";
-export { DecaTheme, registerDecaTheme } from "./decaTheme";
+export { CyberTheme, registerCyberTheme } from "./cyberTheme";
 export { ClippedImage3D, type ClippedImage3DProps } from "./ClippedImage3D";
+
+// ── Deprecated names, removed in 0.4.0 ──
+export { DecaSlate, type DecaSlateProps } from "./DecaSlate";
+export { DecaTheme, registerDecaTheme } from "./decaTheme";
