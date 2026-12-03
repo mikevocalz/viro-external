@@ -19,8 +19,17 @@ def isNewArchitectureEnabled() {
 }
 
 apply plugin: "com.android.library"
-apply plugin: 'org.jetbrains.kotlin.android'
-apply from: '../nitrogen/generated/android/NitroNativePanels+autolinking.gradle'
+// AGP 9 enables built-in Kotlin unless the consumer opts out.
+if (plugins.hasPlugin('org.jetbrains.kotlin.android') || extensions.findByName('kotlin') == null) {
+  apply plugin: 'org.jetbrains.kotlin.android'
+  apply from: '../nitrogen/generated/android/NitroNativePanels+autolinking.gradle'
+} else {
+  // Nitrogen's legacy Gradle script adds Kotlin files to the Java source set.
+  // AGP built-in Kotlin requires its own source set.
+  android.sourceSets.named('main') {
+    kotlin.directories.add('../nitrogen/generated/android/kotlin')
+  }
+}
 apply from: "./fix-prefab.gradle"
 
 // Intentionally do not apply `com.facebook.react` here, although the Nitro V1
