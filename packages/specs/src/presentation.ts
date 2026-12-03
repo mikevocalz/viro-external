@@ -1,5 +1,5 @@
 import type { PortableXRNode } from "@viro-external/xr-contract";
-import { compileSpecsScene, type SpecsSceneSnapshot } from "./index.js";
+import { compileSpecsScene, type SpecsSceneSnapshot } from "./index";
 
 /** A semantic command bound to one real node in the Lens scene. */
 export type SpecsActionTarget = {

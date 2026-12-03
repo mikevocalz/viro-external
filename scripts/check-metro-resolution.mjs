@@ -93,7 +93,7 @@ const sourceFiles = (dir) =>
     if (statSync(file).isDirectory()) return sourceFiles(file);
     return /\.tsx?$/.test(name) ? [file] : [];
   });
-for (const pkg of ["packages/xr-platform-contract/src", "packages/meta-layout/src", "packages/spatial-shell/src"]) {
+for (const pkg of ["packages/xr-platform-contract/src", "packages/meta-layout/src", "packages/spatial-shell/src", "packages/specs/src"]) {
   for (const file of sourceFiles(path.join(root, pkg))) {
     for (const m of readFileSync(file, "utf8").matchAll(relativeSpecifier)) {
       checks.push([file, m[1]]);
