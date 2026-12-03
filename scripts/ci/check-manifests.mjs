@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, normalize, relative } from 'node:path';
 import { VIRO_REVISION } from './check-viro-access.mjs';
 
 /** Read one package manifest; invalid JSON is a validation failure.
@@ -102,6 +102,42 @@ function publishedAgentFiles(dir, files) {
   return found;
 }
 
+/** Find relative imports in a package's shipped source that point at a path
+ * its `files` allowlist leaves out, such as an asset folder. Metro bundles
+ * src/ straight from the tarball, so such an import breaks every app build.
+ * @param {string} dir Package directory.
+ * @param {string[]} files The manifest's `files` entries.
+ * @returns {string[]} `file -> specifier` for each unshipped target.
+ */
+function unshippedImports(dir, files) {
+  const roots = files.filter((entry) => !entry.startsWith('!')).map((entry) => normalize(entry.replace(/\/$/, '')));
+  // `!` entries use npm's glob syntax; `*` and `**` are all this repo uses.
+  const excluded = files.filter((entry) => entry.startsWith('!')).map((entry) => new RegExp(
+    `^${entry.slice(1).replace(/\/$/, '').replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*')}(?:/|$)`,
+  ));
+  const isExcluded = (rel) => excluded.some((pattern) => pattern.test(rel));
+  const shipped = (rel) => rel === 'package.json' || (!isExcluded(rel) && roots.some((root) => rel === root || rel.startsWith(`${root}/`)));
+  const specifier = /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)["'](\.{1,2}\/[^"']+)["']/gm;
+  const found = [];
+  const walk = (rel) => {
+    const abs = join(dir, rel);
+    if (!existsSync(abs)) return;
+    if (isExcluded(rel)) return;
+    if (statSync(abs).isDirectory()) {
+      if (basename(rel) === 'node_modules') return;
+      for (const child of readdirSync(abs)) walk(join(rel, child));
+      return;
+    }
+    if (!/\.(?:tsx?|jsx?|mjs|cjs)$/.test(rel) || rel.endsWith('.d.ts')) return;
+    for (const match of readFileSync(abs, 'utf8').matchAll(specifier)) {
+      const target = relative(dir, join(dir, dirname(rel), match[1]));
+      if (target.startsWith('..') || !shipped(target)) found.push(`${rel} -> ${match[1]}`);
+    }
+  };
+  for (const root of roots) walk(root);
+  return found;
+}
+
 const viroForkVersion = VIRO_FORK_VERSIONS[VIRO_REVISION];
 if (!viroForkVersion) {
   throw new Error(`scripts/ci/check-viro-access.mjs pins Viro ${VIRO_REVISION}; add the version it declares to VIRO_FORK_VERSIONS`);
@@ -135,6 +171,8 @@ for (const entry of readdirSync('packages', { withFileTypes: true })) {
     if (!Array.isArray(pkg.files)) throw new Error(`${path}: publishable package needs a files allowlist`);
     const leaked = publishedAgentFiles(`packages/${entry.name}`, pkg.files);
     if (leaked.length > 0) throw new Error(`${path}: files allowlist publishes ${leaked.join(', ')}`);
+    const missing = unshippedImports(`packages/${entry.name}`, pkg.files);
+    if (missing.length > 0) throw new Error(`${path}: shipped source imports files the allowlist leaves out: ${missing.join(', ')}`);
   }
   if (existsSync(`packages/${entry.name}/nitrogen/generated`)) {
     nitroPackages += 1;
@@ -178,4 +216,4 @@ if (/^---$/m.test(readFileSync('pnpm-lock.yaml', 'utf8'))) {
 }
 if (nitroPackages === 0) throw new Error('no package has nitrogen/generated; the Nitro peer check ran on nothing');
 console.log(`${names.size} unique package manifests checked; premium runtime manifests are Nitro/Mux-free; ${nitroPackages} Nitro packages peer on their pinned Nitro.`);
-console.log(`${viroRanges.size} @reactvision/react-viro entries use "${viroRange}", which accepts ${ACCEPTED_VIRO.join(', ')} and rejects ${REJECTED_VIRO.join(', ')}; the CI pin (${viroForkVersion}) satisfies it; no files allowlist publishes ${[...AGENT_FILES].join(', ')}.`);
+console.log(`${viroRanges.size} @reactvision/react-viro entries use "${viroRange}", which accepts ${ACCEPTED_VIRO.join(', ')} and rejects ${REJECTED_VIRO.join(', ')}; the CI pin (${viroForkVersion}) satisfies it; no files allowlist publishes ${[...AGENT_FILES].join(', ')}, and every relative import in shipped source stays inside the allowlist.`);
