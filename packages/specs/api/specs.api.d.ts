@@ -2,7 +2,7 @@
 // Regenerate with: node scripts/ci/api-snapshot.mjs --update
 
 // ---- animation.d.ts
-import type { SpecsUpstreamPackageName } from "./upstream.js";
+import type { SpecsUpstreamPackageName } from "./upstream";
 export type SpecsAnimationEasing = "linear" | "ease-in" | "ease-out" | "ease-in-out" | {
     cubicBezier: [number, number, number, number];
 };
@@ -115,18 +115,18 @@ export declare class SpecsAdapter implements XRPlatformAdapter {
     updatePortableScene(nodes: readonly PortableXRNode[]): Promise<void>;
     dispose(): Promise<void> | void;
 }
-export * from "./runtime.js";
-export * from "./upstream.js";
-export * from "./render.js";
-export * from "./animation.js";
-export * from "./interaction.js";
-export * from "./ar.js";
-export * from "./navigation.js";
-export * from "./testing.js";
-export * from "./viro-runtime-provider.js";
-export * from "./viro-bundle.js";
-export * from "./ui-interaction.js";
-export * from "./presentation.js";
+export * from "./runtime";
+export * from "./upstream";
+export * from "./render";
+export * from "./animation";
+export * from "./interaction";
+export * from "./ar";
+export * from "./navigation";
+export * from "./testing";
+export * from "./viro-runtime-provider";
+export * from "./viro-bundle";
+export * from "./ui-interaction";
+export * from "./presentation";
 
 // ---- interaction.d.ts
 import type { PortableXRInteraction, XRInteractionPhase, XRInteractionSource } from "@viro-external/xr-contract";
@@ -149,7 +149,7 @@ export interface SpecsInteractionRuntime {
 export declare const SPECS_INTERACTION_PACKAGES: readonly ["SpecsInteractionKitExamples", "InteractableHelper"];
 
 // ---- navigation.d.ts
-import type { SpecsUpstreamPackageName } from "./upstream.js";
+import type { SpecsUpstreamPackageName } from "./upstream";
 export type SpecsGeoCoordinate = {
     latitude: number;
     longitude: number;
@@ -209,7 +209,7 @@ export interface SpecsNavigationRuntime {
 }
 
 // ---- presentation.d.ts
-import { type SpecsSceneSnapshot } from "./index.js";
+import { type SpecsSceneSnapshot } from "./index";
 /** A semantic command bound to one real node in the Lens scene. */
 export type SpecsActionTarget = {
     targetId: string;
@@ -235,7 +235,7 @@ export declare function compileSpecsPresentation(input: {
 
 // ---- render.d.ts
 import type { PortableXRNode, PortableXRScroll, PortableXRTextStyle } from "@viro-external/xr-contract";
-import type { SpecsUpstreamPackageName } from "./upstream.js";
+import type { SpecsUpstreamPackageName } from "./upstream";
 export type SpecsRenderPrimitive = "scene-object" | "text" | "image" | "render-mesh" | "ui-frame";
 export type SpecsRenderDiagnostic = {
     level: "warning" | "error";
@@ -391,7 +391,7 @@ export declare function runSpecsValidationPlan(runtime: SpecsValidationRuntime, 
 
 // ---- ui-interaction.d.ts
 import type { XRUIInteractionAdapter, XRUIInteractionCapabilities, XRUIInteractionEvent } from "@viro-external/xr-contract";
-import type { SpecsInteractionRuntime, SpecsRawInteraction } from "./interaction.js";
+import type { SpecsInteractionRuntime, SpecsRawInteraction } from "./interaction";
 /**
  * Adapts the existing Specs interaction/ESIK runtime into the shared XR UI
  * behavior contract. SIK/ESIK remains the native implementation; this class
@@ -527,8 +527,8 @@ export declare function getRequiredSpecsUpstreamPackages(): readonly SpecsUpstre
 
 // ---- viro-bundle.d.ts
 import type { PortableXRNode } from "@viro-external/xr-contract";
-import { type SpecsSceneSnapshot } from "./index.js";
-import { type SpecsVolumetricLinePlan } from "./navigation.js";
+import { type SpecsSceneSnapshot } from "./index";
+import { type SpecsVolumetricLinePlan } from "./navigation";
 type Vec3 = [number, number, number];
 type Quat = [number, number, number, number];
 export interface ViroCompiledPolylineLike {
@@ -580,7 +580,7 @@ export {};
 
 // ---- viro-runtime-provider.d.ts
 import type { XRCapabilityReport } from "@viro-external/xr-contract";
-import { type SpecsRuntimeInfo } from "./runtime.js";
+import { type SpecsRuntimeInfo } from "./runtime";
 export type ViroRuntimeCapabilityState = "supported" | "unsupported" | "permission-required" | "temporarily-unavailable" | "unverified";
 export type ViroRuntimeSnapshotLike = {
     platform: "specs";
