@@ -6,11 +6,31 @@ plugins {
 group = 'com.viroexternal'
 version = '0.1.0'
 
+// The config plugin writes viroExternal.metaWearables.mockDevice=true to the
+// app's gradle.properties when its `modules` include "mockdevice". Only then
+// does this module compile the Mock Device Kit bridge; otherwise it compiles
+// a stub, so a minified app that does not ship mwdat-mockdevice has no
+// reference to its classes for R8 to report missing.
+def withMockDevice = (rootProject.findProperty("viroExternal.metaWearables.mockDevice") ?: "false").toString().toBoolean()
+def mockDeviceSources = withMockDevice ? "src/mockdevice/java" : "src/nomockdevice/java"
+
 android {
   namespace "com.viroexternal.metawearables"
   defaultConfig {
     versionCode 1
     versionName "0.1.0"
+  }
+}
+
+// Same rule as expo-module-gradle-plugin (ProjectConfiguration.kt): AGP 9
+// compiles Kotlin itself unless the app sets android.builtInKotlin=false, in
+// which case kotlin-android compiles Kotlin found in the Java source dirs.
+def builtInKotlin = (findProperty("android.builtInKotlin") ?: "true").toString().toBoolean()
+android.sourceSets.named("main") {
+  if (builtInKotlin) {
+    kotlin.directories.add(mockDeviceSources)
+  } else {
+    java.srcDir(mockDeviceSources)
   }
 }
 
@@ -30,5 +50,7 @@ dependencies {
   compileOnly "com.meta.wearable:mwdat-inputs:${mwdatCompileVersion}"
   compileOnly "com.meta.wearable:mwdat-motion:${mwdatCompileVersion}"
   compileOnly "com.meta.wearable:mwdat-speech:${mwdatCompileVersion}"
-  compileOnly "com.meta.wearable:mwdat-mockdevice:${mwdatCompileVersion}"
+  if (withMockDevice) {
+    compileOnly "com.meta.wearable:mwdat-mockdevice:${mwdatCompileVersion}"
+  }
 }

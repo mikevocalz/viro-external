@@ -33,8 +33,6 @@ import com.meta.wearable.dat.motion.types.MotionSamplingRate
 import com.meta.wearable.dat.speech.Speech
 import com.meta.wearable.dat.speech.addSpeech
 import com.meta.wearable.dat.speech.removeSpeech
-import com.meta.wearable.dat.mockdevice.MockDeviceKit
-import com.meta.wearable.dat.mockdevice.api.GlassesModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -331,8 +329,9 @@ class MetaWearablesModule : Module() {
 
     /**
      * MockDeviceKit — drives registration, pairing and capability flows with
-     * no physical glasses. Debug/testing only; the mockdevice artifact is a
-     * plugin-selected module.
+     * no physical glasses. Debug/testing only. MockDeviceSupport is the real
+     * bridge when the plugin's modules include `mockdevice`, and a stub that
+     * rejects with ERR_MOCK_UNAVAILABLE otherwise (see android/build.gradle).
      */
     AsyncFunction("enableMockDevice") { model: String?, promise: Promise ->
       try {
@@ -340,15 +339,7 @@ class MetaWearablesModule : Module() {
           promise.reject("ERR_NO_CONTEXT", "React context unavailable", null)
           return@AsyncFunction
         }
-        val kit = MockDeviceKit.getInstance(context)
-        kit.enable()
-        val glassesModel = runCatching {
-          GlassesModel.valueOf((model ?: "RAYBAN_META").uppercase())
-        }.getOrElse { GlassesModel.RAYBAN_META }
-        kit.pairGlasses(glassesModel).fold(
-          onSuccess = { promise.resolve(true) },
-          onFailure = { e, _ -> promise.reject("ERR_MOCK", e.description, null) }
-        )
+        MockDeviceSupport.enable(context, model, promise)
       } catch (e: Exception) {
         promise.reject("ERR_MOCK", e.message, e)
       }
@@ -356,7 +347,7 @@ class MetaWearablesModule : Module() {
 
     AsyncFunction("disableMockDevice") { promise: Promise ->
       try {
-        appContext.reactContext?.let { MockDeviceKit.getInstance(it).disable() }
+        appContext.reactContext?.let { MockDeviceSupport.disable(it) }
         promise.resolve(null)
       } catch (e: Exception) {
         promise.reject("ERR_MOCK", e.message, e)
