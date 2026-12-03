@@ -1,6 +1,6 @@
 const { withAndroidManifest, withAppBuildGradle, withGradleProperties } = require('@expo/config-plugins');
 
-const DEFAULT_VERSION = '1.0.1';
+const DEFAULT_VERSION = '1.1.0';
 // Read by android/build.gradle: compile the Mock Device Kit bridge only when the
 // app ships mwdat-mockdevice.
 const MOCK_DEVICE_PROPERTY = 'viroExternal.metaWearables.mockDevice';
