@@ -11,8 +11,13 @@ import io.github.expo.modules.v2.react.ReactExpoContext
 /**
  * OpenXR compositor panels for the mounted ViroViewOpenXR (Android GLES,
  * Quest and PICO). JavaScript name: `ViroSpatialPanels`.
+ *
+ * CompositorPanel is not listed in `classes`: that list exports classes
+ * JavaScript constructs with `new`, and a panel only comes from
+ * createRiveCompositorPanel. Its @ExpoSharedObject annotation describes the
+ * members of the object that call returns.
  */
-@ExpoModule("ViroSpatialPanels", classes = [CompositorPanel::class])
+@ExpoModule("ViroSpatialPanels")
 class SpatialPanelsModule : Module() {
 
   /** Session facts; all false and zero when no OpenXR view is mounted. */

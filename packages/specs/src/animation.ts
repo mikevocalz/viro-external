@@ -1,4 +1,4 @@
-import type { SpecsUpstreamPackageName } from "./upstream.js";
+import type { SpecsUpstreamPackageName } from "./upstream";
 
 export type SpecsAnimationEasing =
   | "linear"

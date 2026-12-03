@@ -109,6 +109,11 @@ Needs `@viro-external/xr-contract` ^0.3.0. Pairs with
 - `VolumetricLine.autoCorrectOffset` is set after commit, not during
   staging.
 - Asset errors from a scene that replaces a ready scene are kept.
+- An Expo 58 app can bundle the package. The `react-native` entry is
+  `src/index.ts`, whose relative imports ended in `.js`, and Metro does not
+  map `./runtime.js` to `runtime.ts`. Source imports are now extensionless
+  and the build appends `.js` in `dist/`. The exported API is unchanged;
+  only the import specifiers in `api/specs.api.d.ts` differ.
 
 ### Migration from 0.2.0
 

@@ -5,7 +5,7 @@ buildscript {
   }
 
   dependencies {
-    classpath "com.android.tools.build:gradle:9.3.1"
+    classpath "com.android.tools.build:gradle:9.5.3"
   }
 }
 
@@ -19,8 +19,17 @@ def isNewArchitectureEnabled() {
 }
 
 apply plugin: "com.android.library"
-apply plugin: 'org.jetbrains.kotlin.android'
-apply from: '../nitrogen/generated/android/NitroViroMux+autolinking.gradle'
+// AGP 9 enables built-in Kotlin unless the consumer opts out.
+if (plugins.hasPlugin('org.jetbrains.kotlin.android') || extensions.findByName('kotlin') == null) {
+  apply plugin: 'org.jetbrains.kotlin.android'
+  apply from: '../nitrogen/generated/android/NitroViroMux+autolinking.gradle'
+} else {
+  // Nitrogen's legacy Gradle script adds Kotlin files to the Java source set.
+  // AGP built-in Kotlin requires its own source set.
+  android.sourceSets.named('main') {
+    kotlin.directories.add('../nitrogen/generated/android/kotlin')
+  }
+}
 apply from: "./fix-prefab.gradle"
 
 // Intentionally do not apply `com.facebook.react` here, although the Nitro V1
@@ -128,8 +137,8 @@ android {
   }
 
   compileOptions {
-    sourceCompatibility JavaVersion.VERSION_1_8
-    targetCompatibility JavaVersion.VERSION_1_8
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
   }
 }
 
@@ -146,14 +155,11 @@ dependencies {
   // Nitro core (prefab + Kotlin base classes)
   implementation project(":react-native-nitro-modules")
 
-  // ExoPlayer (androidx.media3) for ViroMuxPlayerModule. compileOnly on
-  // purpose: 1.1.1 matches virocore's AVPlayer dependency (virocore
-  // android/virocore/build.gradle declares media3-exoplayer /
-  // media3-exoplayer-hls 1.1.1), so the consumer app already ships these
-  // exact artifacts. Bundling a second copy (or version) here would
-  // duplicate classes at dex-merge time.
-  compileOnly 'androidx.media3:media3-exoplayer:1.1.1'
-  compileOnly 'androidx.media3:media3-exoplayer-hls:1.1.1'
+  // ViroMuxPlayerModule compiles against the same Media3 API as ViroCore
+  // AVPlayer. The app supplies the runtime through the Viro renderer shim;
+  // this extension must not independently choose the app's playback version.
+  compileOnly 'androidx.media3:media3-exoplayer:1.11.1'
+  compileOnly 'androidx.media3:media3-exoplayer-hls:1.11.1'
 
   // Viro classes (com.viro.core.*, com.viromedia.bridge.*) — compile-time
   // only; the consumer app bundles the real AARs via :react_viro /
