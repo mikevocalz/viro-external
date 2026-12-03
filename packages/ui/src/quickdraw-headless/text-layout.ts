@@ -1,4 +1,4 @@
-// Text and note layout from @quickdrawjs/core 0.2.0 `src/shapes.js` (MIT),
+// Text and note layout from @quickdrawjs/core 0.3.0 `src/shapes.js` (MIT),
 // with the Canvas2D `measureText` call replaced by the host's measurer so it
 // runs in Hermes. Line height, wrapping and note box rules match the source.
 import { FONT_SIZES, FONTS } from "@quickdrawjs/core";

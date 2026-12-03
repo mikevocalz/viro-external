@@ -1,7 +1,7 @@
 {
   "name": "viro-external-workspace",
   "private": true,
-  "packageManager": "pnpm@12.8.1",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=22.13.0"
   },
@@ -13,12 +13,13 @@
     "test:workspace-surface": "node --conditions=react-native --import ./test/support/metro-like-resolve.mjs --test packages/meta-layout/test/workspace-surface.test.mjs",
     "perf:tracesift:init": "npx --yes @callstack/tracesift@0.3.1 init",
     "perf:tracesift": "npx --yes @callstack/tracesift@0.3.1 start",
-    "test:panel-unification": "node --test test/panel-unification.test.mjs"
+    "test:panel-unification": "node --test test/panel-unification.test.mjs",
+    "test:gui-neutral-names": "node --test test/gui-neutral-names.test.mjs"
   },
   "workspaces": [
     "packages/*"
   ],
   "devDependencies": {
-    "metro-resolver": "0.87.1"
+    "metro-resolver": "0.87.3"
   }
 }

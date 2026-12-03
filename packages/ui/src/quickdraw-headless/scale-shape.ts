@@ -1,4 +1,4 @@
-// `scaleShape` from @quickdrawjs/core 0.2.0 `src/shapes.js` (MIT): scales a
+// `scaleShape` from @quickdrawjs/core 0.3.0 `src/shapes.js` (MIT): scales a
 // shape's local geometry about its local origin; the caller repositions x/y.
 import type { ShapeRecord } from "@quickdrawjs/core";
 

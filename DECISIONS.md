@@ -1,5 +1,88 @@
 # viro-external — DECISIONS.md (workspace-level)
 
+## 2026-11-28 — CI links Viro 3.3.0-moyo.1
+
+1. **`VIRO_REVISION`, `VIRO_SHA`, the checkout-viro ref and `VIRO_FORK_VERSIONS`
+   move to viro `main` `baa1a3787a80b61d15b3b07cb9b9d22ada359705`
+   (`3.3.0-moyo.1`, viro #88).** 3.3.0-moyo.0 picked the Android canvasSource
+   mode once per app from the Nitro classes it shipped, so an app with
+   nitro-canvas-in-Vision rive.5 sent every value to the lookup path and the
+   native whiteboard and Rive panels, which subscribe to `CanvasSurfaces`, drew
+   blank. moyo.1 decides per value: `producer: "nitro"` (added by viro's
+   `useCanvasPanel`) takes the Nitro path, and an untagged value always gets
+   the Viro-owned Surface. `VIROCORE_SHA` stays at `8112fb1`; the renderer did
+   not change. The move is a fast-forward of one commit.
+2. **native-panels keeps its canvasSource values untagged.** A new
+   `rive-panel.test.mjs` case fails if `mountNativeRivePanel` ever adds a
+   `producer` key. The `QuickDrawBoardSurface` docs now tell hosts to build
+   the whiteboard material without the tag and not through viro's
+   `useCanvasPanel`: Android gives a tagged value to the Nitro path, never to
+   `CanvasSurfaces`.
+
+## 2026-11-28 — CI links the Viro 3.3.0 fork
+
+1. **`VIRO_REVISION`, `VIRO_SHA`, the checkout-viro ref and `VIRO_FORK_VERSIONS`
+   move to viro `main` `86b989271bdb6d28c5e5be4baa45e6034d1c1318`
+   (`3.3.0-moyo.0`)**: the upstream ReactVision v3.3.0 merge, virocore 3.3.0
+   binaries and the nitro-canvas-in-Vision rive.5 `nitro_canvas_lookup_v2`
+   bridge. `VIROCORE_SHA` moves to virocore `main` `8112fb1` (v3.3.0), the
+   source those binaries came from. Both moves are fast-forwards (viro 4
+   commits, virocore 1). The sync script and the protected checkout now refuse
+   anything but a `3.3.0-moyo.*` Viro and ViroCore release notes with `## v3.3.0`.
+2. **`check-manifests.mjs` fails instead of warning** when the pinned fork
+   version falls outside the shared `@reactvision/react-viro` range. With the
+   pin inside the range, the warning had nothing left to report, and a future
+   pin that drifts out should stop CI rather than print a line.
+3. The sync script keeps the name `sync-viro-3-1.sh`: `release.sh` reads it by
+   path at the ref it checks, and a rename would break checks of older refs.
+
+## 2026-11-27 — npm refresh: Expo 58.1, Nitro nightly.138, QuickDraw 0.3, Viro 3.3 peers
+
+1. **Expo-managed packages follow `expo@58.1.0`'s `bundledNativeModules.json`,
+   not npm `latest`.** That keeps `react`/`react-dom` 19.3.0 (npm has 19.3.1),
+   `react-native` 0.88.1, `react-native-worklets` 0.13.0 (npm has 0.14.0),
+   `react-native-svg` 15.16.0 (npm has 15.16.1) and
+   `react-native-safe-area-context` 5.11.1. `expo` goes to 58.1.0,
+   `expo-modules-core` to 58.2.0, `@expo/config-plugins` to 58.0.14 and
+   `@types/react` to 19.3.3 (Expo's `~19.3.0`). `metro-resolver` stays on the
+   0.87 line (0.87.3) because RN 0.88's `@react-native/metro-config` and
+   `@expo/metro` 58 use Metro 0.87; npm `latest` is 0.88.1. SDK-level peer
+   ranges (`>=58.0.0 <59.0.0`) already accept 58.1.0 and are unchanged.
+2. **Nitro moves to `1.0.0-alpha.nightly.138.g43e09c161101`**, the newest V1
+   `alpha-nightly`. Regenerating both packages changed only generated Kotlin
+   struct `equals`/`hashCode` (no `java.util.Objects`). `shared/c++` is
+   unchanged, and NDK 27.1 clang syntax-checks every hand-written and
+   generated C++ file against nitro-core 138.
+3. **`@quickdrawjs/core` 0.3.0** adds a `cloud` geo kind, `props.labelScale`
+   on geo labels, a bowed-polygon outline for dash `draw` geos (ellipse and
+   cloud keep the wobble, with new step and amplitude), and Libre Baskerville
+   for the `draw` font. The Kotlin whiteboard renderer and the
+   `@viro-external/ui` headless geometry port all of it; the Android `draw`
+   face moves from the system `casual` family to serif, since QuickDraw ships
+   the font only as WOFF2. Freehand taper changes reach the renderer through
+   `strokeOutline` with no port. Editor-only changes (grid styles, theme
+   crossfade, default colour) do not touch the renderer, which draws no grid.
+4. **`@reactvision/react-viro` peers and devDependencies are
+   `>=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0`.** `check-manifests.mjs` now
+   parses `||`, requires the range to accept 3.3.0 and 3.3.0-moyo.0, and
+   rejects 3.0.x, 3.1.0-moyo.0 and 3.2.0. The workspace still linked the fork
+   through the `link:../viro` override at `8075d97` (3.1.0-moyo.0), because the
+   3.3.0 fork sync had not landed, and the checker printed a warning naming the
+   pin. The 2026-11-28 entry moves the pin. `react-native-viro-webrtc` gained the same
+   devDependency as every other Viro package: without one, pnpm 12.23
+   auto-installed stock 3.3.0 from npm for its peer instead of applying the
+   override.
+5. **pnpm 12.23.0** in `packageManager` and every workflow. The stale
+   `minimumReleaseAgeExclude` entries for Expo 58.0.x are gone; pnpm added
+   `lucide-static@1.82.0`, published under a day before the install. pnpm 12.23
+   also asks before a dependency provides agent skills; `typegpu` 0.12.12 ships
+   `skills/`, and `permissions.typegpu.skills` is `false`.
+6. Package versions: every package whose dependency ranges or code changed
+   gets a minor bump. `meta-layout`, `openxr`, `pico-layout`, `specs`,
+   `viture`, `web-layout`, `webspatial` and `xr-contract` had nothing to bump
+   (TypeScript 7.0.2, `smol-toml` 1.9.1, `@webspatial/*` 2.0.0, `sharp`
+   0.35.5 are already npm `latest`) and keep their versions.
+
 ## 2026-11-04 — SDK 58 patch line, Nitro V1 nightly.120, DAT 1.0.1
 
 1. **Nitro moves to `1.0.0-alpha.nightly.120.g33ef045b96c0`.** V1 is still
@@ -106,7 +189,7 @@ Re-resolved against npm + Google Maven (`npm view`, `dl.google.com/android/maven
 | `androidx.media3` | resolve at execution | **1.10.1** (latest stable; 1.11.0-beta01 excluded) | see note |
 | reanimated / worklets / gesture-handler | 4.5 / 0.10 / 2.32 | **4.5.1 / 0.10.2 / 3.0.2** | gesture-handler is 3.x on npm latest — SDK 57 bundles 2.32; follow `npx expo install --fix`, never npm latest |
 
-**media3 note:** consuming app (decax9) + virocore `AVPlayer` currently pin **1.1.1**;
+**media3 note:** the consuming host app + virocore `AVPlayer` currently pin **1.1.1**;
 workspace rule is ONE ExoPlayer copy (`react-native-viro-mux` declares media3
 `compileOnly`). The 1.1.1 → 1.10.1 bump is a G5 decision: read media3 release
 notes for `SurfaceTexture` / `VideoFrameMetadataListener` changes AND check what

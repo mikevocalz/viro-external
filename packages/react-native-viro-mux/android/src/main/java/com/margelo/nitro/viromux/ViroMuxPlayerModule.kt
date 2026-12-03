@@ -27,10 +27,11 @@ import com.facebook.react.bridge.ReactMethod
  * by [ViroGPUTextureSurfaces] (created by `registerExternalTexture` — see
  * HybridViroGPUTextureModule.kt / doc/TextureBridge.md).
  *
- * The media3 version MUST match what the consumer app already ships for
- * virocore's AVPlayer (androidx.media3:*:1.1.1 — decax9
- * android/app/build.gradle:212-215). This module declares it `compileOnly`
- * so a second ExoPlayer copy can never be introduced from here.
+ * The media3 version MUST match virocore's AVPlayer dependency
+ * (androidx.media3:*:1.1.1, declared in virocore
+ * android/virocore/build.gradle), which the consumer app already ships.
+ * This module declares it `compileOnly` so a second ExoPlayer copy can never
+ * be introduced from here.
  *
  * API pattern mirrors virocore's proven wrapper
  * (com/viro/core/internal/AVPlayer.java):

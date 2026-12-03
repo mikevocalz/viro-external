@@ -16,6 +16,10 @@ internal class AndroidPathSink(val path: Path) : PathSink {
     path.quadTo(cx.toFloat(), cy.toFloat(), x.toFloat(), y.toFloat())
   }
 
+  override fun cubicTo(c1x: Double, c1y: Double, c2x: Double, c2y: Double, x: Double, y: Double) {
+    path.cubicTo(c1x.toFloat(), c1y.toFloat(), c2x.toFloat(), c2y.toFloat(), x.toFloat(), y.toFloat())
+  }
+
   override fun close() {
     path.close()
   }

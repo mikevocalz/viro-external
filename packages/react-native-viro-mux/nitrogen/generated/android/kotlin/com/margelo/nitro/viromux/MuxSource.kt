@@ -9,7 +9,6 @@ package com.margelo.nitro.viromux
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
 
 
 /**
@@ -34,19 +33,18 @@ data class MuxSource(
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is MuxSource) return false
-    return Objects.deepEquals(this.playbackId, other.playbackId)
-      && Objects.deepEquals(this.url, other.url)
-      && Objects.deepEquals(this.token, other.token)
-      && Objects.deepEquals(this.startPositionMs, other.startPositionMs)
+    return (this.playbackId == null && other.playbackId == null || this.playbackId != null && other.playbackId != null && this.playbackId == other.playbackId)
+      && (this.url == null && other.url == null || this.url != null && other.url != null && this.url == other.url)
+      && (this.token == null && other.token == null || this.token != null && other.token != null && this.token == other.token)
+      && (this.startPositionMs == null && other.startPositionMs == null || this.startPositionMs != null && other.startPositionMs != null && this.startPositionMs.toBits() == other.startPositionMs.toBits())
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      playbackId,
-      url,
-      token,
-      startPositionMs
-    ).contentDeepHashCode()
+    var result = (if (this.playbackId != null) this.playbackId.hashCode() else 0)
+    result = 31 * result + (if (this.url != null) this.url.hashCode() else 0)
+    result = 31 * result + (if (this.token != null) this.token.hashCode() else 0)
+    result = 31 * result + (if (this.startPositionMs != null) this.startPositionMs.hashCode() else 0)
+    return result
   }
 
   companion object {

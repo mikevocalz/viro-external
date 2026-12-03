@@ -1,4 +1,4 @@
-# D.E.C.A. Slate Morph — Phase One Spatial Model
+# Slate Morph — Phase One Spatial Model
 
 Head-relative frame (viroreact-scene-composition §1): **user head = `[0,0,0]`,
 forward = `-Z`, `+X` right, `+Y` up, meters.** All numbers below trace to a real
@@ -14,10 +14,10 @@ memory (§5 anti-pattern).
 | `spatialSpacing` | xs .025 / sm .05 / md .1 / lg .2 / xl .35 | viroreact-spatial-layout-system §1.1 |
 | `panelSize` | compactCard .45×.28 / standardCard .7×.42 / widePanel 1.2×.72 / theaterPanel 2.4×1.35 | layout-system §1.2 |
 | slate default | 1.6×0.9 | `viro-external-core/config/defaults.json` → `slate`; gui → `holographicSlate.dimensions` |
-| live input row | 0.62w × 0.085h | `decax9/app/orb-test.tsx:147` |
-| orb world pos | `[0,-0.15,-1.8]` | `decax9/app/orb-test.tsx:180-181` (`proxyPos`) |
-| orb proxy size | cube `scale 0.55` | `decax9/app/orb-test.tsx:652` |
-| live menu pos | `[0.55,-0.45,-1.1]` (hand-typed) | `decax9/app/orb-test.tsx:531` |
+| live input row | 0.62w × 0.085h | host app `app/orb-test.tsx:147` |
+| orb world pos | `[0,-0.15,-1.8]` | host app `app/orb-test.tsx:180-181` (`proxyPos`) |
+| orb proxy size | cube `scale 0.55` | host app `app/orb-test.tsx:652` |
+| live menu pos | `[0.55,-0.45,-1.1]` (hand-typed) | host app `app/orb-test.tsx:531` |
 
 **One flagged uncertainty (not guessed):** the native orb glow (orb-pass, drawn
 depth-ALWAYS) extends *beyond* the proxy cube by an amount not exposed in TS
@@ -33,7 +33,7 @@ is wanted, confirm the native glow world-radius constant in orb-pass cpp.
 
 | Element | Class | Zone |
 |---|---|---|
-| D.E.C.A. orb | **ambient presence** (own class) | `presence` (derived, §2c) |
+| Host app orb | **ambient presence** (own class) | `presence` (derived, §2c) |
 | Slate (pill↔panel↔wide) | content surface (morphing footprint) | `primary` |
 | Radial menu / dock | controls | `dock` |
 
@@ -88,7 +88,7 @@ a facing whose normal points at the user, verify no footprint intersection").
   and push Z back until the orb sphere clears the Slate plane by §4.1's 0.3m:
   `z_orb + 0.476 ≤ z_slateBack − 0.3`. Slate back ≈ -1.51 → `z_orb ≤ -2.286`.
   **`presence` = `[0, -0.15, -2.3]`, yaw 0, pitch 0.**
-- **Reads as "D.E.C.A. speaking through the panel":** centered on the user's
+- **Reads as "the orb speaking through the panel":** centered on the user's
   forward axis, on a **different depth plane 0.8m behind** primary, so the orb
   glows *through/behind* the Slate rather than beside it — offset in **Z**, per the
   brief's 2c "behind on a different plane" option.

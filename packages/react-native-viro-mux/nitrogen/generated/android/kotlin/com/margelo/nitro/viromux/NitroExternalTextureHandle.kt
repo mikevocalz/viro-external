@@ -9,7 +9,6 @@ package com.margelo.nitro.viromux
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
 
 
 /**
@@ -40,23 +39,22 @@ data class NitroExternalTextureHandle(
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is NitroExternalTextureHandle) return false
-    return Objects.deepEquals(this.id, other.id)
-      && Objects.deepEquals(this.kind, other.kind)
-      && Objects.deepEquals(this.width, other.width)
-      && Objects.deepEquals(this.height, other.height)
-      && Objects.deepEquals(this.colorSpace, other.colorSpace)
-      && Objects.deepEquals(this.nativeToken, other.nativeToken)
+    return this.id.toBits() == other.id.toBits()
+      && this.kind == other.kind
+      && this.width.toBits() == other.width.toBits()
+      && this.height.toBits() == other.height.toBits()
+      && this.colorSpace == other.colorSpace
+      && this.nativeToken.toBits() == other.nativeToken.toBits()
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      id,
-      kind,
-      width,
-      height,
-      colorSpace,
-      nativeToken
-    ).contentDeepHashCode()
+    var result = this.id.hashCode()
+    result = 31 * result + this.kind.hashCode()
+    result = 31 * result + this.width.hashCode()
+    result = 31 * result + this.height.hashCode()
+    result = 31 * result + this.colorSpace.hashCode()
+    result = 31 * result + this.nativeToken.hashCode()
+    return result
   }
 
   companion object {

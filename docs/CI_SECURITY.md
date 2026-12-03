@@ -34,7 +34,7 @@ Place the compatible `viro` checkout beside `viro-external`, at the revision in 
 
 ```sh
 corepack enable
-corepack prepare pnpm@12.8.1 --activate
+corepack prepare pnpm@12.23.0 --activate
 pnpm install --frozen-lockfile --strict-peer-dependencies=false
 pnpm specs
 node scripts/ci/check-generated-clean.mjs

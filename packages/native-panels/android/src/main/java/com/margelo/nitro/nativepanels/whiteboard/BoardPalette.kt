@@ -1,6 +1,6 @@
 package com.margelo.nitro.nativepanels.whiteboard
 
-/** Light-theme constants from QuickDraw 0.2.0 `palette.js`, `shapes.js` and `editor.js`. */
+/** Light-theme constants from QuickDraw 0.3.0 `palette.js`, `shapes.js` and `editor.js`. */
 internal object BoardPalette {
   const val HIGHLIGHT_ALPHA = 0.55
   const val HIGHLIGHT_SCALE = 4.5

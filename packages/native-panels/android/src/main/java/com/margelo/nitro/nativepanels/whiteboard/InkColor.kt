@@ -2,7 +2,7 @@ package com.margelo.nitro.nativepanels.whiteboard
 
 /**
  * QuickDraw's twelve named colours in the light theme (`palette.js` LIGHT,
- * 0.2.0), as opaque ARGB. The board is always light paper.
+ * 0.3.0), as opaque ARGB. The board is always light paper.
  */
 internal enum class InkColor(val id: String, val stroke: Int, val fill: Int, val note: Int) {
   BLACK("black", 0xFF1D1D1D.toInt(), 0xFFE8E8E8.toInt(), 0xFFFDF0A8.toInt()),

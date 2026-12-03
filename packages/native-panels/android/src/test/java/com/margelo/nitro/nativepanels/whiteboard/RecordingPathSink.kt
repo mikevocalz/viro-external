@@ -16,6 +16,10 @@ internal class RecordingPathSink : PathSink {
     commands.add("Q $cx $cy $x $y")
   }
 
+  override fun cubicTo(c1x: Double, c1y: Double, c2x: Double, c2y: Double, x: Double, y: Double) {
+    commands.add("C $c1x $c1y $c2x $c2y $x $y")
+  }
+
   override fun close() {
     commands.add("Z")
   }

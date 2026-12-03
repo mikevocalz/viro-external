@@ -57,7 +57,7 @@ If touching the native side:
 1. `mikevocalz/virocore` branch `v2.55.0-nitro-canvas` HEAD must contain:
    - `VROChoreographer::setCustomPostOpaquePass()` declared in `.h`
    - 4 invocation sites in `VROChoreographer::renderScene` cpp
-2. `mikevocalz/viro` branch `decax9-three-panel` must contain a
+2. `mikevocalz/viro` branch `main` must contain a
    `viro_renderer-release.aar` built from that virocore HEAD.
 3. `org.khronos.openxr:openxr_loader_for_android:1.1.60` in
    `android/viroreact/build.gradle`.

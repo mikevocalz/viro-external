@@ -1,8 +1,8 @@
-# D.E.C.A. — Unified ViroCore Custom Render Pass (Orb + Splat)
+# Unified ViroCore Custom Render Pass (Orb + Splat)
 
 **Status: grounded in confirmed reads of virocore headers/source, `@viro-external/splat-pass`, and `VRORenderContext`/`VROChoreographer`/`VROSceneRendererOpenXR`. Every claim below is either confirmed-by-read (cited to file:line) or explicitly marked SEAM. Nothing here is invented.**
 
-This supersedes the earlier texture-bridge draft (`DECA-webgpu-viro-bridge-spec.md`). That draft assumed a producer/consumer texture handoff. The real architecture is a **single custom render pass inside Viro's own per-eye OpenXR loop** — no bridge, no texture handoff, no double-buffer/fence machinery. Viro owns the frame; the orb and the splat renderer are both draws issued inside it.
+This supersedes the earlier WebGPU-to-Viro texture-bridge draft (not kept in this repo). That draft assumed a producer/consumer texture handoff. The real architecture is a **single custom render pass inside Viro's own per-eye OpenXR loop** — no bridge, no texture handoff, no double-buffer/fence machinery. Viro owns the frame; the orb and the splat renderer are both draws issued inside it.
 
 ---
 
@@ -117,7 +117,7 @@ Three.js is **scene-graph authoring + shader authoring only.** Viro owns the fra
 
 **Note on tone-mapping / bloom parity:** the original orb depends on `ACESFilmicToneMapping` at `renderer.toneMapping` and a bloom chain via `UnrealBloomPass`. Viro's choreographer offers `getToneMapping()` / `getGaussianBlurPass()` (see `VROChoreographer.h:160, 177`) — parity is achievable but is a **scene-level configuration decision**, not something the orb pass itself owns. Document that assumption before shipping so the visual regression is not surprising.
 
-`SEAM` closed for the DECA orb (`~/orb`) — the migration delta above reflects a direct read of `~/orb/src/main.ts` and `~/orb/src/orb.ts`. If a different orb source exists elsewhere (`~/deca`, `~/decaOne`, embedded in `~/decax9`), re-run the grep before migration. The `~/decax9/app/orb.tsx` file is a **different, Viro-native orb already using ViroSphere primitives** — that's a separate implementation, not the one this spec targets.
+`SEAM` closed for the host app's orb (`~/orb`) — the migration delta above reflects a direct read of `~/orb/src/main.ts` and `~/orb/src/orb.ts`. If a different orb source exists elsewhere (for example embedded in the host app), re-run the grep before migration. The host app's `app/orb.tsx` file is a **different, Viro-native orb already using ViroSphere primitives** — that's a separate implementation, not the one this spec targets.
 
 ---
 
@@ -149,7 +149,7 @@ Rewritten for one unified pass. **No double-buffer/fence gates** — those belon
 - `VRODisplayOpenGLOpenXR` — depth attachment format on the swapchain FBO not confirmed. Matters only if orb-occludes-splats scope changes later.
 - ~~`VROMatrix4f.h`~~ — **closed**. Column-major confirmed via `VROMatrix4f.cpp:191/211/236/321`.
 - Package name — `@viro-external/render-passes` used in the day-one skeleton; alternate `xr-pass` floated in the original prompt. Rename before native code lands if preferred.
-- ~~**Current D.E.C.A. orb source**~~ — **closed for `~/orb`**. §5 updated with real call sites from `main.ts` and `orb.ts`. Note: `~/decax9/app/orb.tsx` is a separate Viro-native orb, unrelated to this migration. If a third orb source lives at `~/deca` or `~/decaOne`, re-check.
+- ~~**Current orb source**~~ — **closed for `~/orb`**. §5 updated with real call sites from `main.ts` and `orb.ts`. Note: the host app's `app/orb.tsx` is a separate Viro-native orb, unrelated to this migration. If a third orb source turns up, re-check.
 - **Tone-mapping / bloom parity** — new SEAM raised by the §5 correction. The three.js orb depends on `ACESFilmicToneMapping` + `UnrealBloomPass`. Viro offers equivalents via `VROChoreographer::getToneMapping()` / `getGaussianBlurPass()`, but the visual match must be verified. Configure at scene-init before the orb pass registers.
 
 ---
@@ -167,4 +167,4 @@ For your own record, since the two documents describe genuinely different archit
 | Depth | No shared depth — texture is flat output | Shares the choreographer's HDR depth target directly |
 | Splat unification | N/A (not addressed) | Explicit: shared insertion point, NOT shared sort machinery |
 
-The texture-bridge file (`DECA-webgpu-viro-bridge-spec.md`) should be treated as obsolete for the orb. It may still be relevant if a *different* future producer needs a true texture handoff (e.g., a foreign decoder surface), but the orb is not that case.
+The texture-bridge draft should be treated as obsolete for the orb. It may still be relevant if a *different* future producer needs a true texture handoff (e.g., a foreign decoder surface), but the orb is not that case.

@@ -47,7 +47,7 @@ jobs:
       - name: Enable pinned pnpm
         run: |
           corepack enable
-          corepack prepare pnpm@12.8.1 --activate
+          corepack prepare pnpm@12.23.0 --activate
           pnpm --version
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -92,7 +92,7 @@ jobs:
       - name: Enable pinned pnpm
         run: |
           corepack enable
-          corepack prepare pnpm@12.8.1 --activate
+          corepack prepare pnpm@12.23.0 --activate
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Pack (runs each package's prepack gates)

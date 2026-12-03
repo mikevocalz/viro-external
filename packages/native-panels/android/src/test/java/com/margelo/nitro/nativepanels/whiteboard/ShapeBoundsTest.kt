@@ -31,7 +31,7 @@ class ShapeBoundsTest {
 
   @Test
   fun quarterTurnSwapsPageBoundsAboutTheCentre() {
-    val shape = GeoShape("shape:g", 100.0, 100.0, PI / 2, 1.0, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.RECTANGLE, 40.0, 20.0, "", StrokeSize.S, BoardFont.DRAW)
+    val shape = GeoShape("shape:g", 100.0, 100.0, PI / 2, 1.0, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.RECTANGLE, 40.0, 20.0, "", StrokeSize.S, 1.0, BoardFont.DRAW)
     val pb = bounds.pageBounds(shape)
     assertEquals(110.0, pb.x, 1e-9)
     assertEquals(90.0, pb.y, 1e-9)
@@ -41,7 +41,7 @@ class ShapeBoundsTest {
 
   @Test
   fun zeroSizedGeoCountsAsOneUnit() {
-    val shape = GeoShape("shape:g", 0.0, 0.0, 0.0, 1.0, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.RECTANGLE, 0.0, 0.0, "", StrokeSize.S, BoardFont.DRAW)
+    val shape = GeoShape("shape:g", 0.0, 0.0, 0.0, 1.0, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.RECTANGLE, 0.0, 0.0, "", StrokeSize.S, 1.0, BoardFont.DRAW)
     assertEquals(BoardRect(0.0, 0.0, 1.0, 1.0), bounds.localBounds(shape))
   }
 }

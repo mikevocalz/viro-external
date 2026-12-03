@@ -27,7 +27,7 @@ jobs:
       - name: Enable pnpm
         run: |
           corepack enable
-          corepack prepare pnpm@12.8.1 --activate
+          corepack prepare pnpm@12.23.0 --activate
 
       - name: Install
         run: pnpm install --frozen-lockfile --strict-peer-dependencies=false

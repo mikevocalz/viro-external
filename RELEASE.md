@@ -10,10 +10,10 @@ Status on 2026-11-04: every PR in the merge order below is an open draft. `scrip
 | --- | --- | --- |
 | `@expo-pico/core` and the other `@expo-pico/*` packages | mikevocalz/expo-pico, branch `release/<name>` (scope dropped: `release/core`, `release/spatial`, `release/account`, ...) | `"github:mikevocalz/expo-pico#release/core"`, or pinned: `"github:mikevocalz/expo-pico#<release-commit-sha>"` or `#@expo-pico/core@<version>+<source-sha>` |
 | `expo-horizon-core` (quest flavor) | mikevocalz/expo-pico, branch `release/horizon-core` | `"github:mikevocalz/expo-pico#release/horizon-core"` |
-| `@reactvision/react-viro` 3.1.0-moyo.0 | mikevocalz/viro, tag `v3.1.0-moyo.0` (created by `release.sh --push` on the merge commit), or a `main` SHA | `"github:mikevocalz/viro#v3.1.0-moyo.0"` or `"github:mikevocalz/viro#<sha>"`. Always give a ref: the repo's default branch is `decax9-three-panel`, not `main`. |
+| `@reactvision/react-viro` 3.1.0-moyo.0 | mikevocalz/viro, tag `v3.1.0-moyo.0` (created by `release.sh --push` on the merge commit), or a `main` SHA | `"github:mikevocalz/viro#v3.1.0-moyo.0"` or `"github:mikevocalz/viro#<sha>"`. Give a ref anyway: the default branch is `main`, and a ref keeps the install reproducible. |
 | `@viro-external/*`, `react-native-viro-mux`, `react-native-viro-webrtc` | mikevocalz/viro-external, tag `release-<date>` (created by `release.sh --push`) | No `github:` spec works yet (see below). Check out the tag next to the app and use `link:`, or vendor `pnpm pack` tarballs built at the tag and use `file:`. |
 | virocore | mikevocalz/virocore `main` SHA, pinned by viro-external's `scripts/sync-viro-3-1.sh` (#78) | None. Apps get the renderer from react-viro (`android/viro_renderer/viro_renderer-release.aar`, `ios/dist/ViroRenderer/ViroKit.framework`) and from `@expo-pico/core` (`plugin/assets/jniLibs/arm64-v8a/libviro_renderer.so`). |
-| `react-native-nitro-modules` | npm (third party) | `1.0.0-alpha.nightly.120.g33ef045b96c0`, the build expo-pico pins. It pulls `nitro-core` at the same version. |
+| `react-native-nitro-modules` | npm (third party) | `1.0.0-alpha.nightly.138.g43e09c161101` since 2026-11-27 (expo-pico pinned nightly.120 when this plan was written). It pulls `nitro-core` at the same version. |
 
 ### expo-pico
 
@@ -43,6 +43,8 @@ Porting expo-pico's release-branch workflow here would give viro-external real `
 
 After #80, every viro-external package that peers on react-viro asks for `>=3.1.0-moyo.0 <4.0.0`. An app on an older fork build (MoyoLearn's vendored 3.0.1-moyo.1) fails that peer check until it moves to 3.1.0-moyo.0.
 
+Since 2026-11-27 the range is `>=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0`: stock ReactVision 3.3.0 from npm and the fork's 3.3.0 sync (`3.3.0-moyo.0`) both satisfy it, and 3.1.0-moyo.0 does not. Since 2026-11-28 CI links the fork at viro `main`: first `86b9892` (`3.3.0-moyo.0`), now `baa1a37` (`3.3.0-moyo.1`), so `pnpm install` reports no unmet Viro peer. `check-manifests.mjs` fails the run if the pinned fork version ever falls outside the range.
+
 ### What the apps use today
 
 Read from the working trees on 2026-11-04 (Harlem-Might on `main`, MoyoLearn on `feat/motion-03-signatures`):
@@ -68,7 +70,7 @@ Each step needs the previous one merged and its CI green.
 3. **viro-external**: #80, then #81. #81's head contains #80's.
 4. **expo-pico**: #43, then #44 and #45. #45 is stacked on #43 (its base is `chore/expo-58-nitro-v1`, and its head contains `e501aa2`); retarget it to `main` once #43 merges. #44 targets `main` directly.
 
-#78 pins viro-external's Viro source (`VIRO_SHA` in `scripts/sync-viro-3-1.sh`, `VIRO_REVISION` in `scripts/ci/check-viro-access.mjs`, the protected CI checkout in `.github/actions/checkout-viro/action.yml`) to viro `main` `8075d97`, the commit tagged `v3.1.0-moyo.0`, and `VIROCORE_SHA` to virocore `main` `8a5bdc4`. Move them together the next time viro or virocore `main` advances, and add the new Viro SHA to `VIRO_FORK_VERSIONS` in `scripts/ci/check-manifests.mjs`.
+#78 pinned viro-external's Viro source (`VIRO_SHA` in `scripts/sync-viro-3-1.sh`, `VIRO_REVISION` in `scripts/ci/check-viro-access.mjs`, the protected CI checkout in `.github/actions/checkout-viro/action.yml`) to viro `main` `8075d97` (`v3.1.0-moyo.0`) and `VIROCORE_SHA` to virocore `main` `8a5bdc4`. On 2026-11-28 they moved to viro `main` `86b9892` (`3.3.0-moyo.0`: the upstream v3.3.0 merge, virocore 3.3.0 binaries and the rive.5 `nitro_canvas_lookup_v2` bridge) and virocore `main` `8112fb1` (v3.3.0). Later on 2026-11-28 the Viro pins moved to viro `main` `baa1a37` (`3.3.0-moyo.1`, viro #88), which picks the canvasSource texture mode per value: a `producer: "nitro"` value takes the Nitro path and an untagged value always gets the `CanvasSurfaces` Surface, so the native whiteboard and Rive panels draw in apps that also ship rive.5. virocore stays at `8112fb1`. The script keeps its `3-1` file name because `release.sh` reads it by path at older refs. Move them together the next time viro or virocore `main` advances, and add the new Viro SHA to `VIRO_FORK_VERSIONS` in `scripts/ci/check-manifests.mjs`.
 
 ## What CI produces after each merge
 
@@ -158,4 +160,4 @@ Run on 2026-11-04 against the current PR heads, check mode exited 0:
 - MX Ink stylus (virocore #116): never run with a stylus.
 - Meta VR Glasses: not tested.
 - virocore #116, #118 and #119: not run on a headset from their branches.
-- Nitro V1 is still the alpha nightly (`1.0.0-alpha.nightly.120.g33ef045b96c0`).
+- Nitro V1 is still the alpha nightly (`1.0.0-alpha.nightly.138.g43e09c161101`).

@@ -37,7 +37,15 @@ class TextLayoutEngineTest {
 
   @Test
   fun geoWithoutLabelHasNoLabelLayout() {
-    val shape = GeoShape("shape:g", 0.0, 0.0, 0.0, 1.0, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.RECTANGLE, 40.0, 20.0, "", StrokeSize.S, BoardFont.DRAW)
+    val shape = GeoShape("shape:g", 0.0, 0.0, 0.0, 1.0, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.RECTANGLE, 40.0, 20.0, "", StrokeSize.S, 1.0, BoardFont.DRAW)
     assertEquals(null, engine.labelLayout(shape))
+  }
+
+  @Test
+  fun labelScaleMultipliesTheLabelFontSize() {
+    val scaled = GeoShape("shape:g", 0.0, 0.0, 0.0, 1.0, InkColor.BLACK, StrokeSize.M, DashStyle.SOLID, FillStyle.NONE, GeoKind.CLOUD, 200.0, 100.0, "hi", StrokeSize.S, 1.5, BoardFont.DRAW)
+    val layout = engine.labelLayout(scaled)!!
+    assertEquals(StrokeSize.S.fontSize * 1.5, layout.fontSize, 0.0)
+    assertEquals(StrokeSize.S.fontSize * 1.5 * 1.3, layout.lineHeight, 1e-12)
   }
 }
