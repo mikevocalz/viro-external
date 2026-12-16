@@ -45,7 +45,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@expo/config-plugins": "59.0.1",
+    "@expo/config-plugins": "59.0.2",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@viro-external/meta-layout": "workspace:*",

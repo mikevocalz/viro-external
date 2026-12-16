@@ -20,7 +20,7 @@
     "react-native": ">=0.88.0 <0.90.0"
   },
   "devDependencies": {
-    "@expo/config-plugins": "59.0.1",
+    "@expo/config-plugins": "59.0.2",
     "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
     "@types/react": "19.3.4",
     "@viro-external/render-passes": "workspace:*",

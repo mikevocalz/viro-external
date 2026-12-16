@@ -48,8 +48,8 @@ importers:
   packages/meta-wearables:
     devDependencies:
       '@expo/config-plugins':
-        specifier: 59.0.1
-        version: 59.0.1(supports-color@8.1.1)(typescript@7.0.2)
+        specifier: 59.0.2
+        version: 59.0.2(supports-color@8.1.1)(typescript@7.0.2)
       '@viro-external/xr-contract':
         specifier: workspace:*
         version: link:../xr-platform-contract
@@ -136,8 +136,8 @@ importers:
   packages/orb-pass:
     devDependencies:
       '@expo/config-plugins':
-        specifier: 59.0.1
-        version: 59.0.1(supports-color@8.1.1)(typescript@7.0.2)
+        specifier: 59.0.2
+        version: 59.0.2(supports-color@8.1.1)(typescript@7.0.2)
       '@reactvision/react-viro':
         specifier: link:../../../viro
         version: link:../../../viro
@@ -350,8 +350,8 @@ importers:
         version: 5.1.0(@types/react@19.3.4)(react@19.3.0)
     devDependencies:
       '@expo/config-plugins':
-        specifier: 59.0.1
-        version: 59.0.1(supports-color@8.1.1)(typescript@7.0.2)
+        specifier: 59.0.2
+        version: 59.0.2(supports-color@8.1.1)(typescript@7.0.2)
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -396,8 +396,8 @@ importers:
   packages/splat-pass:
     devDependencies:
       '@expo/config-plugins':
-        specifier: 59.0.1
-        version: 59.0.1(supports-color@8.1.1)(typescript@7.0.2)
+        specifier: 59.0.2
+        version: 59.0.2(supports-color@8.1.1)(typescript@7.0.2)
       '@reactvision/react-viro':
         specifier: link:../../../viro
         version: link:../../../viro
@@ -1192,14 +1192,8 @@ packages:
     resolution: {integrity: sha512-0uQpRC2SSLc+7JYlYFiU06IoOvbmnR/M3g08+1HJmxRQcM0o9a2pmL7wUEBHLh+Jz+13frz/RBxtZ1u1FparXw==}
     engines: {node: ^20.18.3 || >=22.0.0}
 
-  '@expo/config-plugins@59.0.1':
-    resolution: {integrity: sha512-PkFbsYyBtQKMECFFZ8SYbBhoORACBbmHNYwzuhjjwnwnT70n/KQsZovIDn8267rmelaWoqyL7Vf+5h/7ViCSAw==}
-
   '@expo/config-plugins@59.0.2':
     resolution: {integrity: sha512-idFEJl47NLRahuzZSdckKP2KjRVB64r6MOJslqL3a33HwUymEBPuYhB5tbFEx9967jG0vLv6gECUMtWMhEdoXw==}
-
-  '@expo/config-types@59.0.1':
-    resolution: {integrity: sha512-jjCCflCC5yD2IhAMglYLOZCZduCJbn/TqKYGFjL+JipEP3ObcFz7sX/Bv5Udtudl1XCFV8PT2mtQtuMiQENRLw==}
 
   '@expo/config-types@59.0.2':
     resolution: {integrity: sha512-LqbrCmn62wblvDoWmHt4ZE06jpLBn19NjDaJ5XX9c7zDluZGL9Krh9aGGN2PmdCn7YZOHpPn0zmd6L855C3T+w==}
@@ -4103,24 +4097,6 @@ snapshots:
       '@peculiar/utils': 2.0.3
       asn1js: 3.1.0
 
-  '@expo/config-plugins@59.0.1(supports-color@8.1.1)(typescript@7.0.2)':
-    dependencies:
-      '@expo/config-types': 59.0.1
-      '@expo/json-file': 11.3.0
-      '@expo/plist': 0.11.0
-      '@expo/require-utils': 59.0.0(supports-color@8.1.1)(typescript@7.0.2)
-      '@expo/sdk-runtime-versions': 1.0.1
-      chalk: 4.1.2
-      debug: 4.4.3(supports-color@8.1.1)
-      semver: 7.8.5
-      slugify: 1.6.9
-      tinyglobby: 0.2.17
-      xcode: 4.0.0
-      xml2js: 0.6.0
-    transitivePeerDependencies:
-      - supports-color
-      - typescript
-
   '@expo/config-plugins@59.0.2(supports-color@8.1.1)(typescript@7.0.2)':
     dependencies:
       '@expo/config-types': 59.0.2
@@ -4138,8 +4114,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
       - typescript
-
-  '@expo/config-types@59.0.1': {}
 
   '@expo/config-types@59.0.2': {}
 
