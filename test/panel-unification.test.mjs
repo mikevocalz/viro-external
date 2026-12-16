@@ -102,6 +102,9 @@ test("wearable and player controls keep interactive ViroUI components", () => {
   const player = read("packages/react-native-viro-mux/src/ViroMuxPlayerDock.tsx");
   for (const source of [wearable, player]) assert.ok(source.includes("<ViroUISlider "));
   assert.ok(wearable.includes("<ViroUIToggle "));
+  const { drawer } = JSON.parse(read("packages/react-native-viro-mux/config/defaults.json")).mux;
+  assert.ok(player.includes("drawer.rowCornerRadius"));
+  assert.ok(drawer.rowCornerRadius > 0 && 2 * drawer.rowCornerRadius <= drawer.rowHeight - drawer.rowGap);
   assert.ok(player.includes("disabled={!canSeek}"));
   assert.ok(player.includes("onChangeEnd="));
 });

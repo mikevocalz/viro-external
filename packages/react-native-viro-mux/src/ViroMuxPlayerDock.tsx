@@ -176,22 +176,23 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
   const trackX = btnSize * 0.55; // track center, right of the play button
   const sliderScale = btnSize / ViroUI.BUTTON_H;
 
-  const drawerW = Math.max(0.44, width * 0.36);
-  const entryH = 0.13;
+  const drawer = defaults.mux.drawer;
+  const drawerW = Math.max(drawer.minimumWidth, width * drawer.widthFraction);
+  const entryH = drawer.rowHeight;
   const entries = playlist ?? [];
-  const drawerH = Math.max(entryH * entries.length + 0.04, entryH + 0.04);
-  const drawerClosedX = -width / 2 + drawerW / 2 - 0.06;
-  const drawerOpenX = -width / 2 - drawerW / 2 - 0.04;
+  const drawerH = entryH * Math.max(1, entries.length) + 2 * drawer.padding;
+  const drawerClosedX = -width / 2 + drawerW / 2 - drawer.closedInset;
+  const drawerOpenX = -width / 2 - drawerW / 2 - drawer.openGap;
   const drawerY = height / 2 - drawerH / 2;
 
   // Per-dock slide-out animation (targets are computed, so names are scoped).
   const drawerAnim = useMemo(() => {
     const name = `vxmDrawerOpen_${dockId}`;
     ViroAnimations.registerAnimations({
-      [name]: { properties: { positionX: drawerOpenX }, duration: 300, easing: "EaseOut" },
+      [name]: { properties: { positionX: drawerOpenX }, duration: drawer.durationMs, easing: "EaseOut" },
     });
     return name;
-  }, [dockId, drawerOpenX]);
+  }, [dockId, drawerOpenX, drawer.durationMs]);
 
   // ── Transport ─────────────────────────────────────────────────────────
   const activeUrl = useMemo(() => {
@@ -365,7 +366,7 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
                 >
                   <ViroUIPanel width={drawerW} height={drawerH} />
                   {entries.map((entry, i) => {
-                    const rowY = drawerH / 2 - 0.02 - entryH / 2 - i * entryH;
+                    const rowY = drawerH / 2 - drawer.padding - entryH / 2 - i * entryH;
                     const active = i === dock.activeIndex;
                     return (
                       <ViroNode
@@ -373,7 +374,7 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
                         position={[0, rowY, 0.004]}
                       >
                         <ViroUIPressable onPress={() => selectEntry(i)}>
-                          <ViroPolygon vertices={ViroUI.roundedRect(drawerW - 0.02, entryH - 0.012, 0.02)}
+                          <ViroPolygon vertices={ViroUI.roundedRect(drawerW - drawer.padding, entryH - drawer.rowGap, drawer.rowCornerRadius)}
                             holes={[]} materials={[active ? materials.controlLit : materials.control]} highAccuracyEvents />
                           <ViroUIImage
                             source={{ uri: `https://image.mux.com/${entry.playbackId}/thumbnail.png?width=256` }}
