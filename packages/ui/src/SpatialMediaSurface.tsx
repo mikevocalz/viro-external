@@ -7,6 +7,8 @@ export type SpatialMediaPresentation = "flat" | "curved" | "immersive360";
 
 export type SpatialMediaSurfaceProps = {
   materialName: string;
+  /** External player textures use the same top-left UV origin as ViroQuad. */
+  textureOrigin?: "top-left" | "legacy";
   width?: number;
   height?: number;
   curvature?: number;
@@ -28,6 +30,7 @@ export type SpatialMediaSurfaceProps = {
  */
 export function SpatialMediaSurface({
   materialName,
+  textureOrigin = "legacy",
   width = 1.2,
   height = 0.675,
   curvature = 0,
@@ -40,8 +43,14 @@ export function SpatialMediaSurface({
   children,
 }: SpatialMediaSurfaceProps): React.ReactElement {
   const curved = useMemo(
-    () => buildCurvedPanelGeometry(width, height, curvature, segments),
-    [curvature, height, segments, width]
+    () => {
+      const mesh = buildCurvedPanelGeometry(width, height, curvature, segments);
+      if (textureOrigin === "top-left") {
+        mesh.texcoords = mesh.texcoords.map(([u, v]) => [u, 1 - v]);
+      }
+      return mesh;
+    },
+    [width, height, segments, curvature, textureOrigin]
   );
 
   if (presentation === "immersive360") {
@@ -51,7 +60,7 @@ export function SpatialMediaSurface({
         widthSegmentCount={segments}
         heightSegmentCount={Math.max(16, Math.floor(segments / 2))}
         facesOutward={false}
-        scale={[1, -1, 1]}
+        scale={textureOrigin === "legacy" ? [1, -1, 1] : [1, 1, 1]}
         materials={[materialName]}
         position={position}
         rotation={rotation}

@@ -158,3 +158,8 @@ export { useBoardPaperInput } from "./quickdraw-input/useBoardPaperInput";
 export type { BoardPaperInputOptions, BoardPaperInputProps } from "./quickdraw-input/useBoardPaperInput";
 export { useMovableBoardPose } from "./quickdraw-input/useMovableBoardPose";
 export type { MovableBoardPoseOptions } from "./quickdraw-input/useMovableBoardPose";
+export { CinemaControls, type CinemaControlsProps, type CinemaMode } from "./CinemaControls";
+export {
+  CinemaCompanion, CinemaCaptions, canShowGuide, type CinemaCompanionProps, type CinemaCaptionsProps,
+  type CinemaCompanionContent, type CinemaCue, type CinemaSection,
+} from "./CinemaCompanion";

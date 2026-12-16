@@ -27,6 +27,7 @@ Compose a three-panel workspace, add a curved inspector, connect a Rive artboard
 | **[@viro-external/premium](packages/premium/README.md)** | Convenient import surface for core, media, and UI |
 | [@viro-external/ui](packages/ui/README.md) | Scene panels, headers, actions, scrolling, workspace placement, and host adapters |
 | [@viro-external/core](packages/viro-external-core) | Movement, geometry, slates, and spatial primitives |
+| [@viro-external/mux](packages/mux/README.md) | Native Mux player adapter, 360° playback and Mux Robots guide loader |
 | [@viro-external/media](packages/media) | Provider-neutral media, Mux adapters, and persistent player controllers |
 | [@viro-external/xr-contract](packages/xr-platform-contract/README.md) | Shared capability, interaction, workspace, and surface contracts; no renderer |
 

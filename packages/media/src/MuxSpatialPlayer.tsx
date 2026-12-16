@@ -144,6 +144,15 @@ export const MuxSpatialPlayer = forwardRef<
     loop: controlledLoop,
   });
 
+  const previousPresentation = useRef(presentation);
+  // The built-in video and sphere are different native views. Restore their
+  // shared time after buffering when the scene changes projection.
+  React.useLayoutEffect(() => {
+    if (presentation === previousPresentation.current) return;
+    previousPresentation.current = presentation;
+    pendingResumeAt.current = statusRef.current.currentTime;
+  }, [presentation]);
+
   const statusRef = useRef(status);
   statusRef.current = status;
 
@@ -389,7 +398,7 @@ export const MuxSpatialPlayer = forwardRef<
           onBufferEnd={() => {
             if (releasedRef.current) return;
             const resumeAt = pendingResumeAt.current;
-            if (resumeAt != null && resumeAt > 0.5) {
+            if (resumeAt != null && resumeAt > 0) {
               pendingResumeAt.current = null;
               videoRef.current?.seekToTime(resumeAt);
             }

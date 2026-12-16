@@ -69,6 +69,15 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  packages/mux:
+    devDependencies:
+      '@viro-external/media':
+        specifier: workspace:*
+        version: link:../media
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   packages/native-panels:
     dependencies:
       '@quickdrawjs/core':
