@@ -45,7 +45,7 @@ const ref = useRef<ViroRivePanelHandle | NativeRivePanelHandle>(null);
   ref={ref}
   nativeRive={flags.nativeRive}
   card={{ title: "Tools", movable: true, resizable: true }}
-  input={{ enabled: true, panelWorld, resetKey }}
+  input={{ enabled: true, resetKey }}
   source={{ rivBytes, artboard: "BoardChrome", stateMachine: "BoardChrome", fit: "contain" }}
   width={0.6}
   height={0.375}
@@ -65,7 +65,7 @@ On the native route the component:
 - stops frames when the app leaves the foreground or `autoTick` is `false`;
 - draws nothing while the state machine is settled.
 
-For direct scene interaction, pass `input` with the initial `panelWorld` matrix. The card reads its content transform when it moves or resizes. The native path maps hits to texture pixels and ViroCore applies the artboard fit once. Changing `resetKey` or disabling input cancels an outstanding press.
+For direct scene interaction, pass `input={{ enabled: true }}`. Both renderers wait for a valid transform before accepting hits and suspend input while a panel is collapsed. You can supply an initial `input.panelWorld` matrix. The card measures its content again when it moves or resizes. With `card={false}`, an explicitly supplied matrix stays under your control. The native path maps hits to texture pixels and ViroCore applies the artboard fit once. Changing `resetKey` or disabling input cancels an outstanding press.
 
 For a shared pen or controller router, omit `input` and forward each event once using the native ref. Use `onPanelWorldChange` to update that router’s transform.
 

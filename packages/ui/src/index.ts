@@ -127,6 +127,7 @@ export {
   composeNodeWorld,
   IDENTITY_MAT4,
   invertAffine,
+  isUsablePanelWorld,
   mapWorldPointToBoard,
   multiplyMat4,
   paperRectInQuad,

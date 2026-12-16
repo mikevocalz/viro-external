@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { composeNodeWorld, transformPoint } from "../../ui/src/quickdraw-input/board-geometry.ts";
+import { composeNodeWorld, isUsablePanelWorld, transformPoint } from "../../ui/src/quickdraw-input/board-geometry.ts";
 import { createBoardInputRouter } from "../../ui/src/quickdraw-input/createBoardInputRouter.ts";
 import { allocateRiveSurfaceId } from "../src/rive/allocateRiveSurfaceId.ts";
 import { createRiveBindingWriter } from "../src/rive/createRiveBindingWriter.ts";
@@ -252,6 +252,16 @@ describe("createRiveBindingWriter", () => {
 });
 
 describe("createRivePanelPointerSink", () => {
+  test("input waits for a finite, invertible panel pose before mounting either router", () => {
+    const valid = composeNodeWorld({ position: [1, 2, -3], rotation: [0, 35, 0], scale: [2, 2, 2] });
+    assert.equal(isUsablePanelWorld(valid), true);
+    assert.equal(isUsablePanelWorld(new Float32Array(valid)), true);
+    for (const bad of [null, undefined, [], valid.slice(0, 15),
+      composeNodeWorld({ scale: [1, 0, 1] }), valid.with(12, NaN), valid.with(15, 0)]) {
+      assert.equal(isUsablePanelWorld(bad), false);
+    }
+  });
+
   test("a card move cancels the old press and maps the new hit to the same Rive pixel", () => {
     const calls = [];
     const router = createBoardInputRouter();

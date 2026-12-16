@@ -1,6 +1,6 @@
 import * as React from "react";
 import {
-  SpatialPanel, useInsideSpatialPanel, createBoardInputRouter, useBoardPaperInput,
+  SpatialPanel, useInsideSpatialPanel, createBoardInputRouter, isUsablePanelWorld, useBoardPaperInput,
   type BoardSurfaceGeometry, type Mat4,
 } from "@viro-external/ui";
 import { useRivePanelWorld } from "./useRivePanelWorld";
@@ -74,7 +74,8 @@ export const ViroNativeRivePanel = React.forwardRef<
   );
   // Apply the authored transform once. Neither the pixel dimensions nor the
   // producer's resource identity changes during a corner drag.
-  const resolvedInput = trackInput && world ? { ...input, panelWorld: world } : input;
+  const panelWorld = trackInput && world !== undefined ? world : input?.panelWorld;
+  const resolvedInput = input && isUsablePanelWorld(panelWorld) ? { ...input, panelWorld } : undefined;
   const localPosition = standalone ? LOCAL : position ?? (nested ? LOCAL : DEFAULT_POSITION);
   const content = (
     <ViroNode ref={node} position={localPosition} rotation={standalone ? undefined : rotation}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import type { ViroNode } from "@reactvision/react-viro";
-import { composeNodeWorld, invertAffine, type Mat4 } from "@viro-external/ui";
+import { composeNodeWorld, isUsablePanelWorld, type Mat4 } from "@viro-external/ui";
 
 /**
  * Read the actual content node after ViroUI has placed it. The grabbed corner
@@ -15,7 +15,8 @@ export function useRivePanelWorld(
   onError: ((error: Error) => void) | undefined,
 ) {
   const node = useRef<ViroNode>(null);
-  const store = useMemo(() => createStore<{ world?: Mat4 }>(() => ({})), []);
+  // undefined awaits the first sample. null suspends hits until tracking returns.
+  const store = useMemo(() => createStore<{ world?: Mat4 | null }>(() => ({})), []);
   const world = useStore(store, (state) => state.world);
   const latest = useRef({ onWorld, onError });
   latest.current = { onWorld, onError };
@@ -30,29 +31,33 @@ export function useRivePanelWorld(
       if (!target) return;
       try {
         const pose = await target.getTransformAsync();
-        if (!pose || ticket !== revision.current || node.current !== target) return;
-        const next = composeNodeWorld(pose);
-        // A hidden/collapsed parent can briefly return a zero scale.
-        if (!next.every(Number.isFinite) || !invertAffine(next)) return;
+        if (ticket !== revision.current || node.current !== target) return;
+        const next = pose && composeNodeWorld(pose);
+        if (!isUsablePanelWorld(next)) {
+          store.setState({ world: null });
+          return;
+        }
         const previous = store.getState().world;
         if (previous && next.every((n, i) => Math.abs(n - previous[i]!) < 1e-6)) return;
         store.setState({ world: next });
         latest.current.onWorld?.(next);
       } catch (error) {
         if (ticket !== revision.current || node.current !== target) return;
+        store.setState({ world: null });
         latest.current.onError?.(error instanceof Error ? error : new Error(String(error)));
       }
     });
   }, [enabled, store]);
 
   useEffect(() => {
+    if (!enabled) store.setState({ world: undefined });
     refresh();
     return () => {
       revision.current++;
       if (frame.current !== undefined) cancelAnimationFrame(frame.current);
       frame.current = undefined;
     };
-  }, [refresh]);
+  }, [enabled, refresh, store]);
 
   return { node, refresh: enabled ? refresh : undefined, world };
 }
