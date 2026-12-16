@@ -1,7 +1,8 @@
-import React, { useMemo } from "react";
-import { ViroQuad, ViroText } from "@reactvision/react-viro";
+import React from "react";
+import { ViroNode, ViroQuad, ViroUIPanel, ViroUIImage } from "@reactvision/react-viro";
 import { createPlaceholderMaterial, type Vec3 } from "react-native-viro-mux";
 import defaults from "../config/defaults.json";
+import { Text3D } from "./Text3D";
 import { Control3D, type Control3DProps } from "./Control3D";
 import { useInsideMovablePanel } from "./MovablePanelContext";
 
@@ -15,11 +16,9 @@ export interface Button3DProps extends Omit<Control3DProps, "children"> {
   heightMeters?: number;
   /** Movability — only honored when no movable panel ancestor exists. */
   movable?: boolean;
-  /** Named material the content texture renders into. Auto-generated when absent. */
+  /** Optional texture material. Without one, the face follows the ViroUI theme. */
   materialName?: string;
 }
-
-let autoMaterialId = 0;
 
 export function Button3D(props: Button3DProps): React.ReactElement {
   const {
@@ -51,22 +50,14 @@ export function Button3D(props: Button3DProps): React.ReactElement {
 
   void contentResolution;
   void contentScaleRatio;
-  void imageUrl;
 
-  const matName = useMemo(() => materialName ?? `viroGuiButton_${++autoMaterialId}`, [materialName]);
   React.useEffect(() => {
-    createPlaceholderMaterial(matName);
-  }, [matName]);
+    if (materialName) createPlaceholderMaterial(materialName);
+  }, [materialName]);
 
   const textNode = text !== undefined ? (
-    <ViroText
-      text={text}
-      color={fontColor}
-      width={widthMeters}
-      height={heightMeters}
-      position={[0, 0, 0.011] as Vec3}
-      style={{ textAlign: "center", textAlignVertical: "center", fontWeight: "600" }}
-    />
+    <Text3D text={text} color={fontColor} width={widthMeters} height={heightMeters}
+      position={[0, 0, 0.011]} textAlign="center" fontWeight="600" />
   ) : null;
 
   return (
@@ -81,7 +72,16 @@ export function Button3D(props: Button3DProps): React.ReactElement {
       onPointerUp={onPointerUp}
       onPointerClick={onPointerClick}
     >
-      <ViroQuad width={widthMeters} height={heightMeters} materials={[matName]} />
+      {materialName ? (
+        <ViroQuad width={widthMeters} height={heightMeters} materials={[materialName]} />
+      ) : (
+        <ViroUIPanel width={widthMeters} height={heightMeters} />
+      )}
+      {imageUrl && (
+        <ViroNode ignoreEventHandling>
+          <ViroUIImage source={{ uri: imageUrl }} width={widthMeters} height={heightMeters} />
+        </ViroNode>
+      )}
       {textNode}
     </Control3D>
   );

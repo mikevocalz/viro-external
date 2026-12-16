@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { ViroAnimations, ViroGeometry, ViroNode, ViroQuad } from "@reactvision/react-viro";
+import { ViroGeometry, ViroNode, ViroPolygon, ViroUI, ViroUIPanel, ViroUIPressable } from "@reactvision/react-viro";
 import type { Vec3 } from "react-native-viro-mux";
 import { FluentMaterials, registerFluentMaterials } from "./materials";
-import { roundedPlateBuffers } from "./roundedPlate";
 import { arcPlateBuffers, polarPose, type ArcFrame } from "./arc";
 import { LucideIcon, type LucideIconName } from "./LucideIcon";
 import { Text3D } from "./Text3D";
@@ -52,42 +51,26 @@ export interface PanelHeader3DProps {
   arc?: ArcFrame;
 }
 
-let animsRegistered = false;
-export function registerHeaderAnims(): void {
-  if (animsRegistered) return;
-  animsRegistered = true;
-  ViroAnimations.registerAnimations({
-    vxgPressDown: { properties: { scaleX: 0.9, scaleY: 0.9, scaleZ: 0.9 }, duration: 80, easing: "EaseOut" },
-    vxgPressUp: { properties: { scaleX: 1.0, scaleY: 1.0, scaleZ: 1.0 }, duration: 120, easing: "EaseOut" },
-  });
-}
-
 /** Small icon button used in the title bar (close / pin). */
 export function TitleBarButton(props: {
   icon: LucideIconName;
   size: number;
   position: Vec3;
   onClick: () => void;
+  onHover?: (active: boolean) => void;
 }): React.ReactElement {
   const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
+  const { materials } = ViroUI.useTheme();
+  const layer = ViroUI.useLayer();
   return (
-    <ViroNode
-      position={props.position}
-      animation={{ name: pressed ? "vxgPressDown" : "vxgPressUp", run: true, loop: false }}
-    >
-      <ViroQuad
-        width={props.size}
-        height={props.size}
-        materials={[hovered ? FluentMaterials.iconHover : FluentMaterials.iconIdle]}
-        onHover={(h: boolean) => setHovered(h)}
-        onClick={() => {
-          setPressed(true);
-          setTimeout(() => setPressed(false), 90);
-          props.onClick();
-        }}
-      />
-      <LucideIcon name={props.icon} size={props.size * 0.7} position={[0, 0, 0.002]} />
+    <ViroNode position={props.position}>
+      <ViroUIPressable width={props.size} height={props.size} onPress={props.onClick}
+        onHover={(active) => { setHovered(active); props.onHover?.(active); }}>
+        <ViroPolygon vertices={ViroUI.roundedRect(props.size, props.size, props.size / 4)}
+          holes={[]} materials={[hovered ? materials.controlLit : materials.control]}
+          renderingOrder={layer.highlight} highAccuracyEvents />
+        <LucideIcon name={props.icon} size={props.size * 0.7} position={[0, 0, 0.002]} />
+      </ViroUIPressable>
     </ViroNode>
   );
 }
@@ -96,13 +79,12 @@ export function PanelHeader3D(props: PanelHeader3DProps): React.ReactElement {
   const { width, barHeight, title, titleFontFamily, pinned, onTogglePin, onClose, onHover, position, leftAccessory, leftAccessoryWidth, arc } = props;
 
   registerFluentMaterials();
-  registerHeaderAnims();
 
   const bar = useMemo(
     () =>
       arc
         ? arcPlateBuffers(arc, -width / 2, width / 2, barHeight, 0)
-        : roundedPlateBuffers(width, barHeight, barHeight * 0.3),
+        : null,
     [arc, width, barHeight]
   );
   const btnSize = barHeight * 0.8;
@@ -144,7 +126,7 @@ export function PanelHeader3D(props: PanelHeader3DProps): React.ReactElement {
       />
     ) : null;
 
-  if (arc) {
+  if (arc && bar) {
     const accPose = polarPose(arc, accX, 0.004);
     const titlePose = polarPose(arc, titleX, 0.018);
     const pinPose = polarPose(arc, pinX, 0.004);
@@ -179,14 +161,9 @@ export function PanelHeader3D(props: PanelHeader3DProps): React.ReactElement {
 
   return (
     <ViroNode position={position}>
-      <ViroGeometry
-        vertices={bar.vertices}
-        normals={bar.normals}
-        texcoords={bar.texcoords}
-        triangleIndices={bar.triangleIndices}
-        materials={[FluentMaterials.slateTitleBar]}
-        onHover={onHover ? (h: boolean) => onHover(h) : undefined}
-      />
+      <ViroNode onHover={onHover ? (active: boolean) => onHover(active) : undefined}>
+        <ViroUIPanel width={width} height={barHeight} />
+      </ViroNode>
       {leftAccessory !== undefined && (
         <ViroNode position={[accX, 0, 0.003]}>{leftAccessory}</ViroNode>
       )}

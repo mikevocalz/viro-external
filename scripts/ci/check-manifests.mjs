@@ -16,12 +16,13 @@ const VIRO_FORK_VERSIONS = {
   '8075d97bb3584a04a76a0cda7846dfe5fc2ae483': '3.1.0-moyo.0',
   '86b989271bdb6d28c5e5be4baa45e6034d1c1318': '3.3.0-moyo.0',
   'baa1a3787a80b61d15b3b07cb9b9d22ada359705': '3.3.0-moyo.1',
+  'abb181a29f93cda8c48f7b6fbc3eccea55c8b092': '3.5.0-moyo.0',
 };
-// Versions the peer range must accept: stock ReactVision 3.3.0 from npm and
-// the fork's 3.3.0 sync. Older stock and fork builds must be rejected, so an
-// app cannot resolve a Viro that predates the 3.3.0 API this repo targets.
-const ACCEPTED_VIRO = ['3.3.0', '3.3.0-moyo.0'];
-const REJECTED_VIRO = ['3.0.1', '3.0.2', '3.0.3', '3.1.0-moyo.0', '3.2.0'];
+// Versions the peer range must accept: stock ReactVision 3.5.0 from npm and
+// the fork's 3.5.0 sync. Older stock and fork builds must be rejected, so an
+// app cannot resolve a Viro that predates the 3.5.0 API this repo targets.
+const ACCEPTED_VIRO = ['3.5.0', '3.5.0-moyo.0'];
+const REJECTED_VIRO = ['3.0.1', '3.0.2', '3.0.3', '3.1.0-moyo.0', '3.2.0', '3.3.0', '3.3.0-moyo.3', '3.4.0', '3.4.0-moyo.0'];
 // Agent instruction files stay in the repo and out of every published tarball.
 const AGENT_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'TASKS.md']);
 
@@ -164,7 +165,7 @@ for (const version of ACCEPTED_VIRO) {
 }
 for (const version of REJECTED_VIRO) {
   if (satisfies(version, viroRange)) {
-    throw new Error(`@reactvision/react-viro range "${viroRange}" accepts ${version}, which predates the 3.3.0 API`);
+    throw new Error(`@reactvision/react-viro range "${viroRange}" accepts ${version}, which predates the 3.5.0 API`);
   }
 }
 // CI links the fork at VIRO_REVISION through the link:../viro override, so the

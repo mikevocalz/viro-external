@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   ViroAnimations,
-  ViroImage,
-  ViroMaterials,
+  ViroUI,
+  ViroUIIconButton,
+  ViroUIImage,
+  ViroUIPanel,
+  ViroUIPressable,
+  ViroUISlider,
+  ViroUIText,
   ViroNode,
-  ViroQuad,
-  ViroText,
+  ViroPolygon,
 } from "@reactvision/react-viro";
 import defaults from "../config/defaults.json";
 import type { MovableProps, Vec3 } from "./contract";
@@ -87,46 +91,8 @@ function useMuxDockState(dockId: number): ViroMuxDockState {
   );
 }
 
-// ── Chrome materials / icons ───────────────────────────────────────────────
-// Registered during render (never useEffect). #AARRGGBB. Fills ≥ #2A2A32-ish
-// so the chrome doesn't wash out over passthrough.
-const M = {
-  bar: "vxm_dock_bar",
-  track: "vxm_dock_track",
-  trackFill: "vxm_dock_track_fill",
-  thumb: "vxm_dock_thumb",
-  btn: "vxm_dock_btn",
-  btnHover: "vxm_dock_btn_hover",
-  drawer: "vxm_dock_drawer",
-  row: "vxm_dock_row",
-  rowHover: "vxm_dock_row_hover",
-} as const;
-let materialsRegistered = false;
-function registerDockMaterials(): void {
-  if (materialsRegistered) return;
-  materialsRegistered = true;
-  ViroMaterials.createMaterials({
-    [M.bar]: { diffuseColor: "#F51E212B", lightingModel: "Constant" },
-    [M.track]: { diffuseColor: "#FF3A3F4E", lightingModel: "Constant" },
-    [M.trackFill]: { diffuseColor: "#FF7FB2FF", lightingModel: "Constant" },
-    [M.thumb]: { diffuseColor: "#FFFFFFFF", lightingModel: "Constant" },
-    [M.btn]: { diffuseColor: "#F22A2E38", lightingModel: "Constant" },
-    [M.btnHover]: { diffuseColor: "#F2434A5C", lightingModel: "Constant" },
-    [M.drawer]: { diffuseColor: "#F81A1D26", lightingModel: "Constant" },
-    [M.row]: { diffuseColor: "#F2262A34", lightingModel: "Constant" },
-    [M.rowHover]: { diffuseColor: "#F2434A5C", lightingModel: "Constant" },
-  });
-}
-
-// Local white-PNG icon set (copied from @viro-external/gui's icon pipeline —
-// gui depends on this package, so importing LucideIcon back would be a cycle).
-const ICONS = {
-  play: require("../assets/icons/play.png"),
-  pause: require("../assets/icons/pause.png"),
-  menu: require("../assets/icons/menu.png"),
-} as const;
-
-// Gizmo drag: reported to JS, node NOT moved, no bubbling to the dock root.
+// Preserve the dock's menu glyph, which has no stock kit equivalent.
+const menu = require("../assets/icons/menu.png");
 const GIZMO = "Gizmo" as never;
 const noopDrag = () => {};
 
@@ -142,45 +108,31 @@ function DockText(props: {
   const { text, width, height, color = "#EDEDF2", textAlign = "left", position } = props;
   const longest = text.split("\n").reduce((m, l) => Math.max(m, l.length), 1);
   const size = Math.max(1, Math.round(Math.min((0.92 * 100) / (0.55 * longest), (80 * height) / width)));
-  const K = 2;
+
   return (
-    <ViroNode position={position} scale={[width / K, width / K, 1]}>
-      <ViroText
-        text={text}
-        color={color}
-        width={K}
-        height={(height / width) * K}
-        textClipMode="None"
-        style={{ fontSize: size * K, fontWeight: "500", textAlign, textAlignVertical: "center" }}
-        ignoreEventHandling
-      />
+    <ViroNode position={position} ignoreEventHandling>
+      <ViroUIText text={text} color={color} align={textAlign} width={width}
+        fontSize={size * width / ViroUI.TEXT_SCALE} />
     </ViroNode>
   );
 }
 
 function IconButton(props: {
-  icon: keyof typeof ICONS;
+  icon: "menu" | "play" | "pause";
   size: number;
   position: Vec3;
   onClick: () => void;
 }): React.ReactElement {
-  const [hovered, setHovered] = React.useState(false);
   return (
     <ViroNode position={props.position} dragType={GIZMO} onDrag={noopDrag}>
-      <ViroQuad
-        width={props.size}
-        height={props.size}
-        materials={[hovered ? M.btnHover : M.btn]}
-        onHover={(h: boolean) => setHovered(h)}
-        onClick={props.onClick}
-      />
-      <ViroImage
-        source={ICONS[props.icon]}
-        width={props.size * 0.62}
-        height={props.size * 0.62}
-        position={[0, 0, 0.002]}
-        ignoreEventHandling
-      />
+      {props.icon === "menu" ? (
+        <ViroUIPressable onPress={props.onClick}>
+          <ViroUIPanel width={props.size} height={props.size} />
+          <ViroUIImage source={menu} width={props.size * 0.62} height={props.size * 0.62} />
+        </ViroUIPressable>
+      ) : (
+        <ViroUIIconButton icon={props.icon} size={props.size} onPress={props.onClick} />
+      )}
     </ViroNode>
   );
 }
@@ -213,7 +165,7 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
     ...surfaceRest
   } = props;
 
-  registerDockMaterials();
+  const { materials } = ViroUI.useTheme();
 
   const dockId = useMemo(() => ++dockInstanceId, []);
   const dock = useMuxDockState(dockId);
@@ -225,7 +177,7 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
   const btnSize = barH * 0.72;
   const trackW = barW - btnSize * 2.2;
   const trackX = btnSize * 0.55; // track center, right of the play button
-  const thumbSize = barH * 0.34;
+  const sliderScale = btnSize / ViroUI.BUTTON_H;
 
   const drawerW = Math.max(0.44, width * 0.36);
   const entryH = 0.13;
@@ -312,13 +264,13 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
     [dockId, entries, tokens, loop, muted]
   );
 
-  // ── Seek (Gizmo drag: deltas between reported positions → track fraction) ─
-  const lastDrag = useRef<[number, number, number] | null>(null);
+  // The kit projects input onto the rotated track. Keep the existing
+  // throttled player updates and always commit the final release.
   const lastSeekSent = useRef(0);
   const commitSeek = useCallback(
     (frac: number, final: boolean) => {
       const s = getMuxDockState(dockId);
-      if (!s || s.textureId == null || s.durationSec <= 0) return;
+      if (!s || s.textureId == null || !Number.isFinite(s.durationSec) || s.durationSec <= 0) return;
       if (typeof getPlayer().seekTo !== "function") return; // old-APK: no seek
       const now = Date.now();
       if (!final && now - lastSeekSent.current < 250) return;
@@ -329,12 +281,13 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
     [dockId]
   );
 
+  const canSeek = Number.isFinite(dock.durationSec) && dock.durationSec > 0;
   const playedFrac = dock.scrubbing
     ? dock.scrubFrac
-    : dock.durationSec > 0
-      ? Math.min(1, dock.positionSec / dock.durationSec)
+    : canSeek && Number.isFinite(dock.positionSec)
+      ? Math.max(0, Math.min(1, dock.positionSec / dock.durationSec))
       : 0;
-  const thumbX = -trackW / 2 + playedFrac * trackW;
+
 
   return (
     <MovableNode
@@ -382,57 +335,27 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
 
       {/* Control bar — below the video. */}
       <ViroNode position={[0, barY, 0.01]}>
-        <ViroQuad
-          width={barW}
-          height={barH}
-          materials={[M.bar]}
-          dragType={GIZMO}
-          onDrag={noopDrag}
-        />
+        <ViroNode dragType={GIZMO} onDrag={noopDrag}>
+          <ViroUIPanel width={barW} height={barH} />
+        </ViroNode>
         <IconButton
           icon={dock.isPlaying ? "pause" : "play"}
           size={btnSize}
           position={[-barW / 2 + btnSize * 0.75, 0, 0.004]}
           onClick={togglePlay}
         />
-        {/* Seek track + played fill + Gizmo thumb. */}
-        <ViroNode position={[trackX, 0, 0.004]}>
-          <ViroQuad width={trackW} height={0.012} materials={[M.track]} dragType={GIZMO} onDrag={noopDrag} />
-          <ViroQuad
-            width={Math.max(0.001, playedFrac * trackW)}
-            height={0.012}
-            materials={[M.trackFill]}
-            position={[-trackW / 2 + (playedFrac * trackW) / 2, 0, 0.001]}
-            ignoreEventHandling
-          />
-          <ViroNode
-            position={[thumbX, 0, 0.003]}
-            dragType={GIZMO}
-            onDrag={(pos: number[]) => {
-              const p = pos as [number, number, number];
-              if (!lastDrag.current) {
-                lastDrag.current = p;
-                patchMuxDock(dockId,{ scrubbing: true, scrubFrac: playedFrac });
-                return;
-              }
-              const dx = p[0] - lastDrag.current[0];
-              lastDrag.current = p;
-              const s = getMuxDockState(dockId);
-              const frac = Math.min(1, Math.max(0, (s?.scrubFrac ?? 0) + dx / trackW));
-              patchMuxDock(dockId,{ scrubFrac: frac });
+        <ViroNode position={[trackX, 0, 0.004]} scale={[sliderScale, sliderScale, 1]}>
+          <ViroUISlider width={trackW / sliderScale} value={playedFrac}
+            steps={canSeek ? Math.ceil(dock.durationSec) : 1} disabled={!canSeek}
+            onChange={(frac) => {
+              patchMuxDock(dockId, { scrubbing: true, scrubFrac: frac });
               commitSeek(frac, false);
             }}
-            onClickState={(state: number) => {
-              if (state === 2 && lastDrag.current) {
-                lastDrag.current = null;
-                const frac = getMuxDockState(dockId)?.scrubFrac ?? 0;
-                commitSeek(frac, true);
-                patchMuxDock(dockId,{ scrubbing: false });
-              }
+            onChangeEnd={(frac) => {
+              commitSeek(frac, true);
+              patchMuxDock(dockId, { scrubbing: false });
             }}
-          >
-            <ViroQuad width={thumbSize} height={thumbSize} materials={[M.thumb]} />
-          </ViroNode>
+          />
         </ViroNode>
       </ViroNode>
 
@@ -442,7 +365,7 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
           position={[drawerClosedX, drawerY, 0.03]}
           animation={{ name: drawerAnim, run: true, loop: false }}
         >
-          <ViroQuad width={drawerW} height={drawerH} materials={[M.drawer]} dragType={GIZMO} onDrag={noopDrag} />
+          <ViroNode dragType={GIZMO} onDrag={noopDrag}><ViroUIPanel width={drawerW} height={drawerH} /></ViroNode>
           {entries.map((entry, i) => {
             const rowY = drawerH / 2 - 0.02 - entryH / 2 - i * entryH;
             const active = i === dock.activeIndex;
@@ -452,22 +375,17 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
                 position={[0, rowY, 0.004]}
                 dragType={GIZMO}
                 onDrag={noopDrag}
-                onClick={() => selectEntry(i)}
               >
-                <ViroQuad width={drawerW - 0.02} height={entryH - 0.012} materials={[active ? M.rowHover : M.row]} />
-                <ViroImage
-                  source={{ uri: `https://image.mux.com/${entry.playbackId}/thumbnail.png?width=256` }}
-                  width={0.17}
-                  height={0.0956}
-                  position={[-drawerW / 2 + 0.1, 0, 0.003]}
-                  ignoreEventHandling
-                />
-                <DockText
-                  text={entry.title}
-                  width={drawerW - 0.24}
-                  height={entryH * 0.6}
-                  position={[0.1, 0, 0.003]}
-                />
+                <ViroUIPressable onPress={() => selectEntry(i)}>
+                  <ViroPolygon vertices={ViroUI.roundedRect(drawerW - 0.02, entryH - 0.012, 0.02)}
+                    holes={[]} materials={[active ? materials.controlLit : materials.control]} highAccuracyEvents />
+                  <ViroUIImage
+                    source={{ uri: `https://image.mux.com/${entry.playbackId}/thumbnail.png?width=256` }}
+                    width={0.17} height={0.0956} x={-drawerW / 2 + 0.1}
+                  />
+                  <DockText text={entry.title} width={drawerW - 0.24} height={entryH * 0.6}
+                    position={[0.1, 0, 0.003]} />
+                </ViroUIPressable>
               </ViroNode>
             );
           })}

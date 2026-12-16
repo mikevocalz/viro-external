@@ -1,9 +1,9 @@
 import React, { useMemo } from "react";
-import { ViroGeometry, ViroNode, ViroQuad, ViroText } from "@reactvision/react-viro";
+import { ViroGeometry, ViroNode, ViroUI, ViroUIIconButton, ViroUIPanel } from "@reactvision/react-viro";
 import type { Vec3 } from "@viro-external/core";
 import { PanelButton } from "./PanelButton";
 import { buildCurvedPanelGeometry, curvedPanelPoseAtX } from "./geometry";
-import { PremiumMaterials, registerPremiumMaterials } from "./materials";
+import { PanelText } from "./PanelContent";
 
 export type PanelHeaderAction = {
   id: string;
@@ -34,7 +34,7 @@ export function PanelHeader({
   curvature = 0,
   segments = 36,
 }: PanelHeaderProps): React.ReactElement {
-  registerPremiumMaterials();
+  const { colors, materials } = ViroUI.useTheme();
   const curved = curvature > 0;
   const arc = useMemo(
     () => curved ? buildCurvedPanelGeometry(width, height, curvature, segments) : null,
@@ -65,14 +65,10 @@ export function PanelHeader({
           normals={arc.normals}
           texcoords={arc.texcoords}
           triangleIndices={arc.triangleIndices}
-          materials={[PremiumMaterials.header]}
+          materials={[materials.panel]}
         />
       ) : (
-        <ViroQuad
-          width={width}
-          height={height}
-          materials={[PremiumMaterials.header]}
-        />
+        <ViroUIPanel width={width} height={height} />
       )}
       <ViroNode
         position={[
@@ -83,30 +79,23 @@ export function PanelHeader({
         rotation={titlePose.rotation}
       >
         {title ? (
-          <ViroText
+          <PanelText
             text={title}
-            color="#F7F8FC"
+            color={colors.text}
             width={visibleTitleWidth}
             height={subtitle ? height * 0.48 : height * 0.7}
             position={[0, subtitle ? height * 0.16 : 0, 0]}
-            style={{
-              textAlign: "left",
-              textAlignVertical: "center",
-              fontWeight: "700",
-            }}
+            weight="700"
           />
         ) : null}
         {subtitle ? (
-          <ViroText
+          <PanelText
             text={subtitle}
-            color="#B7BFCE"
+            color={colors.secondaryText}
             width={visibleTitleWidth}
             height={height * 0.34}
             position={[0, -height * 0.22, 0]}
-            style={{
-              textAlign: "left",
-              textAlignVertical: "center",
-            }}
+            align="left"
           />
         ) : null}
       </ViroNode>
@@ -129,13 +118,21 @@ export function PanelHeader({
             ]}
             rotation={buttonPose.rotation}
           >
-            <PanelButton
-              label={action.label}
-              disabled={action.disabled}
-              width={buttonWidth}
-              height={height * 0.72}
-              onPress={action.onPress}
-            />
+            {action.id === "close" && action.label === "×" ? (
+              <ViroNode dragType="ReportOnly" onDrag={() => {}}>
+                <ViroUIIconButton icon="close" tone="danger" size={Math.min(buttonWidth, height * 0.72)}
+                  disabled={action.disabled} onPress={action.onPress} />
+              </ViroNode>
+            ) : (
+              <PanelButton
+                label={action.label}
+                tone={action.id === "close" ? "danger" : "secondary"}
+                disabled={action.disabled}
+                width={buttonWidth}
+                height={height * 0.72}
+                onPress={action.onPress}
+              />
+            )}
           </ViroNode>
         );
       })}

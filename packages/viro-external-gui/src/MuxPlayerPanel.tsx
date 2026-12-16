@@ -5,6 +5,9 @@ import {
   ViroMaterials,
   ViroNode,
   ViroQuad,
+  ViroUIPanel,
+  ViroPolygon,
+  ViroUI,
   ViroSphere,
 } from "@reactvision/react-viro";
 import {
@@ -26,7 +29,7 @@ import { roundedPlateBuffers } from "./roundedPlate";
 import { arcPlateBuffers, makeArcFrame, polarPose, type ArcFrame } from "./arc";
 import { LucideIcon, type LucideIconName } from "./LucideIcon";
 import { Text3D } from "./Text3D";
-import { PanelHeader3D, TitleBarButton, registerHeaderAnims } from "./PanelHeader3D";
+import { PanelHeader3D, TitleBarButton } from "./PanelHeader3D";
 import { SpatialHitTarget } from "@viro-external/ui";
 
 /**
@@ -223,20 +226,10 @@ function BarIconButton(props: {
   onClick: () => void;
   onHover?: (hovered: boolean) => void;
 }): React.ReactElement {
-  const [hovered, setHovered] = React.useState(false);
   return (
     <ViroNode position={props.pose.position} rotation={props.pose.rotation} dragType={GIZMO} onDrag={noopDrag}>
-      <ViroQuad
-        width={props.size}
-        height={props.size}
-        materials={[hovered ? FluentMaterials.iconHover : FluentMaterials.iconIdle]}
-        onHover={(h: boolean) => {
-          setHovered(h);
-          props.onHover?.(h);
-        }}
-        onClick={props.onClick}
-      />
-      <LucideIcon name={props.icon} size={props.size * 0.66} position={[0, 0, 0.002]} />
+      <TitleBarButton icon={props.icon} size={props.size} position={[0, 0, 0]}
+        onClick={props.onClick} onHover={props.onHover} />
     </ViroNode>
   );
 }
@@ -277,7 +270,6 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
 
   registerFluentMaterials();
   registerMuxPanelMaterials();
-  registerHeaderAnims();
   registerMuxPanelAnims();
 
   // STABLE store key — state survives unmount/remount (persistence contract).
@@ -772,6 +764,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   const drawerRows = entries.map((entry, i) => {
     const rowY = drawerH / 2 - 0.02 - entryH / 2 - i * entryH;
     const active = i === panel.activeIndex;
+    const hitPose = arcF ? polarPose(arcF, 0, DRAWER_DZ + 0.014) : undefined;
     const thumbPoseRow = arcF ? polarPose(arcF, -drawerW / 2 + 0.1, DRAWER_DZ + 0.009) : { position: [-drawerW / 2 + 0.1, 0, 0.003] as Vec3, rotation: undefined };
     const textPoseRow = arcF ? polarPose(arcF, 0.1, DRAWER_DZ + 0.009) : { position: [0.1, 0, 0.003] as Vec3, rotation: undefined };
     return (
@@ -799,7 +792,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                 them. Flat additive-black strip catches the click (the seek
                 bar's proven hitStrip pattern) — invisible, rides proud of the
                 thumbnail/text at 14mm. */}
-            <ViroNode {...polarPose(arcF, 0, DRAWER_DZ + 0.014)}>
+            <ViroNode position={hitPose?.position} rotation={hitPose?.rotation}>
               <ViroQuad
                 width={drawerW - 0.02}
                 height={entryH - 0.012}
@@ -812,7 +805,8 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
             </ViroNode>
           </>
         ) : (
-          <ViroQuad width={drawerW - 0.02} height={entryH - 0.012} materials={[active ? M.rowHover : M.row]} />
+          <ViroPolygon vertices={ViroUI.roundedRect(drawerW - 0.02, entryH - 0.012, 0.02)}
+            holes={[]} materials={[active ? M.rowHover : M.row]} highAccuracyEvents />
         )}
         <ViroNode position={thumbPoseRow.position} rotation={thumbPoseRow.rotation}>
           {/* Geometry-clipped rounded corners — no square spill on the row. */}
@@ -888,7 +882,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                 opacity={0.01}
                 animation={drawerAnim}
               >
-                <ViroQuad width={drawerW} height={drawerH} materials={[M.drawer]} dragType={GIZMO} onDrag={noopDrag} />
+                <ViroNode dragType={GIZMO} onDrag={noopDrag}><ViroUIPanel width={drawerW} height={drawerH} /></ViroNode>
                 {drawerRows}
               </ViroNode>
             ))}
@@ -947,15 +941,16 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
 
           {/* Control bar — full-width plate under the video (arc: concentric). */}
           <ViroNode position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}>
-            <ViroGeometry
-              vertices={ctrlPlate.vertices}
-              normals={ctrlPlate.normals}
-              texcoords={ctrlPlate.texcoords}
-              triangleIndices={ctrlPlate.triangleIndices}
-              materials={[FluentMaterials.slateTitleBar]}
-              dragType={GIZMO}
-              onDrag={noopDrag}
-            />
+            {arcF ? (
+              <ViroGeometry vertices={ctrlPlate.vertices} normals={ctrlPlate.normals}
+                texcoords={ctrlPlate.texcoords} triangleIndices={ctrlPlate.triangleIndices}
+                materials={[FluentMaterials.slateTitleBar]}
+                dragType={GIZMO} onDrag={noopDrag} />
+            ) : (
+              <ViroNode dragType={GIZMO} onDrag={noopDrag}>
+                <ViroUIPanel width={chromeW} height={ctrlH} />
+              </ViroNode>
+            )}
 
             {/* Play / pause. */}
             <BarIconButton

@@ -38,4 +38,4 @@ import { SceneZone } from "@viro-external/gui";
 - `MovablePanelContext` is set by any movable container (`StackPanel3D`, `CylinderPanel`, `HolographicSlate`, etc).
 - A `Button3D` or `HolographicButton` reads the context: if a movable ancestor exists, the child ignores its own `movable` prop and logs a dev warning.
 - Default `dragType` is `FixedDistance` (OpenXR/PICO/Quest-appropriate).
-- `HolographicSlate`'s grab handle is the title bar (inherited from `ViroSlate` in `@viro-external/core`).
+- `HolographicSlate`'s grab handle is the shared `SpatialPanel` header in `@viro-external/ui`.

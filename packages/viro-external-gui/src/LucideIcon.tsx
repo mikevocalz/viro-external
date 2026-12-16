@@ -1,5 +1,5 @@
 import React from "react";
-import { ViroImage } from "@reactvision/react-viro";
+import { ViroNode, ViroUIImage } from "@reactvision/react-viro";
 import type { Vec3 } from "react-native-viro-mux";
 
 /**
@@ -43,13 +43,8 @@ export interface LucideIconProps {
 export function LucideIcon(props: LucideIconProps): React.ReactElement {
   const { name, size = 0.05, position, opacity } = props;
   return (
-    <ViroImage
-      source={ICONS[name]}
-      width={size}
-      height={size}
-      position={position}
-      opacity={opacity}
-      ignoreEventHandling
-    />
+    <ViroNode position={position} opacity={opacity} ignoreEventHandling>
+      <ViroUIImage source={ICONS[name]} width={size} height={size} />
+    </ViroNode>
   );
 }

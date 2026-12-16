@@ -66,5 +66,54 @@ test("canonical panel controls do not introduce parallel React useState owners",
     const source = read(path);
     assert.ok(!source.includes("useState("), `${path} must use Zustand/ref state`);
   }
-  assert.match(read("packages/ui/src/PanelButton.tsx"), /createStore/);
+  const button = read("packages/ui/src/PanelButton.tsx");
+  assert.match(button, /<ViroUIButton\b/);
+  assert.doesNotMatch(button, /createStore|onHover=|<ViroText\b|<ViroQuad\b/);
+});
+
+test("3.5 panel faces and controls use the themed kit while preserving custom mesh UVs", () => {
+  const face = read("packages/ui/src/SpatialPanel.tsx");
+  const header = read("packages/ui/src/PanelHeader.tsx");
+  const content = read("packages/ui/src/PanelContent.tsx");
+  for (const source of [face, header]) {
+    assert.ok(source.includes("<ViroUIPanel "));
+    assert.ok(source.includes("ViroUI.useTheme()"));
+    assert.ok(source.includes("texcoords={"));
+  }
+  assert.ok(header.includes('<ViroUIIconButton icon="close"'));
+  assert.ok(content.includes("<ViroUIText "));
+  assert.ok(content.includes("<ViroUIImage"));
+  assert.doesNotMatch(content, /<Viro(Text|Image)\b/);
+});
+
+test("native swipe rows own the drag gesture and indexed lists retain their callback", () => {
+  const scroll = read("packages/ui/src/SpatialScrollView.tsx");
+  const button = read("packages/ui/src/PanelButton.tsx");
+  assert.ok(scroll.includes("<ViroUIScrollView "));
+  assert.ok(scroll.includes("<ViroUISlot "));
+  assert.ok(scroll.includes("!onIndexChange"));
+  assert.ok(scroll.includes("onIndexChange?.(value)"));
+  assert.ok(button.includes("onDrag={scrollRow ? undefined : noop}"));
+});
+
+test("wearable and player controls keep interactive ViroUI components", () => {
+  const wearable = read("packages/ui/src/WearableUIKit.tsx");
+  const player = read("packages/react-native-viro-mux/src/ViroMuxPlayerDock.tsx");
+  for (const source of [wearable, player]) assert.ok(source.includes("<ViroUISlider "));
+  assert.ok(wearable.includes("<ViroUIToggle "));
+  assert.ok(player.includes("disabled={!canSeek}"));
+  assert.ok(player.includes("onChangeEnd="));
+});
+
+test("legacy menus, slates and sliders share the kit and keep texture and geometry overrides", () => {
+  const menu = read("packages/viro-external-gui/src/TouchHolographicMenu.tsx");
+  assert.ok(menu.includes("<SpatialPanel"));
+  assert.doesNotMatch(menu, /<(MovableNode|ViroSlate)\b/);
+  const slate = read("packages/viro-external-core/src/ViroSlate.tsx");
+  assert.ok(slate.includes("<ViroUIPanel "));
+  assert.ok(slate.includes("<ViroUIText "));
+  assert.ok(slate.includes("materials={[contentMaterial]}"));
+  const slider = read("packages/viro-external-gui/src/Slider3D.tsx");
+  assert.ok(slider.includes("<GlassesSlider "));
+  assert.ok(slider.includes("!trackMaterial && !thumbMaterial"));
 });

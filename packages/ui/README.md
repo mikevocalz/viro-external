@@ -1,6 +1,10 @@
 # @viro-external/ui
 
-The premium spatial UI layer for Viro.
+Requires ReactVision 3.5.0 or the 3.5 Moyo fork. The default rounded panel, header, actions, text, images, switches, sliders and native scroll areas use ViroUI. Import the same public components as before.
+
+`SpatialPanel` keeps one drag carrier and one per-instance Zustand store. Curved panels and their header keep matching cylindrical meshes. Custom UV surfaces and live video, canvas, drawing and Rive textures retain their native geometry. Pass an explicit corner radius to customize the rounded face.
+
+The native scroll viewport uses `ViroUIScrollView` and fixed-height `ViroUISlot` rows. The web wheel and indexed controls keep discrete paging when a first row, custom step, hidden rail or index callback is requested. Keep persistent row state above the viewport because off-screen kit rows unmount.
 
 ## SpatialPanel
 

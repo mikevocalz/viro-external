@@ -22,7 +22,7 @@
     "specs": "nitrogen"
   },
   "peerDependencies": {
-    "@reactvision/react-viro": ">=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
     "nitro-core": ">=1.0.0-alpha.nightly.138.g43e09c161101",
     "react": ">=19.3.0 <20.0.0",
     "react-native": ">=0.88.0-rc.0 <0.89.0",
@@ -37,7 +37,7 @@
     }
   },
   "devDependencies": {
-    "@reactvision/react-viro": ">=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
     "@types/react": "19.3.3",
     "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101",
     "nitrogen": "1.0.0-alpha.nightly.138.g43e09c161101",

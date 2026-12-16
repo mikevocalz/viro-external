@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
-import { ViroNode, ViroQuad } from "@reactvision/react-viro";
+import { ViroNode, ViroUI, ViroUIScrollView, ViroUISlot, ViroPolygon } from "@reactvision/react-viro";
 import type { Vec3 } from "@viro-external/core";
 import { PanelButton } from "./PanelButton";
 import { PremiumMaterials, registerPremiumMaterials } from "./materials";
@@ -73,6 +73,21 @@ export function SpatialScrollView({
     commit(startRef.current + direction * step);
   };
 
+  // ViroUIScrollView centers reveal and owns its continuous offset. Keep
+  // the indexed adapter for first-row positioning, external callbacks,
+  // explicit steps, hidden rails and the existing web wheel contract.
+  if (Platform.OS !== "web" && !onIndexChange && showRail && step === 1 && initialIndex === 0) {
+    return (
+      <ViroNode position={position}>
+        <ViroUIScrollView width={width + ViroUI.PAD} height={height} gap={0} x={ViroUI.PAD / 2}>
+          {items.map((child, index) => (
+            <ViroUISlot key={React.isValidElement(child) ? child.key ?? index : index}
+              width={width} height={itemHeight}>{child}</ViroUISlot>
+          ))}
+        </ViroUIScrollView>
+      </ViroNode>
+    );
+  }
   const visible = items.slice(start, start + visibleCount);
   const railX = width / 2 + 0.055;
   const buttonSize = Math.min(0.09, itemHeight * 0.72);
@@ -120,14 +135,10 @@ export function SpatialScrollView({
 
       {showRail ? (
         <ViroNode position={[railX, 0, 0.004]}>
-          <ViroQuad
-            width={0.014}
-            height={trackHeight}
+          <ViroPolygon vertices={ViroUI.roundedRect(0.014, trackHeight, 0.006)} holes={[]}
             materials={[PremiumMaterials.rail]}
           />
-          <ViroQuad
-            width={0.025}
-            height={thumbHeight}
+          <ViroPolygon vertices={ViroUI.roundedRect(0.025, thumbHeight, 0.012)} holes={[]}
             position={[0, thumbY, 0.002]}
             materials={[PremiumMaterials.thumb]}
           />

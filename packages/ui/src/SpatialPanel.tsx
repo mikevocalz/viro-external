@@ -4,6 +4,9 @@ import { createPanelStore } from "./panel-store";
 import {
   ViroGeometry,
   ViroNode,
+  ViroUI,
+  ViroUIPanel,
+  ViroPolygon,
   ViroQuad,
 } from "@reactvision/react-viro";
 import {
@@ -93,7 +96,7 @@ export function SpatialPanel({
   surfaceOffset,
   width = 1.6,
   height = 1,
-  cornerRadius = 0.06,
+  cornerRadius,
   curvature = 0.32,
   segments = 36,
   draggable = true,
@@ -190,17 +193,23 @@ export function SpatialPanel({
   const headerHeight = Math.max(0.1, height * 0.11);
   const headerY = height / 2 + headerHeight / 2 + 0.015;
 
+  const { materials } = ViroUI.useTheme();
+  // The stock panel has a 4 cm radius. Keep custom UVs for textured or glass
+  // surfaces and the cylindrical mesh for curved content.
+  const kitFace = resolvedShape === "rounded" && !surfaceMaterial &&
+    variant === "solid" && cornerRadius === undefined;
+  const radius = cornerRadius ?? (kitFace ? 0.04 : 0.06);
   const rounded = useMemo(
     () =>
-      resolvedShape === "rounded"
+      resolvedShape === "rounded" && !kitFace
         ? buildRoundedPanelGeometry(
             width,
             height,
-            cornerRadius,
+            radius,
             14
           )
         : null,
-    [cornerRadius, height, resolvedShape, width]
+    [radius, height, kitFace, resolvedShape, width]
   );
 
   const curved = useMemo(
@@ -247,9 +256,10 @@ export function SpatialPanel({
       : []),
   ];
 
+  const mesh = curved ?? rounded;
   const panelMaterial =
     surfaceMaterial ??
-    (variant === "glass" ? PremiumMaterials.panelGlass : PremiumMaterials.panel);
+    (variant === "glass" ? PremiumMaterials.panelGlass : materials.panel);
 
   return (
     <MovableNode
@@ -271,34 +281,28 @@ export function SpatialPanel({
         opacity={opacity}
         transformBehaviors={pinned ? undefined : ["billboardY"]}
       >
-        {depth.edge ? (
-          resolvedShape === "square" ? (
-            <ViroQuad width={width * depth.edgeScale} height={height * depth.edgeScale} position={[0, 0, depth.edgeOffset]} materials={[PremiumMaterials.panelEdge]} ignoreEventHandling />
-          ) : (
-            <ViroGeometry
-              vertices={(rounded ?? curved)!.vertices.map(([x,y,z]) => [x * depth.edgeScale, y * depth.edgeScale, z + depth.edgeOffset] as [number,number,number])}
-              normals={(rounded ?? curved)!.normals}
-              texcoords={(rounded ?? curved)!.texcoords}
-              triangleIndices={(rounded ?? curved)!.triangleIndices}
-              materials={[PremiumMaterials.panelEdge]}
-              ignoreEventHandling
-            />
-          )
-        ) : null}
-        {resolvedShape === "square" ? (
-          <ViroQuad
-            width={width}
-            height={height}
-            materials={[panelMaterial]}
-          />
+        {depth.edge && (
+          <ViroNode position={[0, 0, depth.edgeOffset]} scale={[depth.edgeScale, depth.edgeScale, 1]} ignoreEventHandling>
+            {curved ? (
+              <ViroGeometry vertices={curved.vertices} normals={curved.normals}
+                texcoords={curved.texcoords} triangleIndices={curved.triangleIndices}
+                materials={[PremiumMaterials.panelEdge]} ignoreEventHandling />
+            ) : (
+              <PanelOutline width={width} height={height} radius={resolvedShape === "square" ? 0 : radius}
+                material={PremiumMaterials.panelEdge} decorative />
+            )}
+          </ViroNode>
+        )}
+        {kitFace ? (
+          <ViroUIPanel width={width} height={height} />
+        ) : mesh ? (
+          <ViroGeometry vertices={mesh.vertices} normals={mesh.normals}
+            texcoords={mesh.texcoords} triangleIndices={mesh.triangleIndices}
+            materials={[panelMaterial]} />
+        ) : surfaceMaterial ? (
+          <ViroQuad width={width} height={height} materials={[surfaceMaterial]} />
         ) : (
-          <ViroGeometry
-            vertices={(rounded ?? curved)!.vertices}
-            normals={(rounded ?? curved)!.normals}
-            texcoords={(rounded ?? curved)!.texcoords}
-            triangleIndices={(rounded ?? curved)!.triangleIndices}
-            materials={[panelMaterial]}
-          />
+          <PanelOutline width={width} height={height} radius={0} material={panelMaterial} />
         )}
 
         {children ? (
@@ -322,4 +326,17 @@ export function SpatialPanel({
       </ViroNode>
     </MovableNode>
   );
+}
+
+// Avoid repeated vertices on square corners.
+function PanelOutline({ width, height, radius, material, decorative = false }: {
+  width: number; height: number; radius: number; material: string; decorative?: boolean;
+}) {
+  const x = width / 2;
+  const y = height / 2;
+  const points: [number, number][] = radius > 0
+    ? ViroUI.roundedRect(width, height, radius)
+    : [[x, y], [-x, y], [-x, -y], [x, -y]];
+  return <ViroPolygon vertices={points} holes={[]} highAccuracyEvents
+    materials={[material]} ignoreEventHandling={decorative} shadowCastingBitMask={0} />;
 }

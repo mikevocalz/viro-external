@@ -10,8 +10,8 @@ Eight controls layered on the Wave-1 spine. No Wave-1 base is forked.
 | `ScatterPanel`             | `ScatterPanel`              | `VolumeBasedPanel` with a seeded scatter + iterative relaxation |
 | `TouchHolographicButton`   | `TouchHolographicButton`    | `HolographicButton` + Z-push on press |
 | `MeshButton3D`             | `MeshButton3D`              | `Control3D` + `Viro3DObject` (verified props) |
-| `Slider3D`                 | `Slider3D`                  | `MovableNode` axis-locked thumb + Zustand value |
-| `TouchHolographicMenu`     | `TouchHolographicMenu` / `NearMenu` | `ViroSlate variant="glass"` backplate + `PlanePanel` of `TouchHolographicButton`s + `MovableNode` grab |
+| `Slider3D`                 | `Slider3D`                  | `ViroUISlider` with a Zustand value |
+| `TouchHolographicMenu`     | `TouchHolographicMenu` / `NearMenu` | `SpatialPanel` with glass styling and a `PlanePanel` grid |
 
 ## Layout derivations
 
@@ -33,8 +33,8 @@ Initial scatter from `mulberry32(seed)`. Up to `iteration` passes of pairwise pu
 
 ## Slider3D and `axisLock`
 
-`Slider3D` is the canonical reason `axisLock` exists in PROMPT-1: Viro cannot line-lock a drag natively. The thumb is a `MovableNode` with `axisLock` = `['y','z']` (horizontal slider) or `['x','z']` (vertical). Value lives in a Zustand store (`useSliderStore`), never `useState`.
+The default slider uses ViroUI for taps and drags along either axis. For custom materials, explicit thumb or track dimensions, or continuous values, the thumb is a `MovableNode` with `axisLock` = `['y','z']` (horizontal slider) or `['x','z']` (vertical). Value lives in a Zustand store (`useSliderStore`), never `useState`.
 
 ## Movability rule (unchanged from Wave 1)
 
-`TouchHolographicMenu` is movable as a unit by its grab bar; its child `TouchHolographicButton`s drop their own `movable` per `MovablePanelContext`. `Slider3D`'s thumb is an intentional axis-locked internal drag — the only exception.
+`TouchHolographicMenu` is movable as a unit by its grab bar; its child `TouchHolographicButton`s drop their own `movable` per `MovablePanelContext`. A custom slider thumb can move independently on its track.

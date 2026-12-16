@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { ViroGeometry, ViroMaterials, ViroNode, ViroQuad, ViroText } from "@reactvision/react-viro";
+import { ViroGeometry, ViroMaterials, ViroNode, ViroQuad, ViroUI, ViroUIPanel, ViroUIText } from "@reactvision/react-viro";
 import { MovableNode } from "./MovableNode";
 import type {
   ExternalTextureHandle,
@@ -98,23 +98,15 @@ export function ViroSlate(props: ViroSlateProps): React.ReactElement {
   } = props;
 
   const contentMaterial = useMemo(() => `viroSlate_content_${++autoMaterialId}`, []);
-  // Materials must exist BEFORE the native quads mount — registering in a
-  // useEffect leaves the first commit with an unknown material (renders
-  // white, never re-applies). Register synchronously during render.
-  // Colors are Android #AARRGGBB (alpha FIRST), not web #RRGGBBAA.
-  const chromeMaterial = useMemo(() => {
-    const name = `viroSlate_chrome_${variant}_${autoMaterialId}`;
+  // Register the texture synchronously, before the native surface mounts.
+  // Keep the material name stable for callers supplying a ViroGPUTexture sibling.
+  useMemo(() => {
     ViroMaterials.createMaterials({
       [contentMaterial]: { diffuseColor: "#F5121216", lightingModel: "Constant" },
-      [name]: {
-        diffuseColor: variant === "glass" ? "#CC3A3A46" : "#F22E2E38",
-        lightingModel: "Constant",
-      },
     });
-    return name;
-  }, [contentMaterial, variant]);
+  }, [contentMaterial]);
 
-  // ponytail: externalTexture binding is wired by a sibling <ViroGPUTexture> that the caller
+  // The externalTexture binding is wired by a sibling <ViroGPUTexture> that the caller
   // composes — see doc/OffscreenRender.md. We expose the material name so they can target it.
   // Reading the texture handle here just lets us assert it stays defined for the slate's lifetime.
   useEffect(() => {
@@ -149,21 +141,19 @@ export function ViroSlate(props: ViroSlateProps): React.ReactElement {
     />
   );
 
-  // Title bar is the grab AFFORDANCE only — the drag itself lives on the
-  // root MovableNode, so grabbing the bar moves the WHOLE slate (Babylon
-  // HolographicSlate semantics). Viro bubbles the drag from the hit quad up
-  // to the nearest ancestor with onDrag.
-  const titleBar = title !== undefined ? (
+  // Drag bubbles from the kit face to the one movable carrier. Keep the
+  // external texture on its own UV-mapped quad or cylindrical mesh.
+  const { colors } = ViroUI.useTheme();
+  const titleScale = titleBarHeight / ViroUI.measure(<ViroUIText text="" lines={1} />)[1];
+  const titleBar = title !== undefined && titleScale > 0 ? (
     <ViroNode position={[0, titleBarY, 0]}>
-      <ViroQuad width={widthMeters} height={titleBarHeight} materials={[chromeMaterial]} />
-      <ViroText
-        text={title}
-        color="#EDEDF2"
-        width={widthMeters * 0.9}
-        height={titleBarHeight}
-        position={[0, 0, 0.002]}
-        style={{ textAlign: "left", textAlignVertical: "center", fontWeight: "600" }}
-      />
+      <ViroNode opacity={variant === "glass" ? 0.8 : 1}>
+        <ViroUIPanel width={widthMeters} height={titleBarHeight} />
+      </ViroNode>
+      <ViroNode scale={[titleScale, titleScale, 1]} ignoreEventHandling>
+        <ViroUIText text={title} bold color={colors.text} align="left" lines={1}
+          width={widthMeters * 0.9 / titleScale} />
+      </ViroNode>
     </ViroNode>
   ) : null;
 

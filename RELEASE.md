@@ -2,7 +2,7 @@
 
 None of these packages go to npm. Apps install them from GitHub: expo-pico from its `release/*` branches, the react-viro fork from a tag or SHA of mikevocalz/viro, viro-external from a pinned checkout or tarballs packed from one, and virocore only as the renderer binaries that ship inside the other two.
 
-Status on 2026-11-04: every PR in the merge order below is an open draft. `scripts/release.sh` checks them and previews the cut; nothing has been merged or tagged.
+The merge plan below records the original November release. The current 3.5 source pins are listed under viro-external. Verify the paired native binaries before cutting a release.
 
 ## Packages and install specs
 
@@ -10,9 +10,9 @@ Status on 2026-11-04: every PR in the merge order below is an open draft. `scrip
 | --- | --- | --- |
 | `@expo-pico/core` and the other `@expo-pico/*` packages | mikevocalz/expo-pico, branch `release/<name>` (scope dropped: `release/core`, `release/spatial`, `release/account`, ...) | `"github:mikevocalz/expo-pico#release/core"`, or pinned: `"github:mikevocalz/expo-pico#<release-commit-sha>"` or `#@expo-pico/core@<version>+<source-sha>` |
 | `expo-horizon-core` (quest flavor) | mikevocalz/expo-pico, branch `release/horizon-core` | `"github:mikevocalz/expo-pico#release/horizon-core"` |
-| `@reactvision/react-viro` 3.1.0-moyo.0 | mikevocalz/viro, tag `v3.1.0-moyo.0` (created by `release.sh --push` on the merge commit), or a `main` SHA | `"github:mikevocalz/viro#v3.1.0-moyo.0"` or `"github:mikevocalz/viro#<sha>"`. Give a ref anyway: the default branch is `main`, and a ref keeps the install reproducible. |
+| `@reactvision/react-viro` 3.5.0-moyo.0 | mikevocalz/viro at the paired fork revision | Use `github:mikevocalz/viro#<sha>` with the verified native artifacts. |
 | `@viro-external/*`, `react-native-viro-mux`, `react-native-viro-webrtc` | mikevocalz/viro-external, tag `release-<date>` (created by `release.sh --push`) | No `github:` spec works yet (see below). Check out the tag next to the app and use `link:`, or vendor `pnpm pack` tarballs built at the tag and use `file:`. |
-| virocore | mikevocalz/virocore `main` SHA, pinned by viro-external's `scripts/sync-viro-3-1.sh` (#78) | None. Apps get the renderer from react-viro (`android/viro_renderer/viro_renderer-release.aar`, `ios/dist/ViroRenderer/ViroKit.framework`) and from `@expo-pico/core` (`plugin/assets/jniLibs/arm64-v8a/libviro_renderer.so`). |
+| virocore | mikevocalz/virocore `main` SHA, pinned by viro-external's `scripts/sync-viro-3-1.sh` (#78) | None. Apps get the renderer from react-viro (`android/viro_renderer/viro_renderer-release.aar`, `ios/dist/ViroRenderer/ViroKit.xcframework`) and from `@expo-pico/core` (`plugin/assets/jniLibs/arm64-v8a/libviro_renderer.so`). |
 | `react-native-nitro-modules` | npm (third party) | `1.0.0-alpha.nightly.138.g43e09c161101` since 2026-11-27 (expo-pico pinned nightly.120 when this plan was written). It pulls `nitro-core` at the same version. |
 
 ### expo-pico
@@ -41,9 +41,7 @@ viro-external has no release branches. On `main`, every package except `@viro-ex
 
 Porting expo-pico's release-branch workflow here would give viro-external real `github:` specs. Nobody has done that.
 
-After #80, every viro-external package that peers on react-viro asks for `>=3.1.0-moyo.0 <4.0.0`. An app on an older fork build (MoyoLearn's vendored 3.0.1-moyo.1) fails that peer check until it moves to 3.1.0-moyo.0.
-
-Since 2026-11-27 the range is `>=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0`: stock ReactVision 3.3.0 from npm and the fork's 3.3.0 sync (`3.3.0-moyo.0`) both satisfy it, and 3.1.0-moyo.0 does not. Since 2026-11-28 CI links the fork at viro `main`: first `86b9892` (`3.3.0-moyo.0`), now `baa1a37` (`3.3.0-moyo.1`), so `pnpm install` reports no unmet Viro peer. `check-manifests.mjs` fails the run if the pinned fork version ever falls outside the range.
+All packages that import Viro require version 3.5.0 or later within 3.x. The peer range includes the Moyo prerelease. CI checks out `mikevocalz/viro` at `abb181a29f93cda8c48f7b6fbc3eccea55c8b092` with `mikevocalz/virocore` pinned to `287ead17f762b9d9ea587f9ac0ae4e53b91e6d40` in the source sync helper. Rebuild the matching native renderer and bridge before shipping. The web renderer requires `@reactvision/viro-web-renderer@^1.5.0`.
 
 ### What the apps use today
 
@@ -88,7 +86,7 @@ Each step needs the previous one merged and its CI green.
 
 A virocore merge does not change what apps run until the binaries are rebuilt and committed. What ships today:
 
-- **In react-viro 3.1.0-moyo.0**: `android/viro_renderer/viro_renderer-release.aar` (14.8 MB, sha256 `ca8711dc…5a7b12`, matching `controller-build.json`) and `ios/dist/ViroRenderer/ViroKit.framework` (sha256 `6195a69b…6b9742`, matching `ios/dist/ios-build.json`). Both were built locally from virocore `881e5da89` (`sync/upstream-3.1.0`), not by CI. The build notes say ReactVisionCCA is not linked and no headset run was done with this build.
+- **In react-viro 3.1.0-moyo.0**: `android/viro_renderer/viro_renderer-release.aar` (14.8 MB, sha256 `ca8711dc…5a7b12`, matching `controller-build.json`) and `ios/dist/ViroRenderer/ViroKit.xcframework` (sha256 `6195a69b…6b9742`, matching `ios/dist/ios-build.json`). Both were built locally from virocore `881e5da89` (`sync/upstream-3.1.0`), not by CI. The build notes say ReactVisionCCA is not linked and no headset run was done with this build.
 - **In `@expo-pico/core`**: `plugin/assets/jniLibs/arm64-v8a/libviro_renderer.so` (7.5 MB, sha256 `0d6d8ee1…46938f`), built from virocore `main` at `a346988f` per `plugin/assets/jniLibs/README.md`, next to the Khronos OpenXR loader 1.1.65 from #44.
 - None of #116, #118 or #119 is in either binary. Shipping them means rebuilding the AAR, the framework and the `.so` after they merge, committing them to viro and expo-pico, and cutting again.
 

@@ -14,12 +14,12 @@
   ],
   "peerDependencies": {
     "@fishjam-cloud/react-native-webrtc": ">=0.31.2",
-    "@reactvision/react-viro": ">=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
     "react": ">=19.3.0 <20.0.0",
     "react-native": ">=0.88.0-rc.0 <0.89.0"
   },
   "devDependencies": {
-    "@reactvision/react-viro": ">=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
     "@types/react": "19.3.3",
     "react": "19.3.0",
     "react-native": "0.88.1",

@@ -4,7 +4,7 @@ Babylon's `GUI3D` control tree ported to ViroReact. Pure TS — no new native co
 
 - `react-native-viro-mux`: `MovableNode`, `ViroGPUTexture`, `MovableProps`.
 - `@viro-external/core`: `ViroSlate`, `ViroCylinderSurface`, `buildCylinderGeometry`.
-- `@reactvision/react-viro` 2.56.0: `ViroNode`, `ViroQuad`, `ViroBox`, `ViroGeometry`, `ViroText`, `ViroAnimations`.
+- `@reactvision/react-viro` 3.5.0 supplies ViroUI controls, typography and themes. `@viro-external/ui` provides the shared panel and slider adapters.
 
 ## Wave 1 (this prompt — shipped)
 
@@ -12,11 +12,11 @@ Babylon's `GUI3D` control tree ported to ViroReact. Pure TS — no new native co
 | --------------------- | ------------------------- | -------- |
 | `Control3D` (base)    | `Control3D`               | `ViroNode` + Viro events (`onHover`, `onClickState`) |
 | `Container3D`         | `Container3D`             | `ViroNode` + layout delegate |
-| `Button3D`            | `Button3D`                | `ViroSlate` for content texture + `Control3D` state machine |
-| `HolographicButton`   | `HolographicButton`       | `Button3D` + `ViroSlate variant="glass"` plates |
+| `Button3D`            | `Button3D`                | `ViroUIPanel`, optional textures and the `Control3D` state machine |
+| `HolographicButton`   | `HolographicButton`       | `Button3D` with holographic styling |
 | `StackPanel3D`        | `StackPanel3D`            | `Container3D` + linear `_arrangeChildren` |
 | `CylinderPanel`       | `CylinderPanel`           | `Container3D` + `buildCylinderGeometry` arc layout |
-| `HolographicSlate`    | `HolographicSlate`        | `ViroSlate` thin wrapper |
+| `HolographicSlate`    | `HolographicSlate`        | `SpatialPanel` adapter |
 | `SceneZone`           | (placement scaffolding)   | `ViroNode` reading from `config.zones` |
 | `useGuiStore`         | (Zustand store)           | runtime control state |
 

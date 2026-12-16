@@ -1,6 +1,6 @@
 import React from "react";
-import { ViroSlate } from "@viro-external/core";
-import { MovableNode, type MovableProps, type Vec3 } from "react-native-viro-mux";
+import { SpatialPanel } from "@viro-external/ui";
+import type { MovableProps, Vec3 } from "react-native-viro-mux";
 import { MovablePanelContext } from "./MovablePanelContext";
 import { PlanePanel, type PlanePanelProps } from "./PlanePanel";
 
@@ -25,7 +25,7 @@ export interface TouchHolographicMenuProps extends MovableProps {
 
 /**
  * MRTK-style near menu: glass backplate hosting a PlanePanel grid of buttons,
- * with a title-bar grab bar as the ONLY movable handle. Per PROMPT-5's container
+ * with a shared panel header and drag carrier. Per the container
  * rule, child buttons inside this menu never drag loose — MovablePanelContext
  * disables their own `movable`.
  */
@@ -58,8 +58,17 @@ export function TouchHolographicMenu(props: TouchHolographicMenuProps): React.Re
   const backplateHeight = props.backplateHeight ?? gridHeight + backplatePadding * 2;
 
   return (
-    <MovableNode
-      movable={movable}
+    <SpatialPanel
+      width={backplateWidth}
+      height={backplateHeight}
+      variant="glass"
+      title={title}
+      showPinAction={false}
+      showCloseAction={false}
+      rotation={rotation}
+      tag={props.tag}
+      movable={movable ?? false}
+      resizable={false}
       dragType={dragType}
       dragPlane={dragPlane}
       axisLock={axisLock}
@@ -71,13 +80,6 @@ export function TouchHolographicMenu(props: TouchHolographicMenuProps): React.Re
       scale={scale}
     >
       <MovablePanelContext.Provider value={!!movable}>
-        <ViroSlate
-          title={title}
-          widthMeters={backplateWidth}
-          heightMeters={backplateHeight}
-          variant="glass"
-          rotation={rotation}
-        />
         <PlanePanel
           columns={columns}
           rows={rows}
@@ -88,6 +90,6 @@ export function TouchHolographicMenu(props: TouchHolographicMenuProps): React.Re
           {children}
         </PlanePanel>
       </MovablePanelContext.Provider>
-    </MovableNode>
+    </SpatialPanel>
   );
 }

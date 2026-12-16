@@ -1,8 +1,9 @@
 import React from "react";
 import {
-  ViroImage,
+  ViroUI,
+  ViroUIImage,
   ViroNode,
-  ViroText,
+  ViroUIText,
 } from "@reactvision/react-viro";
 import type { Vec3 } from "@viro-external/core";
 
@@ -25,19 +26,26 @@ export function PanelText({
   align = "left",
   weight = "normal",
 }: PanelTextProps): React.ReactElement {
+  const bold = weight === "bold" || weight === "700" || weight === "600";
+  // Measure at the kit's native text resolution. Scale the entire line box
+  // uniformly, allowing multiline text to wrap inside the authored height.
+  const scale = React.useMemo(() => {
+    if (width <= 0 || height <= 0) return 0;
+    let low = 0;
+    let high = height / ViroUI.measure(<ViroUIText text={text} lines={1} />)[1];
+    for (let pass = 0; pass < 9; pass++) {
+      const mid = (low + high) / 2;
+      const [, h] = ViroUI.measure(<ViroUIText text={text} width={width / mid} bold={bold} />);
+      if (h * mid <= height) low = mid;
+      else high = mid;
+    }
+    return low;
+  }, [text, width, height, bold]);
+  if (!scale) return <></>;
   return (
-    <ViroText
-      text={text}
-      color={color}
-      width={width}
-      height={height}
-      position={position}
-      style={{
-        textAlign: align,
-        textAlignVertical: "center",
-        fontWeight: weight,
-      }}
-    />
+    <ViroNode position={position} scale={[scale, scale, 1]}>
+      <ViroUIText text={text} color={color} width={width / scale} align={align} bold={bold} />
+    </ViroNode>
   );
 }
 
@@ -56,7 +64,7 @@ export function PanelImage({
 }: PanelImageProps): React.ReactElement {
   return (
     <ViroNode position={position}>
-      <ViroImage
+      <ViroUIImage
         source={source}
         width={width}
         height={height}
