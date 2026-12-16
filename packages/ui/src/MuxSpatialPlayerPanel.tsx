@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
-import { ViroExternalVideo, ViroNode, ViroQuad, ViroUI, isXRHeadset, isWeb } from "@reactvision/react-viro";
+import { ViroExternalVideo, ViroNode, ViroQuad, ViroUI, isVisionOS, isXRHeadset, isWeb } from "@reactvision/react-viro";
 import type { Vec3 } from "@viro-external/core";
 import {
   MuxSpatialPlayer, buildMuxStoryboardVttUrl, buildMuxThumbnailUrl, normalizeMuxSource,
@@ -12,7 +12,7 @@ import { PanelImage, PanelText } from "./PanelContent";
 import { SpatialMediaSurface } from "./SpatialMediaSurface";
 import { CinemaControls, type CinemaMode } from "./CinemaControls";
 import { CinemaCaptions, CinemaCompanion, canShowGuide, type CinemaCompanionContent } from "./CinemaCompanion";
-import { cinemaLayout, cinemaModes } from "./cinemaLayout";
+import { cinemaLayout, cinemaModes, cinemaPlaybackPath } from "./cinemaLayout";
 import { useCinemaPlayback } from "./useCinemaPlayback";
 
 export type MuxSpatialPlayerPanelProps = {
@@ -58,30 +58,32 @@ export function MuxSpatialPlayerPanel(props: MuxSpatialPlayerPanelProps) {
   }));
   const closed = useStore(store, s => s.closed);
   if (closed) return null;
-  if (typeof props.source !== "string" && (props.source.drmToken || props.source.tokens?.drm)) {
+  const path = cinemaPlaybackPath({ isVisionOS: isVisionOS(), isWeb }, !!props.adapter, props.stereoMode);
+  const protectedVideo = typeof props.source !== "string" && (props.source.drmToken || props.source.tokens?.drm);
+  if (protectedVideo || path === "needsMono" || path === "needsAdapter") {
+    const message = protectedVideo ? "This video requires a secure player."
+      : path === "needsMono" ? "Choose a monoscopic video to watch on Vision Pro."
+      : "Playback on Vision Pro requires a native video adapter.";
     return (
       <SpatialPanel title={props.title ?? "Video"} position={props.position ?? [0, 0, -2]}
         height={0.32} onClose={() => { store.setState({ closed: true }); props.onClose?.(); }}>
-        <PanelText text="This video requires a secure player." align="center" width={1.4} height={0.14} />
+        <PanelText text={message} align="center" width={1.4} height={0.14} />
       </SpatialPanel>
     );
   }
-  return <Cinema {...props} store={store} />;
+  return <Cinema {...props} adapter={path === "external" ? props.adapter : undefined} store={store} />;
 }
 
 function Cinema({
   source, title = "Video", width = 1.85, height = 1.29, shape = "rounded",
   position = [0, 0, -2], rotation, panoramaRotation, autoPlay = false, muted = false,
   loop = false, poster = true, posterTime, presentation = "flat", projection, stereoMode = "None",
-  adapter, pixelSize, aspectRatio, guide, guidePosition, autoHideMs = 4000, onStatusChange,
+  adapter: engine, pixelSize, aspectRatio, guide, guidePosition, autoHideMs = 4000, onStatusChange,
   onModeChange, onTheaterChange, onClose, store, curvature = 0.32,
 }: MuxSpatialPlayerPanelProps & { store: StoreApi<UI> }) {
   const ui = useStore(store);
   const media = normalizeMuxSource(typeof source === "string" ? { provider: "mux", playbackId: source } : source);
   const panorama = projection ? projection === "equirectangular" : presentation === "360";
-  // Viro's stereo video components perform per-eye sampling. A single material
-  // on a sphere cannot safely infer an eye layout from a packed frame.
-  const engine = stereoMode === "None" && !isWeb ? adapter : undefined;
   const modes = cinemaModes(panorama, !!engine || (!isXRHeadset && !isWeb && stereoMode === "None"));
   const mode = modes.includes(ui.mode) ? ui.mode : "flat";
   const immersive = mode === "360";

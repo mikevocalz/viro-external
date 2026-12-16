@@ -1,4 +1,18 @@
 import type { CinemaMode } from "./CinemaControls";
+import type { VideoStereoMode } from "@viro-external/media";
+
+/** Viro 3.5 excludes the built-in video and sphere views on visionOS. */
+export function cinemaPlaybackPath(
+  platform: { isVisionOS: boolean; isWeb: boolean },
+  hasAdapter: boolean,
+  stereoMode: VideoStereoMode = "None",
+) {
+  // Packed stereo needs per-eye sampling from Viro's built-in views.
+  if (platform.isWeb) return "builtin";
+  if (stereoMode !== "None") return platform.isVisionOS ? "needsMono" : "builtin";
+  if (hasAdapter) return "external";
+  return platform.isVisionOS ? "needsAdapter" : "builtin";
+}
 
 export function cinemaModes(panorama: boolean, curved: boolean): CinemaMode[] {
   const modes: CinemaMode[] = ["flat", "theater", "mini"];
