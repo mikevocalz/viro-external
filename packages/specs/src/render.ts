@@ -1,5 +1,5 @@
 import type { PortableXRNode, PortableXRScroll, PortableXRTextStyle } from "@viro-external/xr-contract";
-import type { SpecsUpstreamPackageName } from "./upstream.js";
+import type { SpecsUpstreamPackageName } from "./upstream";
 
 export type SpecsRenderPrimitive =
   | "scene-object"

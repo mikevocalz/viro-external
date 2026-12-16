@@ -15,8 +15,8 @@
   },
   "peerDependencies": {
     "@typegpu/react": ">=0.12.4 <0.13.0",
-    "react-native-webgpu": ">=0.26.0 <0.27.0",
-    "react-native-worklets": ">=0.13.0 <0.14.0",
+    "react-native-webgpu": ">=0.26.0 <0.29.0",
+    "react-native-worklets": ">=0.13.0 <0.15.0",
     "typegpu": ">=0.12.11 <0.13.0"
   },
   "peerDependenciesMeta": {
@@ -33,8 +33,8 @@
   "devDependencies": {
     "@typegpu/react": "0.12.4",
     "react": "19.3.0",
-    "react-native-webgpu": "0.26.0",
-    "react-native-worklets": "0.13.0",
+    "react-native-webgpu": "0.28.0",
+    "react-native-worklets": "0.14.1",
     "typegpu": "0.12.12",
     "typescript": "7.0.2"
   }

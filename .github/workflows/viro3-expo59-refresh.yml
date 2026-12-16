@@ -1,4 +1,4 @@
-name: Viro 3 / Expo 58 validation
+name: Viro 3 / Expo 59 validation
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: viro3-expo58-refresh-${{ github.ref }}
+  group: viro3-expo59-refresh-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

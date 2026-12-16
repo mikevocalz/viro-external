@@ -1,6 +1,6 @@
 {
   "name": "@viro-external/web-layout",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Responsive web, WebSpatial, Viro Web, PWA and WebXR layout resolver for shared Viro workspace intent.",
   "main": "src/index.ts",
   "types": "src/index.ts",

@@ -14,7 +14,24 @@ allowBuilds:
 pmOnFail: ignore
 
 minimumReleaseAgeExclude:
-  - lucide-static@1.82.0
+  - lucide-static@1.82.0 || 1.93.0
+  - "@expo/cli@59.0.2"
+  - "@expo/config-plugins@59.0.1"
+  - "@expo/config-types@59.0.1"
+  - "@expo/config@59.0.1"
+  - "@expo/inline-modules@0.3.1"
+  - "@expo/local-build-cache-provider@59.0.1"
+  - "@expo/log-box@59.0.2"
+  - "@expo/metro-config@59.0.2"
+  - "@expo/prebuild-config@59.0.1"
+  - "@expo/router-server@59.0.2"
+  - babel-preset-expo@59.0.2
+  - expo-file-system@59.0.1
+  - expo-modules-autolinking@59.0.2
+  - expo-modules-core@59.0.2
+  - expo-modules-jsi@59.0.2
+  - expo-server@59.0.1
+  - expo@59.0.2
 
 permissions:
   typegpu:

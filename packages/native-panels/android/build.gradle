@@ -5,7 +5,7 @@ buildscript {
   }
 
   dependencies {
-    classpath "com.android.tools.build:gradle:9.3.1"
+    classpath "com.android.tools.build:gradle:9.5.3"
   }
 }
 
@@ -19,8 +19,17 @@ def isNewArchitectureEnabled() {
 }
 
 apply plugin: "com.android.library"
-apply plugin: 'org.jetbrains.kotlin.android'
-apply from: '../nitrogen/generated/android/NitroNativePanels+autolinking.gradle'
+// AGP 9 enables built-in Kotlin unless the consumer opts out.
+if (plugins.hasPlugin('org.jetbrains.kotlin.android') || extensions.findByName('kotlin') == null) {
+  apply plugin: 'org.jetbrains.kotlin.android'
+  apply from: '../nitrogen/generated/android/NitroNativePanels+autolinking.gradle'
+} else {
+  // Nitrogen's legacy Gradle script adds Kotlin files to the Java source set.
+  // AGP built-in Kotlin requires its own source set.
+  android.sourceSets.named('main') {
+    kotlin.directories.add('../nitrogen/generated/android/kotlin')
+  }
+}
 apply from: "./fix-prefab.gradle"
 
 // Intentionally do not apply `com.facebook.react` here, although the Nitro V1
@@ -163,8 +172,8 @@ android {
   }
 
   compileOptions {
-    sourceCompatibility JavaVersion.VERSION_1_8
-    targetCompatibility JavaVersion.VERSION_1_8
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
   }
 }
 
@@ -184,7 +193,7 @@ dependencies {
   // JVM unit tests for the pure whiteboard pieces (geometry, parsing,
   // revision gate, lifecycle). org.json replaces the android.jar stub.
   testImplementation "junit:junit:4.13.2"
-  testImplementation "org.json:json:20250517"
+  testImplementation "org.json:json:20260814"
 
   // Viro bridge classes (com.viromedia.bridge.canvas.CanvasSurfaces):
   // compile-time only; the consumer app bundles the real AAR via :react_viro.

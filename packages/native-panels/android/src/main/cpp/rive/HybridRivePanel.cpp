@@ -68,11 +68,12 @@ VRORivePanelOptions panelOptions(const rive::RivePanelConfig& config) {
 } // namespace
 
 HybridRivePanel::HybridRivePanel(std::shared_ptr<VRORivePanel> panel, std::shared_ptr<RivePanelListeners> listeners,
-                                 std::unique_ptr<rive::RiveSurfaceLink> link)
+                                 std::unique_ptr<rive::RiveSurfaceLink> link, size_t fileBytes)
     : _panel(std::move(panel)),
       _listeners(std::move(listeners)),
       _viewModel(std::make_shared<HybridRiveViewModelInstance>(_panel)),
-      _link(std::move(link)) {}
+      _link(std::move(link)),
+      _fileBytes(fileBytes) {}
 
 HybridRivePanel::~HybridRivePanel() {
   try {
@@ -117,7 +118,7 @@ PanelPromise HybridRivePanel::create(const RivePanelOptions& options) {
       auto target = std::make_unique<rive::RiveSurfaceTarget>(panel, listeners, config.widthPx, config.heightPx);
       auto link = std::make_unique<rive::RiveSurfaceLink>(config.surfaceId, std::move(target));
       std::shared_ptr<HybridRivePanelSpec> result =
-          std::make_shared<HybridRivePanel>(panel, std::move(listeners), std::move(link));
+          std::make_shared<HybridRivePanel>(panel, std::move(listeners), std::move(link), bytes.size());
       return PanelPromise::resolved(std::move(result));
     } catch (...) {
       panel->dispose();
@@ -139,6 +140,7 @@ std::shared_ptr<HybridRiveViewModelInstanceSpec> HybridRivePanel::getViewModelIn
 void HybridRivePanel::setFile(const std::shared_ptr<HybridRiveFileSpec>& file) {
   const std::vector<uint8_t>& bytes = HybridRiveFile::bytesOf(file);
   requireQueued(_panel->loadFile(bytes.data(), bytes.size()));
+  _fileBytes.store(bytes.size(), std::memory_order_relaxed);
 }
 
 void HybridRivePanel::selectArtboard(const std::string& name) {
@@ -180,7 +182,12 @@ void HybridRivePanel::dispose() {
     if (_link != nullptr) _link->close();
     _panel->dispose();
     _listeners->clear();
+    _fileBytes.store(0, std::memory_order_relaxed);
   });
+}
+
+size_t HybridRivePanel::getExternalMemorySize() noexcept {
+  return _fileBytes.load(std::memory_order_relaxed);
 }
 
 } // namespace margelo::nitro::nativepanels

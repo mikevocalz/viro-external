@@ -14,10 +14,11 @@ Meta VR glasses and Quest headsets are out of scope. They run Viro's Horizon / O
 | Item | Value | Source |
 | --- | --- | --- |
 | SDK | Meta Wearables Device Access Toolkit 1.0 | `package.json` description |
-| Default artifact version | `1.0.1` | `plugin/index.js` (`DEFAULT_VERSION`) |
+| Default artifact version | `1.1.0` | `plugin/index.js` (`DEFAULT_VERSION`) |
 | Maven coordinates | `com.meta.wearable:mwdat-<module>:<version>` | `plugin/index.js` |
 | Target devices | Meta AI glasses paired with an Android phone, with or without a display | package design |
 | Platforms configured | Android only. The plugin makes no iOS changes. | `plugin/index.js` |
+| App `minSdkVersion` | 29 or higher. The `mwdat-*` 1.0.1 and 1.1.0 artifacts declare `minSdkVersion="29"` in their manifests, so the app's manifest merge fails below that. The plugin does not change the app's minimum. | `AndroidManifest.xml` of each `mwdat-*` 1.0.1 AAR and of `mwdat-core`, `-camera`, `-mockdevice` 1.1.0, checked 2026-12-03 |
 
 The package names no specific glasses models. Capabilities vary by model, so the adapter reports what the connected device exposes and your code should branch on that, never on a product name.
 
@@ -55,7 +56,7 @@ You also need a DAT application ID from the Wearables Developer Center.
            "@viro-external/meta-wearables",
            {
              applicationId: process.env.META_WEARABLES_APP_ID,
-             version: "1.0.1",
+             version: "1.1.0",
              modules: ["core", "camera", "display", "inputs", "motion", "speech"],
              analyticsOptOut: true,
              crashReportingOptOut: true,
@@ -75,7 +76,7 @@ You also need a DAT application ID from the Wearables Developer Center.
 | Option | Type | Required | Default | Effect |
 | --- | --- | --- | --- | --- |
 | `applicationId` | string | yes | none | Written to manifest `meta-data` `com.meta.wearable.mwdat.APPLICATION_ID`. Prebuild throws `applicationId is required (Wearables Developer Center application ID)` when it is missing. |
-| `version` | string | no | `"1.0.1"` | Version used for every `mwdat-*` artifact. |
+| `version` | string | no | `"1.1.0"` | Version used for every `mwdat-*` artifact. |
 | `modules` | string[] | no | `["core", "camera", "display", "inputs", "motion", "speech"]` | Which `mwdat-*` artifacts to add. An empty array also means the default list. |
 | `analyticsOptOut` | boolean | no | not written | Written to `com.meta.wearable.mwdat.ANALYTICS_OPT_OUT` only when it is a boolean. |
 | `crashReportingOptOut` | boolean | no | not written | Written to `com.meta.wearable.mwdat.CRASH_REPORTING_OPT_OUT` only when it is a boolean. |
@@ -87,7 +88,7 @@ Valid names: `core`, `camera`, `display`, `inputs`, `motion`, `mockdevice`, `spe
 - `core` is always added, first, even if you leave it out.
 - Duplicates are removed.
 - Any other name fails prebuild with `unknown DAT module <name>`.
-- `mockdevice` is valid but not in the default list. Add it explicitly to pull in DAT's mock device artifact.
+- `mockdevice` is valid but not in the default list. Add it explicitly to pull in DAT's mock device artifact. Without it, `enableMockDevice()` rejects with `ERR_MOCK_UNAVAILABLE`: the native module compiles a stub instead of the Mock Device Kit bridge, so a minified release build does not reference classes the app leaves out.
 
 ### What the plugin writes
 
@@ -95,12 +96,14 @@ Valid names: `core`, `camera`, `display`, `inputs`, `motion`, `mockdevice`, `spe
 
 ```groovy
 dependencies {
-    implementation "com.meta.wearable:mwdat-core:1.0.1"
-    implementation "com.meta.wearable:mwdat-camera:1.0.1"
+    implementation "com.meta.wearable:mwdat-core:1.1.0"
+    implementation "com.meta.wearable:mwdat-camera:1.1.0"
     // ...one line per selected module
 ```
 
 Lines already present are skipped, so running prebuild twice does not duplicate them. If the file has no `dependencies {` block, prebuild throws. Changing `version` without `--clean` leaves the old lines in place next to the new ones; use `npx expo prebuild --clean`.
+
+**`android/gradle.properties`** (`withGradleProperties`): `viroExternal.metaWearables.mockDevice=true` when `modules` includes `mockdevice`, `false` otherwise. The module's `android/build.gradle` reads it to choose between `src/mockdevice/java` and `src/nomockdevice/java`.
 
 **`AndroidManifest.xml`** (`withAndroidManifest`): `<meta-data>` entries on `<application>`. An existing entry with the same name is updated in place.
 
@@ -110,7 +113,7 @@ Lines already present are skipped, so running prebuild twice does not duplicate 
 <meta-data android:name="com.meta.wearable.mwdat.CRASH_REPORTING_OPT_OUT" android:value="true" />
 ```
 
-The plugin does not add Maven repositories. Meta publishes every `mwdat-*` artifact to Maven Central under `com.meta.wearable` (1.0.1 checked in `maven-metadata.xml` on 2026-11-04), so the `mavenCentral()` an Expo app already declares is enough.
+The plugin does not add Maven repositories. Meta publishes every `mwdat-*` artifact to Maven Central under `com.meta.wearable` (1.0.1 checked in `maven-metadata.xml` on 2026-11-04, 1.1.0 on 2026-12-03), so the `mavenCentral()` an Expo app already declares is enough.
 
 ## Permissions
 

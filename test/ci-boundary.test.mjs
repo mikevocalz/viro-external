@@ -21,7 +21,7 @@ test('private jobs require canonical repo, main and push/manual events', () => {
   assert.doesNotMatch(workflow, /contents: write|git push|git commit|pull_request_target/);
 });
 test('all callers are read-only and pass only secrets: inherit', () => {
-  for (const file of ['premium-stack.yml', 'viro3-expo58-refresh.yml', 'xr-platform-validation.yml']) {
+  for (const file of ['premium-stack.yml', 'viro3-expo59-refresh.yml', 'xr-platform-validation.yml']) {
     const text = read(`.github/workflows/${file}`);
     assert.match(text, /pull_request:/);
     assert.match(text, /contents: read/);

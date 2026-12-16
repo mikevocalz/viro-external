@@ -5,7 +5,14 @@ break the API, the scene wire format or the Lens host inputs; a patch bump
 never does. `api/specs.api.d.ts` and `api/specs-lens-core.api.d.ts` are the
 API of record for each release (see [doc/Release.md](./doc/Release.md)).
 
-## 0.3.0 (unreleased)
+## 0.3.1 · 2026-12-16
+
+Paired with xr-contract 0.3.1 and the Viro 3.5.0 Moyo integration. Viro renders
+the premium scene components with ViroUI. The Snap host still uses UI Kit and
+Interaction Kit. The same portable scene protocols and Lens inputs apply.
+Validation for this revision covers host tests and compiled consumers.
+
+## 0.3.0
 
 Needs `@viro-external/xr-contract` ^0.3.0. Pairs with
 `@reactvision/react-viro` releases whose peer range includes
@@ -109,6 +116,11 @@ Needs `@viro-external/xr-contract` ^0.3.0. Pairs with
 - `VolumetricLine.autoCorrectOffset` is set after commit, not during
   staging.
 - Asset errors from a scene that replaces a ready scene are kept.
+- An Expo 58 app can bundle the package. The `react-native` entry is
+  `src/index.ts`, whose relative imports ended in `.js`, and Metro does not
+  map `./runtime.js` to `runtime.ts`. Source imports are now extensionless
+  and the build appends `.js` in `dist/`. The exported API is unchanged;
+  only the import specifiers in `api/specs.api.d.ts` differ.
 
 ### Migration from 0.2.0
 

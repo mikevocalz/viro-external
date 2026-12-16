@@ -10,10 +10,10 @@ The merge plan below records the original November release. The current 3.5 sour
 | --- | --- | --- |
 | `@expo-pico/core` and the other `@expo-pico/*` packages | mikevocalz/expo-pico, branch `release/<name>` (scope dropped: `release/core`, `release/spatial`, `release/account`, ...) | `"github:mikevocalz/expo-pico#release/core"`, or pinned: `"github:mikevocalz/expo-pico#<release-commit-sha>"` or `#@expo-pico/core@<version>+<source-sha>` |
 | `expo-horizon-core` (quest flavor) | mikevocalz/expo-pico, branch `release/horizon-core` | `"github:mikevocalz/expo-pico#release/horizon-core"` |
-| `@reactvision/react-viro` 3.5.0-moyo.0 | mikevocalz/viro at the paired fork revision | Use `github:mikevocalz/viro#<sha>` with the verified native artifacts. |
+| `@reactvision/react-viro` 3.5.0-moyo.1 | mikevocalz/viro at the paired fork revision | Use `github:mikevocalz/viro#<sha>` with the verified native artifacts. |
 | `@viro-external/*`, `react-native-viro-mux`, `react-native-viro-webrtc` | mikevocalz/viro-external, tag `release-<date>` (created by `release.sh --push`) | No `github:` spec works yet (see below). Check out the tag next to the app and use `link:`, or vendor `pnpm pack` tarballs built at the tag and use `file:`. |
 | virocore | mikevocalz/virocore `main` SHA, pinned by viro-external's `scripts/sync-viro-3-1.sh` (#78) | None. Apps get the renderer from react-viro (`android/viro_renderer/viro_renderer-release.aar`, `ios/dist/ViroRenderer/ViroKit.xcframework`) and from `@expo-pico/core` (`plugin/assets/jniLibs/arm64-v8a/libviro_renderer.so`). |
-| `react-native-nitro-modules` | npm (third party) | `1.0.0-alpha.nightly.138.g43e09c161101` since 2026-11-27 (expo-pico pinned nightly.120 when this plan was written). It pulls `nitro-core` at the same version. |
+| `react-native-nitro-modules` | npm (third party) | `1.0.0-nightly.141.gd8c0fd3b1c0d` since 2026-12-16 (expo-pico pinned nightly.120 when this plan was written). It pulls `nitro-core` at the same version. |
 
 ### expo-pico
 
@@ -41,7 +41,7 @@ viro-external has no release branches. On `main`, every package except `@viro-ex
 
 Porting expo-pico's release-branch workflow here would give viro-external real `github:` specs. Nobody has done that.
 
-All packages that import Viro require version 3.5.0 or later within 3.x. The peer range includes the Moyo prerelease. CI checks out `mikevocalz/viro` at `be6b44b9eb565f785b50bbfdf45713e181c618f6` with `mikevocalz/virocore` pinned to `287ead17f762b9d9ea587f9ac0ae4e53b91e6d40` in the source sync helper. Rebuild the matching native renderer and bridge before shipping. The web renderer requires `@reactvision/viro-web-renderer@^1.5.0`.
+All packages that import Viro require version 3.5.0 or later within 3.x. The peer range includes the Moyo prerelease. CI checks out `mikevocalz/viro` at `4f1e89275c3fc7aaf2b4e8967fd6c8b12c586994` with `mikevocalz/virocore` pinned to `c2d44e1ad0df3f9fe8d60b5ec270fa0cfd890eed` in the source sync helper. Rebuild the matching native renderer and bridge before shipping. The web renderer requires `@reactvision/viro-web-renderer@^1.5.0`.
 
 The 3.5 ViroUICard owns the bottom grab bar and four resize handles. Use the pinned Moyo fork for transparent faces, external textures, board pose tracking and snap-on-release. Its optional `background`, `onMoveStart`, `onMove`, `onMoveEnd` and `controlledPosition` props are outside the stock ReactVision scene validator schema. Card interaction tests run in the Viro fork.
 
@@ -79,7 +79,7 @@ Each step needs the previous one merged and its CI green.
 | virocore | `Build PICO renderer AAR` (also on `v*-pico*` tags) | Artifact `viro_renderer-release-aar`. Nothing in viro or expo-pico picks it up automatically. |
 | virocore | `Release with changelog`, on any tag push | A GitHub release. `release.sh` does not tag virocore for this reason. |
 | viro | `Viro convergence`, `Engine contract facade`, `Specs public API` (path-filtered) | Tests, build, plugin-load check, `npm pack --dry-run`, uploaded artifacts. No branch or tag. The `v3.1.0-moyo.0` tag comes from `release.sh --push`. |
-| viro-external | `Premium spatial stack`, `Viro 3 / Expo 58 validation`, `XR platform adapters`, `SPECS release gates` (path-filtered) | Checks only. The protected spatial validation, including `check-viro-access.mjs`, runs only on trusted `main` pushes with the dependency token. The `release-<date>` tag comes from `release.sh --push`. |
+| viro-external | `Premium spatial stack`, `Viro 3 / Expo 59 validation`, `XR platform adapters`, `SPECS release gates` (path-filtered) | Checks only. The protected spatial validation, including `check-viro-access.mjs`, runs only on trusted `main` pushes with the dependency token. The `release-<date>` tag comes from `release.sh --push`. |
 | expo-pico | `CI`, `Release branches`, `Version Packages` | `Release branches` recuts every `release/*` branch and tags each package. `Version Packages` opens a PR when changesets are pending. |
 
 `publish-specs.yml` (viro-external) and `release.yml` / `prerelease.yml` (expo-pico) publish to npm and only run on manual dispatch. This release does not use them.
@@ -160,4 +160,4 @@ Run on 2026-11-04 against the current PR heads, check mode exited 0:
 - MX Ink stylus (virocore #116): never run with a stylus.
 - Meta VR Glasses: not tested.
 - virocore #116, #118 and #119: not run on a headset from their branches.
-- Nitro V1 is still the alpha nightly (`1.0.0-alpha.nightly.138.g43e09c161101`).
+- Nitro V1 is on the v1 nightly (`1.0.0-nightly.141.gd8c0fd3b1c0d`).

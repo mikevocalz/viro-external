@@ -3,8 +3,8 @@ import type {
   XRUIInteractionCapabilities,
   XRUIInteractionEvent,
 } from "@viro-external/xr-contract";
-import type { SpecsInteractionRuntime, SpecsRawInteraction } from "./interaction.js";
-import { normalizeSpecsInteraction } from "./interaction.js";
+import type { SpecsInteractionRuntime, SpecsRawInteraction } from "./interaction";
+import { normalizeSpecsInteraction } from "./interaction";
 
 const CAPABILITIES: XRUIInteractionCapabilities = {
   sources: ["gaze", "hand", "pinch", "voice"],

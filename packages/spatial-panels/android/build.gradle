@@ -4,7 +4,8 @@ plugins {
 }
 
 group = 'expo.modules.spatialpanels'
-version = '0.1.0'
+def packageVersion = new groovy.json.JsonSlurper().parse(file('../package.json')).version
+version = packageVersion
 
 // Expo Modules API 2.0: the v2 compiler plugin generates the bindings for the
 // @ExpoModule and @ExpoSharedObject classes, and autolinking discovers the
@@ -34,8 +35,8 @@ try {
 android {
   namespace "expo.modules.spatialpanels"
   defaultConfig {
-    versionCode 1
-    versionName "0.1.0"
+    versionCode 3501
+    versionName packageVersion
     minSdkVersion Math.max(rootProject.ext.has("minSdkVersion") ? rootProject.ext.minSdkVersion : 26, 26)
   }
 }
