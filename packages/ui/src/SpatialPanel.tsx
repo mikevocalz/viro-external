@@ -1,16 +1,17 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef } from "react";
 import { useStore } from "zustand";
+import { CardPlacementContext, CONTENT_Z, cardContentWorld, type BoardListener } from "./CardPlacementContext";
 import { createPanelStore } from "./panel-store";
 import {
   ViroGeometry,
   ViroNode,
   ViroUI,
-  ViroUIPanel,
+  ViroUICard,
+  ViroUISlot,
   ViroPolygon,
   ViroQuad,
 } from "@reactvision/react-viro";
 import {
-  MovableNode,
   type MovableProps,
   type Vec3,
 } from "@viro-external/core";
@@ -34,7 +35,11 @@ import {
 import { useSpatialWorkspaceOrigin, type SpatialWorkspaceOrigin } from "./SpatialWorkspace";
 
 export type SpatialPanelShape = "square" | "rounded" | "curved";
-export type SpatialPanelVariant = "solid" | "glass";
+export type SpatialPanelVariant = "solid" | "glass" | "transparent";
+
+export function useInsideSpatialPanel(): boolean {
+  return React.useContext(CardPlacementContext) !== null;
+}
 
 export type SpatialPanelProps = MovableProps & {
   title?: string;
@@ -57,7 +62,7 @@ export type SpatialPanelProps = MovableProps & {
   surfaceMaterial?: string;
   /** Opacity of the entire panel (including content/chrome). */
   opacity?: number;
-  /** Offset the whole visible panel below its one drag carrier (legacy migration only). */
+  /** Offset the card from its authored origin (legacy migration only). */
   surfaceOffset?: Vec3;
   width?: number;
   height?: number;
@@ -66,6 +71,8 @@ export type SpatialPanelProps = MovableProps & {
   segments?: number;
   draggable?: boolean;
   resizable?: boolean;
+  minWidth?: number;
+  onResize?: (width: number, height: number) => void;
   defaultPinned?: boolean;
   headerActions?: PanelHeaderAction[];
   showPinAction?: boolean;
@@ -75,7 +82,7 @@ export type SpatialPanelProps = MovableProps & {
   position?: Vec3;
   rotation?: Vec3;
   scale?: Vec3;
-  children?: React.ReactNode;
+  children?: React.ReactNode | ((size: { width: number; height: number }) => React.ReactNode);
   visualDepth?: import("./visual-depth").XRVisualDepth;
 };
 
@@ -94,13 +101,15 @@ export function SpatialPanel({
   surfaceMaterial,
   opacity = 1,
   surfaceOffset,
-  width = 1.6,
-  height = 1,
+  width: authoredWidth = 1.6,
+  height: authoredHeight = 1,
   cornerRadius,
   curvature = 0.32,
   segments = 36,
   draggable = true,
-  resizable = true,
+  resizable,
+  minWidth,
+  onResize,
   defaultPinned = true,
   headerActions = [],
   showPinAction = true,
@@ -114,9 +123,6 @@ export function SpatialPanel({
   visualDepth,
   movable,
   tag,
-  dragType,
-  dragPlane,
-  axisLock,
   onMoveStart,
   onMove,
   onMoveEnd,
@@ -162,46 +168,67 @@ export function SpatialPanel({
   ]);
   const resolvedPlacement = releasedPlacement ?? initialPlacement;
 
-  const handleMoveEnd = useCallback((worldPos: Vec3) => {
-    onMoveEnd?.(worldPos);
-    if (!origin) return;
-
-    if (snapOnRelease ?? snapTo !== undefined) {
-      const nearest = nearestWorldSlot(
-        worldPos, origin.headPosition, origin.headYawDeg, snapOptions, snapDistanceM
-      );
-      if (nearest) {
-        setReleasedPlacement({
-          position: nearest.placement.position,
-          rotation: nearest.placement.rotation,
-        }, worldPos);
-        onSnap?.(nearest.slot);
-        return;
-      }
-    }
-
-    // Outside the snap radius: leave it world-fixed where it was released.
-    setReleasedPlacement({
-      position: [...worldPos] as Vec3,
-      rotation: resolvedPlacement?.rotation ?? rotation ?? [0, 0, 0],
-    }, worldPos);
-  }, [
-    onMoveEnd, origin, snapOnRelease, snapTo, snapOptions, snapDistanceM,
-    onSnap, resolvedPlacement, rotation, setReleasedPlacement,
+  // Drawing surfaces nested inside the card share its one move lifecycle.
+  const boards = useRef(new Set<BoardListener>()).current;
+  const placedPosition = resolvedPlacement?.position ?? position;
+  const placedRotation = resolvedPlacement?.rotation ?? rotation;
+  const placement = useMemo(() => ({
+    boards, contentWorld: cardContentWorld(placedPosition, placedRotation, scale),
+  }), [
+    boards, placedPosition?.[0], placedPosition?.[1], placedPosition?.[2],
+    placedRotation?.[0], placedRotation?.[1], placedRotation?.[2], scale?.[0], scale?.[1], scale?.[2],
   ]);
+  const handleMoveStart = useCallback(() => {
+    for (const board of boards) board.start();
+    onMoveStart?.();
+  }, [boards, onMoveStart]);
+  const handleMoveEnd = useCallback((worldPos: Vec3) => {
+    const nearest = origin && (snapOnRelease ?? snapTo !== undefined)
+      ? nearestWorldSlot(worldPos, origin.headPosition, origin.headYawDeg, snapOptions, snapDistanceM)
+      : null;
+    const target = nearest?.placement.position ?? worldPos;
+    const turn = nearest?.placement.rotation ?? placedRotation;
+    if (origin) {
+      setReleasedPlacement({ position: [...target], rotation: turn ?? [0, 0, 0] }, worldPos);
+    }
+    if (boards.size) {
+      const world = cardContentWorld(target, turn, scale);
+      for (const board of boards) board.end(target, world);
+    }
+    onMoveEnd?.(worldPos);
+    if (nearest) onSnap?.(nearest.slot);
+  }, [boards, onMoveEnd, origin, snapOnRelease, snapTo, snapOptions, snapDistanceM,
+    onSnap, placedRotation, scale, setReleasedPlacement]);
 
+  // Let ViroUICard keep the opposite corner fixed. Only mirror its measured
+  // size for geometry, the header and legacy children with fixed dimensions.
+  const size = useStore(store, (s) => s.size);
+  const width = size?.width ?? authoredWidth;
+  const height = size?.height ?? authoredHeight;
+  useEffect(() => {
+    const current = store.getState().size;
+    if (current && (authoredWidth !== current.width || authoredHeight !== current.height)) {
+      store.setState({ size: undefined });
+    }
+  }, [store, authoredWidth, authoredHeight]);
+  const handleResize = useCallback((w: number, h: number) => {
+    store.setState({ size: { width: w, height: h } });
+    onResize?.(w, h);
+  }, [store, onResize]);
+  const fit = Math.min(width / authoredWidth, height / authoredHeight);
   const headerHeight = Math.max(0.1, height * 0.11);
   const headerY = height / 2 + headerHeight / 2 + 0.015;
 
   const { materials } = ViroUI.useTheme();
-  // The stock panel has a 4 cm radius. Keep custom UVs for textured or glass
+  // The card draws its own rounded face. Keep custom UVs for textured or glass
   // surfaces and the cylindrical mesh for curved content.
+  const transparent = variant === "transparent";
   const kitFace = resolvedShape === "rounded" && !surfaceMaterial &&
     variant === "solid" && cornerRadius === undefined;
-  const radius = cornerRadius ?? (kitFace ? 0.04 : 0.06);
+  const radius = cornerRadius ?? 0.06;
   const rounded = useMemo(
     () =>
-      resolvedShape === "rounded" && !kitFace
+      resolvedShape === "rounded" && !kitFace && !transparent
         ? buildRoundedPanelGeometry(
             width,
             height,
@@ -209,7 +236,7 @@ export function SpatialPanel({
             14
           )
         : null,
-    [radius, height, kitFace, resolvedShape, width]
+    [radius, height, kitFace, transparent, resolvedShape, width]
   );
 
   const curved = useMemo(
@@ -262,69 +289,69 @@ export function SpatialPanel({
     (variant === "glass" ? PremiumMaterials.panelGlass : materials.panel);
 
   return (
-    <MovableNode
-      movable={movable ?? draggable}
-      tag={panelTag}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
-      onMoveStart={onMoveStart}
-      onMove={onMove}
-      onMoveEnd={origin ? handleMoveEnd : onMoveEnd}
-      pinchToScale={pinchToScale ?? resizable}
-      position={resolvedPlacement?.position ?? position}
-      scale={scale}
-    >
-      <ViroNode
+    <ViroNode viroTag={panelTag} position={placedPosition}
+      rotation={placedRotation} scale={scale} opacity={opacity}>
+      <ViroUICard
         position={surfaceOffset}
-        rotation={resolvedPlacement?.rotation ?? rotation}
-        opacity={opacity}
-        transformBehaviors={pinned ? undefined : ["billboardY"]}
+        width={authoredWidth}
+        height={authoredHeight}
+        movable={movable ?? draggable}
+        resizable={resizable ?? pinchToScale ?? true}
+        minWidth={minWidth}
+        onResize={handleResize}
+        billboard={pinned ? false : "y"}
+        background={kitFace}
+        onMoveStart={handleMoveStart}
+        onMove={onMove}
+        onMoveEnd={handleMoveEnd}
+        controlledPosition={!!origin}
       >
-        {depth.edge && (
-          <ViroNode position={[0, 0, depth.edgeOffset]} scale={[depth.edgeScale, depth.edgeScale, 1]} ignoreEventHandling>
-            {curved ? (
-              <ViroGeometry vertices={curved.vertices} normals={curved.normals}
-                texcoords={curved.texcoords} triangleIndices={curved.triangleIndices}
-                materials={[PremiumMaterials.panelEdge]} ignoreEventHandling />
-            ) : (
-              <PanelOutline width={width} height={height} radius={resolvedShape === "square" ? 0 : radius}
-                material={PremiumMaterials.panelEdge} decorative />
-            )}
-          </ViroNode>
-        )}
-        {kitFace ? (
-          <ViroUIPanel width={width} height={height} />
-        ) : mesh ? (
-          <ViroGeometry vertices={mesh.vertices} normals={mesh.normals}
-            texcoords={mesh.texcoords} triangleIndices={mesh.triangleIndices}
-            materials={[panelMaterial]} />
-        ) : surfaceMaterial ? (
-          <ViroQuad width={width} height={height} materials={[surfaceMaterial]} />
-        ) : (
-          <PanelOutline width={width} height={height} radius={0} material={panelMaterial} />
-        )}
+        <ViroUISlot height={height}>
+          {!transparent && depth.edge && (
+            <ViroNode position={[0, 0, depth.edgeOffset]} scale={[depth.edgeScale, depth.edgeScale, 1]} ignoreEventHandling>
+              {curved ? (
+                <ViroGeometry vertices={curved.vertices} normals={curved.normals}
+                  texcoords={curved.texcoords} triangleIndices={curved.triangleIndices}
+                  materials={[PremiumMaterials.panelEdge]} ignoreEventHandling />
+              ) : (
+                <PanelOutline width={width} height={height} radius={resolvedShape === "square" ? 0 : radius}
+                  material={PremiumMaterials.panelEdge} decorative />
+              )}
+            </ViroNode>
+          )}
+          {kitFace || transparent ? null : mesh ? (
+            <ViroGeometry vertices={mesh.vertices} normals={mesh.normals}
+              texcoords={mesh.texcoords} triangleIndices={mesh.triangleIndices}
+              materials={[panelMaterial]} />
+          ) : surfaceMaterial ? (
+            <ViroQuad width={width} height={height} materials={[surfaceMaterial]} />
+          ) : (
+            <PanelOutline width={width} height={height} radius={0} material={panelMaterial} />
+          )}
 
-        {children ? (
-          <ViroNode position={[0, 0, 0.012]}>
-            {children}
-          </ViroNode>
-        ) : null}
+          {children ? (
+            <ViroNode position={[0, 0, CONTENT_Z]} scale={typeof children === "function" ? undefined : [fit, fit, fit]}>
+              <CardPlacementContext.Provider value={placement}>
+                {typeof children === "function" ? children({ width, height }) : children}
+              </CardPlacementContext.Provider>
+            </ViroNode>
+          ) : null}
 
-        {(title || subtitle || actions.length > 0) ? (
-          <PanelHeader
-            width={width}
-            height={headerHeight}
-            title={title}
-            subtitle={subtitle}
-            actions={actions}
-            curvature={resolvedShape === "curved" ? curvature : 0}
-            segments={segments}
-            position={[0, headerY, 0.008]}
-          />
-        ) : null}
-      </ViroNode>
-    </MovableNode>
+          {(title || subtitle || actions.length > 0) ? (
+            <PanelHeader
+              width={width}
+              height={headerHeight}
+              title={title}
+              subtitle={subtitle}
+              actions={actions}
+              curvature={resolvedShape === "curved" ? curvature : 0}
+              segments={segments}
+              position={[0, headerY, 0.008]}
+            />
+          ) : null}
+        </ViroUISlot>
+      </ViroUICard>
+    </ViroNode>
   );
 }
 

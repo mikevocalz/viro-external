@@ -5,6 +5,8 @@ import type { WorldSlotPlacement } from "./world-slot";
 type Placement = Pick<WorldSlotPlacement, "position" | "rotation">;
 type AuthoredPose = { position?: Vec3; rotation?: Vec3 };
 type PanelState = {
+  /** Layout reported by the card. Movement and corner drags stay in ViroUI. */
+  size?: { width: number; height: number };
   releasedPlacement: Placement | null;
   lastReleasedPosition: Vec3 | null;
   authoredPose: AuthoredPose;

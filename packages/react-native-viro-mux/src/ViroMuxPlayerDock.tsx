@@ -4,6 +4,8 @@ import {
   ViroUI,
   ViroUIIconButton,
   ViroUIImage,
+  ViroUICard,
+  ViroUISlot,
   ViroUIPanel,
   ViroUIPressable,
   ViroUISlider,
@@ -13,7 +15,6 @@ import {
 } from "@reactvision/react-viro";
 import defaults from "../config/defaults.json";
 import type { MovableProps, Vec3 } from "./contract";
-import { MovableNode } from "./MovableNode";
 import {
   getPlayer,
   ViroMuxBridgeSurface,
@@ -21,15 +22,7 @@ import {
 } from "./ViroMuxBridgeSurface";
 import { buildHlsUrl, type MuxTokens } from "./ViroMuxVideo";
 
-/**
- * ViroMuxBridgeSurface + transport chrome: play/pause, Gizmo-drag seek bar,
- * hamburger playlist drawer (Mux thumbnails via the public image API).
- *
- * XR input contract (PICO): trigger = click, grip/A = drag. Every control is
- * a `dragType="Gizmo"` sink — the drag is REPORTED but the node is not moved
- * and it does NOT bubble to the dock's MovableNode, so scrubbing the seek
- * bar never drags the whole dock. Grabbing the video body still moves it.
- */
+/** ViroUICard owns movement and resizing. The transport slider owns seeking. */
 export type ViroMuxPlaylistEntry = {
   playbackId: string;
   title: string;
@@ -43,6 +36,8 @@ export type ViroMuxPlaylistEntry = {
 };
 
 export type ViroMuxPlayerDockProps = {
+  resizable?: boolean;
+  onResize?: (width: number, height: number) => void;
   playlist?: ViroMuxPlaylistEntry[];
   tokens?: MuxTokens;
 } & Omit<ViroMuxBridgeSurfaceProps, "tokens" | "paused"> &
@@ -93,8 +88,6 @@ function useMuxDockState(dockId: number): ViroMuxDockState {
 
 // Preserve the dock's menu glyph, which has no stock kit equivalent.
 const menu = require("../assets/icons/menu.png");
-const GIZMO = "Gizmo" as never;
-const noopDrag = () => {};
 
 /** World-size-correct label (Text3D's canvas-scale trick, local minimal copy). */
 function DockText(props: {
@@ -124,7 +117,7 @@ function IconButton(props: {
   onClick: () => void;
 }): React.ReactElement {
   return (
-    <ViroNode position={props.position} dragType={GIZMO} onDrag={noopDrag}>
+    <ViroNode position={props.position}>
       {props.icon === "menu" ? (
         <ViroUIPressable onPress={props.onClick}>
           <ViroUIPanel width={props.size} height={props.size} />
@@ -153,15 +146,17 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
     scale,
     onReady,
     onError,
-    movable,
+    movable = true,
     tag,
-    dragType,
-    dragPlane,
-    axisLock,
+    dragType: _dragType,
+    dragPlane: _dragPlane,
+    axisLock: _axisLock,
     onMoveStart,
     onMove,
     onMoveEnd,
     pinchToScale,
+    resizable,
+    onResize,
     ...surfaceRest
   } = props;
 
@@ -171,6 +166,8 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
   const dock = useMuxDockState(dockId);
 
   // ── Layout ────────────────────────────────────────────────────────────
+  const [cardFit, setCardFit] = React.useState(1);
+  useEffect(() => { setCardFit(1); }, [width, height]);
   const barH = Math.max(0.09, height * 0.14);
   const barW = width * 0.96;
   const barY = -height / 2 - barH / 2 - 0.03;
@@ -289,108 +286,111 @@ export function ViroMuxPlayerDock(props: ViroMuxPlayerDockProps): React.ReactEle
       : 0;
 
 
+  const frameHeight = height + barH + 0.03;
+  const frameWidth = width;
+  const fit = cardFit;
   return (
-    <MovableNode
-      movable={movable}
-      tag={tag ?? "vxm-dock"}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
-      onMoveStart={onMoveStart}
-      onMove={onMove}
-      onMoveEnd={onMoveEnd}
-      pinchToScale={pinchToScale}
-      position={position}
-      scale={scale}
-    >
-      {/* Video — grabbing the picture drags the whole dock (bubbles to root). */}
-      <ViroMuxBridgeSurface
-        {...surfaceRest}
-        url={initialUrl.current ?? undefined}
-        width={width}
-        height={height}
-        loop={loop}
-        muted={muted}
-        onReady={onReady}
-        onError={onError}
-        onTextureId={(id) => {
-          console.log(`[VXMUX] dock${dockId} textureId=${id}`);
-          patchMuxDock(dockId,{ textureId: id });
-        }}
-      />
+    <ViroNode viroTag={tag ?? "vxm-dock"} position={position} scale={scale}>
+      <ViroNode>
+        <ViroUICard width={frameWidth} height={frameHeight} position={[0, -(barH + 0.03) / 2, 0]}
+          movable={movable} resizable={resizable ?? pinchToScale ?? true}
+          background={false} billboard={false}
+          onMoveStart={onMoveStart} onMove={onMove} onMoveEnd={onMoveEnd}
+          onResize={(w, h) => {
+            setCardFit(Math.min(w / frameWidth, h / frameHeight));
+            onResize?.(w, h);
+          }}>
+          <ViroUISlot height={frameHeight}>
+            <ViroNode scale={[fit, fit, fit]} position={[0, (barH + 0.03) * fit / 2, 0]}>
+              <ViroMuxBridgeSurface
+                {...surfaceRest}
+                url={initialUrl.current ?? undefined}
+                width={width}
+                height={height}
+                loop={loop}
+                muted={muted}
+                onReady={onReady}
+                onError={onError}
+                onTextureId={(id) => {
+                  console.log(`[VXMUX] dock${dockId} textureId=${id}`);
+                  patchMuxDock(dockId,{ textureId: id });
+                }}
+              />
 
-      {/* Hamburger — playlist drawer toggle, video top-left. */}
-      {entries.length > 0 && (
-        <IconButton
-          icon="menu"
-          size={0.09}
-          position={[-width / 2 + 0.075, height / 2 - 0.075, 0.02]}
-          onClick={() => {
-            const open = !(getMuxDockState(dockId)?.drawerOpen ?? false);
-            console.log(`[VXMUX] dock${dockId} drawer ${open ? "open" : "close"}`);
-            patchMuxDock(dockId,{ drawerOpen: open });
-          }}
-        />
-      )}
+              {/* Hamburger — playlist drawer toggle, video top-left. */}
+              {entries.length > 0 && (
+                <IconButton
+                  icon="menu"
+                  size={0.09}
+                  position={[-width / 2 + 0.075, height / 2 - 0.075, 0.02]}
+                  onClick={() => {
+                    const open = !(getMuxDockState(dockId)?.drawerOpen ?? false);
+                    console.log(`[VXMUX] dock${dockId} drawer ${open ? "open" : "close"}`);
+                    patchMuxDock(dockId,{ drawerOpen: open });
+                  }}
+                />
+              )}
 
-      {/* Control bar — below the video. */}
-      <ViroNode position={[0, barY, 0.01]}>
-        <ViroNode dragType={GIZMO} onDrag={noopDrag}>
-          <ViroUIPanel width={barW} height={barH} />
-        </ViroNode>
-        <IconButton
-          icon={dock.isPlaying ? "pause" : "play"}
-          size={btnSize}
-          position={[-barW / 2 + btnSize * 0.75, 0, 0.004]}
-          onClick={togglePlay}
-        />
-        <ViroNode position={[trackX, 0, 0.004]} scale={[sliderScale, sliderScale, 1]}>
-          <ViroUISlider width={trackW / sliderScale} value={playedFrac}
-            steps={canSeek ? Math.ceil(dock.durationSec) : 1} disabled={!canSeek}
-            onChange={(frac) => {
-              patchMuxDock(dockId, { scrubbing: true, scrubFrac: frac });
-              commitSeek(frac, false);
-            }}
-            onChangeEnd={(frac) => {
-              commitSeek(frac, true);
-              patchMuxDock(dockId, { scrubbing: false });
-            }}
-          />
-        </ViroNode>
-      </ViroNode>
-
-      {/* Playlist drawer — slides out to the left on open (unmounts on close). */}
-      {dock.drawerOpen && entries.length > 0 && (
-        <ViroNode
-          position={[drawerClosedX, drawerY, 0.03]}
-          animation={{ name: drawerAnim, run: true, loop: false }}
-        >
-          <ViroNode dragType={GIZMO} onDrag={noopDrag}><ViroUIPanel width={drawerW} height={drawerH} /></ViroNode>
-          {entries.map((entry, i) => {
-            const rowY = drawerH / 2 - 0.02 - entryH / 2 - i * entryH;
-            const active = i === dock.activeIndex;
-            return (
-              <ViroNode
-                key={`${entry.playbackId}-${i}`}
-                position={[0, rowY, 0.004]}
-                dragType={GIZMO}
-                onDrag={noopDrag}
-              >
-                <ViroUIPressable onPress={() => selectEntry(i)}>
-                  <ViroPolygon vertices={ViroUI.roundedRect(drawerW - 0.02, entryH - 0.012, 0.02)}
-                    holes={[]} materials={[active ? materials.controlLit : materials.control]} highAccuracyEvents />
-                  <ViroUIImage
-                    source={{ uri: `https://image.mux.com/${entry.playbackId}/thumbnail.png?width=256` }}
-                    width={0.17} height={0.0956} x={-drawerW / 2 + 0.1}
+              {/* Control bar — below the video. */}
+              <ViroNode position={[0, barY, 0.01]}>
+                <ViroNode>
+                  <ViroUIPanel width={barW} height={barH} />
+                </ViroNode>
+                <IconButton
+                  icon={dock.isPlaying ? "pause" : "play"}
+                  size={btnSize}
+                  position={[-barW / 2 + btnSize * 0.75, 0, 0.004]}
+                  onClick={togglePlay}
+                />
+                <ViroNode position={[trackX, 0, 0.004]} scale={[sliderScale, sliderScale, 1]}>
+                  <ViroUISlider width={trackW / sliderScale} value={playedFrac}
+                    steps={canSeek ? Math.ceil(dock.durationSec) : 1} disabled={!canSeek}
+                    onChange={(frac) => {
+                      patchMuxDock(dockId, { scrubbing: true, scrubFrac: frac });
+                      commitSeek(frac, false);
+                    }}
+                    onChangeEnd={(frac) => {
+                      commitSeek(frac, true);
+                      patchMuxDock(dockId, { scrubbing: false });
+                    }}
                   />
-                  <DockText text={entry.title} width={drawerW - 0.24} height={entryH * 0.6}
-                    position={[0.1, 0, 0.003]} />
-                </ViroUIPressable>
+                </ViroNode>
               </ViroNode>
-            );
-          })}
-        </ViroNode>
-      )}
-    </MovableNode>
+
+              {/* Playlist drawer — slides out to the left on open (unmounts on close). */}
+              {dock.drawerOpen && entries.length > 0 && (
+                <ViroNode
+                  position={[drawerClosedX, drawerY, 0.03]}
+                  animation={{ name: drawerAnim, run: true, loop: false }}
+                >
+                  <ViroUIPanel width={drawerW} height={drawerH} />
+                  {entries.map((entry, i) => {
+                    const rowY = drawerH / 2 - 0.02 - entryH / 2 - i * entryH;
+                    const active = i === dock.activeIndex;
+                    return (
+                      <ViroNode
+                        key={`${entry.playbackId}-${i}`}
+                        position={[0, rowY, 0.004]}
+                      >
+                        <ViroUIPressable onPress={() => selectEntry(i)}>
+                          <ViroPolygon vertices={ViroUI.roundedRect(drawerW - 0.02, entryH - 0.012, 0.02)}
+                            holes={[]} materials={[active ? materials.controlLit : materials.control]} highAccuracyEvents />
+                          <ViroUIImage
+                            source={{ uri: `https://image.mux.com/${entry.playbackId}/thumbnail.png?width=256` }}
+                            width={0.17} height={0.0956} x={-drawerW / 2 + 0.1}
+                          />
+                          <DockText text={entry.title} width={drawerW - 0.24} height={entryH * 0.6}
+                            position={[0.1, 0, 0.003]} />
+                        </ViroUIPressable>
+                      </ViroNode>
+                    );
+                  })}
+                </ViroNode>
+              )}
+            </ViroNode>
+          </ViroUISlot>
+        </ViroUICard>
+      </ViroNode>
+    </ViroNode>
   );
 }

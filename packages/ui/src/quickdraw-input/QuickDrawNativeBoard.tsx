@@ -1,16 +1,10 @@
 import React, { useMemo, useRef } from "react";
-import { ViroNode, ViroQuad } from "@reactvision/react-viro";
-import { MovableNode } from "@viro-external/core";
-import { PremiumMaterials, registerPremiumMaterials } from "../materials";
+import { ViroNode, ViroQuad, ViroUICard } from "@reactvision/react-viro";
 import type { BoardSurfaceGeometry, Mat4 } from "./board-geometry";
 import type { QuickDrawBoardSession } from "./QuickDrawBoardSession";
 import type { QuickDrawBoardSurface, QuickDrawNativeBoardProps, UseBoardRenderer } from "./QuickDrawNativeBoard.types";
 import { useBoardPaperInput } from "./useBoardPaperInput";
 import { useMovableBoardPose } from "./useMovableBoardPose";
-
-const GRIP_HEIGHT_M = 0.09;
-const GRIP_WIDTH_RATIO = 0.54;
-const GRIP_GAP_M = 0.03;
 
 /**
  * The QuickDraw board as Viro scene content: the session's headless board
@@ -84,8 +78,6 @@ type SceneProps = BodyProps & { widthM: number; heightM: number; cornerRadiusM: 
 
 function BoardScene(props: SceneProps): React.ReactElement {
   const { session, surface, widthM, heightM, cornerRadiusM, interactive, movable = true } = props;
-  const gripMaterial = props.gripMaterial ?? PremiumMaterials.rail;
-  if (props.gripMaterial === undefined) registerPremiumMaterials();
   const pose = useMovableBoardPose({
     router: session.input,
     position: props.position,
@@ -114,26 +106,17 @@ function BoardScene(props: SceneProps): React.ReactElement {
     resetKey: props.inputResetKey,
   });
 
-  const showGrip = movable;
+  const paper = <ViroQuad width={widthM} height={heightM} materials={[surface.materialName]} {...paperInput} />;
   return (
-    <MovableNode
-      movable={showGrip}
-      position={pose.position}
-      onMoveStart={pose.onMoveStart}
-      onMoveEnd={pose.onMoveEnd}
-    >
-      <ViroNode rotation={props.rotation} scale={props.scale}>
-        <ViroQuad width={widthM} height={heightM} materials={[surface.materialName]} {...paperInput} />
-        {showGrip ? (
-          <ViroQuad
-            width={widthM * GRIP_WIDTH_RATIO}
-            height={GRIP_HEIGHT_M}
-            position={[0, -(heightM / 2 + GRIP_GAP_M + GRIP_HEIGHT_M / 2), 0]}
-            materials={[gripMaterial]}
-          />
-        ) : null}
-      </ViroNode>
-    </MovableNode>
+    <ViroNode position={pose.position} rotation={props.rotation} scale={props.scale}>
+      {pose.nested ? paper : (
+        <ViroUICard width={widthM} height={heightM} background={false} billboard={false}
+          movable={movable} resizable={false} controlledPosition
+          onMoveStart={pose.onMoveStart} onMoveEnd={pose.onMoveEnd}>
+          {paper}
+        </ViroUICard>
+      )}
+    </ViroNode>
   );
 }
 

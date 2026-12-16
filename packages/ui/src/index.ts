@@ -2,6 +2,7 @@ export { registerPanelSurfaceMaterial } from "./materials";
 
 export {
   SpatialPanel,
+  useInsideSpatialPanel,
   type SpatialPanelProps,
   type SpatialPanelShape,
   type SpatialPanelVariant,

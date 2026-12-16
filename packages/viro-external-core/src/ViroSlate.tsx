@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { ViroGeometry, ViroMaterials, ViroNode, ViroQuad, ViroUI, ViroUIPanel, ViroUIText } from "@reactvision/react-viro";
-import { MovableNode } from "./MovableNode";
+import { ViroGeometry, ViroMaterials, ViroNode, ViroQuad, ViroUI, ViroUICard, ViroUISlot, ViroUIPanel, ViroUIText } from "@reactvision/react-viro";
 import type {
   ExternalTextureHandle,
   MovableProps,
@@ -13,6 +12,8 @@ let autoMaterialId = 0;
 
 export interface ViroSlateProps extends MovableProps {
   title?: string;
+  resizable?: boolean;
+  onResize?: (width: number, height: number) => void;
   widthMeters?: number;
   heightMeters?: number;
   /** Texture pixel size of the offscreen render that backs this slate. Caller's responsibility. */
@@ -87,16 +88,17 @@ export function ViroSlate(props: ViroSlateProps): React.ReactElement {
     rotation,
     scale,
     // Movable
-    movable,
-    dragType,
-    dragPlane,
-    axisLock,
+    movable = true,
+    resizable,
+    onResize,
     onMoveStart,
     onMove,
     onMoveEnd,
     pinchToScale,
   } = props;
 
+  const [fit, setFit] = React.useState(1);
+  useEffect(() => { setFit(1); }, [widthMeters, heightMeters]);
   const contentMaterial = useMemo(() => `viroSlate_content_${++autoMaterialId}`, []);
   // Register the texture synchronously, before the native surface mounts.
   // Keep the material name stable for callers supplying a ViroGPUTexture sibling.
@@ -141,7 +143,7 @@ export function ViroSlate(props: ViroSlateProps): React.ReactElement {
     />
   );
 
-  // Drag bubbles from the kit face to the one movable carrier. Keep the
+  // The card owns the grab bar and all four resize handles. Keep the
   // external texture on its own UV-mapped quad or cylindrical mesh.
   const { colors } = ViroUI.useTheme();
   const titleScale = titleBarHeight / ViroUI.measure(<ViroUIText text="" lines={1} />)[1];
@@ -158,23 +160,22 @@ export function ViroSlate(props: ViroSlateProps): React.ReactElement {
   ) : null;
 
   return (
-    <MovableNode
-      movable={movable}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
-      onMoveStart={onMoveStart}
-      onMove={onMove}
-      onMoveEnd={onMoveEnd}
-      pinchToScale={pinchToScale}
-      position={position}
-      scale={scale}
-    >
-      <ViroNode rotation={rotation}>
-        {contentSurface}
-        {titleBar}
-      </ViroNode>
-    </MovableNode>
+    <ViroNode viroTag={props.tag} position={position} rotation={rotation} scale={scale}>
+      <ViroUICard width={widthMeters} height={heightMeters} movable={movable}
+        resizable={resizable ?? pinchToScale ?? true} background={false}
+        onMoveStart={onMoveStart} onMove={onMove} onMoveEnd={onMoveEnd}
+        onResize={(w, h) => {
+          setFit(Math.min(w / widthMeters, h / heightMeters));
+          onResize?.(w, h);
+        }}>
+        <ViroUISlot height={heightMeters}>
+          <ViroNode scale={[fit, fit, fit]}>
+            {contentSurface}
+            {titleBar}
+          </ViroNode>
+        </ViroUISlot>
+      </ViroUICard>
+    </ViroNode>
   );
 }
 

@@ -39,6 +39,8 @@ export function PlanePanel(props: PlanePanelProps): React.ReactElement {
       columns={columns}
       rows={rows}
       margin={margin}
+      layoutWidth={columns * cellWidth + (columns - 1) * margin}
+      layoutHeight={rows * cellHeight + (rows - 1) * margin}
       map={map}
     >
       {children}

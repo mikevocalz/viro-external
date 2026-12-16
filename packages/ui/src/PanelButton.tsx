@@ -28,9 +28,6 @@ export function PanelButton({
   registerPremiumMaterials();
   const depth = resolveVisualDepth(visualDepth);
   const layer = ViroUI.useLayer();
-  // Consume drags on standalone controls without moving the parent panel.
-  // A scroll row must leave drag delivery to ViroUIScrollView instead.
-  const scrollRow = layer.text === ViroUI.ORDER.scrollText || layer.text === ViroUI.ORDER.popupScrollText;
   if (width <= 0 || height <= 0) return <></>;
   // ViroUIButton has a fixed physical height and measures its own label.
   // The wrapper keeps the existing world size and leaves hover, press and
@@ -40,7 +37,7 @@ export function PanelButton({
   const logicalWidth = Math.max(width / scaleY, naturalWidth);
 
   return (
-    <ViroNode position={position} dragType="ReportOnly" onDrag={scrollRow ? undefined : noop}>
+    <ViroNode position={position}>
       {depth.edge && (
         <ViroPolygon vertices={ViroUI.roundedRect(width * depth.edgeScale, height * depth.edgeScale, height / 2)}
           holes={[]} position={[0, 0, depth.edgeOffset]} materials={[PremiumMaterials.buttonEdge]} renderingOrder={layer.card}

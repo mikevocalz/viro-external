@@ -37,4 +37,4 @@ The default slider uses ViroUI for taps and drags along either axis. For custom 
 
 ## Movability rule (unchanged from Wave 1)
 
-`TouchHolographicMenu` is movable as a unit by its grab bar; its child `TouchHolographicButton`s drop their own `movable` per `MovablePanelContext`. A custom slider thumb can move independently on its track.
+`TouchHolographicMenu` moves by the ViroUICard bottom bar and resizes at its four corners. Its child `TouchHolographicButton`s drop their own `movable` per `MovablePanelContext`. A custom slider thumb can move independently on its track.

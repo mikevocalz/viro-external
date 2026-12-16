@@ -17,6 +17,9 @@ import {
  * pin/close state have been removed in favor of the canonical premium panel.
  */
 export interface HolographicSlateProps extends MovableProps {
+  resizable?: boolean;
+  minWidth?: number;
+  onResize?: (width: number, height: number) => void;
   title?: string;
   /** @deprecated The unified panel owns its typography. */
   titleFontFamily?: string;
@@ -25,7 +28,7 @@ export interface HolographicSlateProps extends MovableProps {
   /** @deprecated Chrome spacing is derived from panel size. */
   titleBarMargin?: number;
   dimensions?: { width: number; height: number };
-  /** @deprecated Was never enforced by the original implementation. */
+  /** @deprecated Use minWidth. The kit controls the minimum height. */
   minDimensions?: { width: number; height: number };
   /** @deprecated Was never applied by the original implementation. */
   renderingGroupId?: number;
@@ -74,12 +77,13 @@ export function HolographicSlate({
   onSnap,
   movable,
   tag,
-  dragType,
-  dragPlane,
-  axisLock,
   onMoveStart,
   onMove,
   onMoveEnd,
+  minDimensions,
+  resizable,
+  minWidth,
+  onResize,
   pinchToScale,
 }: HolographicSlateProps): React.ReactElement {
   // Preserve the old external-texture contract: legacy callers may pass a
@@ -111,13 +115,12 @@ export function HolographicSlate({
       scale={scale}
       movable={movable}
       tag={tag}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
       onMoveStart={onMoveStart}
       onMove={onMove}
       onMoveEnd={onMoveEnd}
-      pinchToScale={pinchToScale}
+      resizable={resizable ?? pinchToScale}
+      minWidth={minWidth ?? minDimensions?.width}
+      onResize={onResize}
     >
       {children}
     </SpatialPanel>

@@ -103,6 +103,8 @@ export function ScatterPanel(props: ScatterPanelProps): React.ReactElement {
       columns={columns}
       rows={rows}
       margin={margin}
+      layoutWidth={areaWidth}
+      layoutHeight={areaHeight}
       map={map}
     >
       {children}

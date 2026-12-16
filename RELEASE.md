@@ -41,7 +41,9 @@ viro-external has no release branches. On `main`, every package except `@viro-ex
 
 Porting expo-pico's release-branch workflow here would give viro-external real `github:` specs. Nobody has done that.
 
-All packages that import Viro require version 3.5.0 or later within 3.x. The peer range includes the Moyo prerelease. CI checks out `mikevocalz/viro` at `28e34c0fec490be41a1012c229d35b08d3d14aca` with `mikevocalz/virocore` pinned to `287ead17f762b9d9ea587f9ac0ae4e53b91e6d40` in the source sync helper. Rebuild the matching native renderer and bridge before shipping. The web renderer requires `@reactvision/viro-web-renderer@^1.5.0`.
+All packages that import Viro require version 3.5.0 or later within 3.x. The peer range includes the Moyo prerelease. CI checks out `mikevocalz/viro` at `be6b44b9eb565f785b50bbfdf45713e181c618f6` with `mikevocalz/virocore` pinned to `287ead17f762b9d9ea587f9ac0ae4e53b91e6d40` in the source sync helper. Rebuild the matching native renderer and bridge before shipping. The web renderer requires `@reactvision/viro-web-renderer@^1.5.0`.
+
+The 3.5 ViroUICard owns the bottom grab bar and four resize handles. Use the pinned Moyo fork for transparent faces, external textures, board pose tracking and snap-on-release. Its optional `background`, `onMoveStart`, `onMove`, `onMoveEnd` and `controlledPosition` props are outside the stock ReactVision scene validator schema. Card interaction tests run in the Viro fork.
 
 ### What the apps use today
 

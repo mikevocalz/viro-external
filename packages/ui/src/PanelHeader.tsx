@@ -119,10 +119,8 @@ export function PanelHeader({
             rotation={buttonPose.rotation}
           >
             {action.id === "close" && action.label === "×" ? (
-              <ViroNode dragType="ReportOnly" onDrag={() => {}}>
-                <ViroUIIconButton icon="close" tone="danger" size={Math.min(buttonWidth, height * 0.72)}
-                  disabled={action.disabled} onPress={action.onPress} />
-              </ViroNode>
+              <ViroUIIconButton icon="close" tone="danger" size={Math.min(buttonWidth, height * 0.72)}
+                disabled={action.disabled} onPress={action.onPress} />
             ) : (
               <PanelButton
                 label={action.label}

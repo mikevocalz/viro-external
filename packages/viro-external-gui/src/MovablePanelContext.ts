@@ -1,3 +1,4 @@
+import { useInsideSpatialPanel } from "@viro-external/ui";
 import { createContext, useContext } from "react";
 
 /**
@@ -7,5 +8,6 @@ import { createContext, useContext } from "react";
 export const MovablePanelContext = createContext<boolean>(false);
 
 export function useInsideMovablePanel(): boolean {
-  return useContext(MovablePanelContext);
+  const insideCard = useInsideSpatialPanel();
+  return useContext(MovablePanelContext) || insideCard;
 }

@@ -95,7 +95,7 @@ export interface QuickDrawNativeBoardProps {
   parentWorld?: Mat4;
   /** Shows a grip below the paper that moves the board. Drawing never moves it. @default true */
   movable?: boolean;
-  /** Grip material. @default PremiumMaterials.rail */
+  /** @deprecated The ViroUICard theme supplies the grab bar. */
   gripMaterial?: string;
   /** `false` cancels strokes and drops input. @default true */
   interactive?: boolean;

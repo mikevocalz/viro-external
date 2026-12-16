@@ -5,6 +5,9 @@ import { MovablePanelContext } from "./MovablePanelContext";
 import { PlanePanel, type PlanePanelProps } from "./PlanePanel";
 
 export interface TouchHolographicMenuProps extends MovableProps {
+  resizable?: boolean;
+  minWidth?: number;
+  onResize?: (width: number, height: number) => void;
   /** Grid layout for the buttons. */
   columns?: PlanePanelProps["columns"];
   rows?: PlanePanelProps["rows"];
@@ -15,7 +18,7 @@ export interface TouchHolographicMenuProps extends MovableProps {
   backplateWidth?: number;
   backplateHeight?: number;
   backplatePadding?: number;
-  /** Title shown on the grab bar. */
+  /** Title shown in the header. */
   title?: string;
   position?: Vec3;
   rotation?: Vec3;
@@ -25,7 +28,7 @@ export interface TouchHolographicMenuProps extends MovableProps {
 
 /**
  * MRTK-style near menu: glass backplate hosting a PlanePanel grid of buttons,
- * with a shared panel header and drag carrier. Per the container
+ * with a shared ViroUI card and its grab bar. Per the container
  * rule, child buttons inside this menu never drag loose — MovablePanelContext
  * disables their own `movable`.
  */
@@ -42,12 +45,12 @@ export function TouchHolographicMenu(props: TouchHolographicMenuProps): React.Re
     rotation,
     scale,
     movable,
-    dragType,
-    dragPlane,
-    axisLock,
     onMoveStart,
     onMove,
     onMoveEnd,
+    resizable,
+    minWidth,
+    onResize,
     pinchToScale,
     children,
   } = props;
@@ -67,19 +70,17 @@ export function TouchHolographicMenu(props: TouchHolographicMenuProps): React.Re
       showCloseAction={false}
       rotation={rotation}
       tag={props.tag}
-      movable={movable ?? false}
-      resizable={false}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
+      movable={movable ?? true}
       onMoveStart={onMoveStart}
       onMove={onMove}
       onMoveEnd={onMoveEnd}
-      pinchToScale={pinchToScale}
+      resizable={resizable ?? pinchToScale}
+      minWidth={minWidth}
+      onResize={onResize}
       position={position}
       scale={scale}
     >
-      <MovablePanelContext.Provider value={!!movable}>
+      <MovablePanelContext.Provider value={movable ?? true}>
         <PlanePanel
           columns={columns}
           rows={rows}
