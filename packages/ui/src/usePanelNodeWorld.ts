@@ -28,16 +28,26 @@ export function usePanelNodeWorld(
   const refresh = useCallback(() => {
     if (!enabled || !node.current || frame.current !== undefined) return;
     const ticket = ++revision.current;
-    frame.current = requestAnimationFrame(async () => {
+    // Fabric can register a view after the first frame, and its world scale
+    // may still be zero. A stationary child may never emit another event.
+    let retries = 5;
+    frame.current = requestAnimationFrame(async function measure() {
       frame.current = undefined;
       const target = node.current;
       if (!target) return;
+      const retry = () => {
+        if (retries === 0 || ticket !== revision.current || node.current !== target) return false;
+        retries--;
+        frame.current = requestAnimationFrame(measure);
+        return true;
+      };
       try {
         const pose = await target.getTransformAsync();
         if (ticket !== revision.current || node.current !== target) return;
         const next = pose && composeNodeWorld(pose);
         if (!isUsablePanelWorld(next)) {
           store.setState({ world: null });
+          retry();
           return;
         }
         const previous = store.getState().world;
@@ -47,6 +57,8 @@ export function usePanelNodeWorld(
       } catch (error) {
         if (ticket !== revision.current || node.current !== target) return;
         store.setState({ world: null });
+        if (typeof error === "object" && error !== null && "code" in error &&
+          error.code === "view_not_ready" && retry()) return;
         latest.current.onError?.(error instanceof Error ? error : new Error(String(error)));
       }
     });

@@ -55,7 +55,11 @@ async function mount(t, element) {
   await act(async () => {
     tree = TestRenderer.create(element, {
       createNodeMock: ({ props }) => ({
-        getTransformAsync: async () => props.onTransformUpdate ? pose : { position: props.position ?? [0, 0, 0] },
+        getTransformAsync: async () => {
+          if (!props.onTransformUpdate) return { position: props.position ?? [0, 0, 0] };
+          if (pose instanceof Error) throw pose;
+          return pose;
+        },
       }),
     });
   });
@@ -141,6 +145,36 @@ for (const route of ["native", "fallback", "unavailable"]) {
     assert.equal(calls.disposed, 0);
   });
 }
+
+test("a stationary Rive panel recovers when Fabric registers the view late", async (t) => {
+  pose = Object.assign(new Error("Node view not registered yet"), { code: "view_not_ready" });
+  const tree = await mount(t, h(ViroNativeRivePanel, {
+    ...props, input: { enabled: true }, onError: error => calls.errors.push(error),
+  }));
+  const input = () => tree.root.findByType(ViroRivePanel).props.input;
+  assert.equal(input(), undefined);
+  pose = { position: [0, 1, -2], scale: [0, 0, 0] };
+  await frame();
+  assert.equal(input(), undefined);
+  pose = { position: [0, 1, -2], scale: [1, 1, 1] };
+  await frame();
+  assert.deepEqual(input().panelWorld.slice(12, 15), pose.position);
+  assert.equal(frames.size, 0);
+  assert.equal(calls.created, 1);
+});
+
+test("a missing view stops retrying and reports the registration error once", async (t) => {
+  pose = Object.assign(new Error("Node view not registered yet"), { code: "view_not_ready" });
+  const errors = [];
+  const tree = await mount(t, h(ViroNativeRivePanel, {
+    ...props, input: { enabled: true }, onError: error => errors.push(error),
+  }));
+  assert.deepEqual(errors, []);
+  for (let i = 0; i < 10; i++) await frame();
+  assert.equal(frames.size, 0);
+  assert.deepEqual(errors, [pose]);
+  assert.equal(tree.root.findByType(ViroRivePanel).props.input, undefined);
+});
 
 for (const mode of ["nested", "frameless", "locked"]) {
   test(`Rive ${mode} has no extra movement handles`, async (t) => {
