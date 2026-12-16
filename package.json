@@ -21,6 +21,7 @@
     "packages/*"
   ],
   "devDependencies": {
+    "@react-native/metro-config": "0.89.1",
     "metro-resolver": "0.88.2"
   }
 }

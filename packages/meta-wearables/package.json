@@ -27,8 +27,8 @@
   "devDependencies": {
     "@expo/config-plugins": "59.0.1",
     "@viro-external/xr-contract": "workspace:*",
-    "expo": "59.0.2",
-    "expo-modules-core": "59.0.2",
+    "expo": "59.0.3",
+    "expo-modules-core": "59.0.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.89.1",
