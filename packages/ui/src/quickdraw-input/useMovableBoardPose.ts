@@ -1,9 +1,10 @@
+import { usePanelNodeWorld } from "../usePanelNodeWorld";
 import { CardPlacementContext } from "../CardPlacementContext";
 import { useContext, useCallback, useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Vec3 } from "@viro-external/core";
-import { composeNodeWorld, IDENTITY_MAT4, invertAffine, transformPoint, type Mat4 } from "./board-geometry";
+import { composeNodeWorld, IDENTITY_MAT4, invertAffine, isUsablePanelWorld, transformPoint, type Mat4 } from "./board-geometry";
 import type { BoardInputRouter } from "./BoardInputRouter";
 
 type PoseState = { movedPosition?: Vec3; releasedParent?: Mat4 };
@@ -71,9 +72,8 @@ export function useMovableBoardPose(options: MovableBoardPoseOptions) {
       const local = inverse === undefined ? releasedWorld : transformPoint(inverse, releasedWorld);
       store.setState({ movedPosition: local });
       const o = callbacks.current;
-      router.endBoardMove(
-        composeNodeWorld({ position: local, rotation: o.rotation, scale: o.scale }, o.parentWorld ?? IDENTITY_MAT4),
-      );
+      const next = composeNodeWorld({ position: local, rotation: o.rotation, scale: o.scale }, o.parentWorld);
+      if (isUsablePanelWorld(next)) router.endBoardMove(next);
       o.onMoveEnd?.(local);
     },
     [router, store],
@@ -86,7 +86,8 @@ export function useMovableBoardPose(options: MovableBoardPoseOptions) {
       end: (world: Vec3, paper: Mat4) => {
         const current = callbacks.current;
         store.setState({ releasedParent: paper });
-        router.endBoardMove(composeNodeWorld(current, paper));
+        const next = composeNodeWorld(current, paper);
+        if (isUsablePanelWorld(next)) router.endBoardMove(next);
         current.onMoveEnd?.(world);
       },
     };
@@ -94,5 +95,15 @@ export function useMovableBoardPose(options: MovableBoardPoseOptions) {
     return () => { parentCard.boards.delete(listener); };
   }, [parentCard, onMoveStart, router, store]);
 
-  return { boardWorld, position: resolvedPosition, onMoveStart, onMoveEnd, nested: !!parentCard };
+  const measured = usePanelNodeWorld(!!parentCard && !options.parentWorld, { position, rotation, scale });
+  const candidate = measured.world === undefined ? boardWorld : measured.world;
+  const validWorld = useMemo(() => isUsablePanelWorld(candidate) ? candidate : null, [candidate]);
+  return {
+    boardWorld: validWorld ?? IDENTITY_MAT4,
+    tracking: !!validWorld,
+    node: measured.node,
+    refresh: measured.refresh,
+    position: resolvedPosition,
+    onMoveStart, onMoveEnd, nested: !!parentCard,
+  };
 }

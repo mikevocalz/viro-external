@@ -22,7 +22,7 @@ export async function loadScene() {
         resolveDir: here,
         contents: `
           export { ViroNativeRivePanel } from "../../src/rive/ViroNativeRivePanel";
-          export { SpatialPanel } from "@viro-external/ui";
+          export { SpatialPanel, QuickDrawNativeBoard, createBoardInputRouter } from "@viro-external/ui";
           export { ViroUICard, ViroRivePanel } from "@reactvision/react-viro";
         `,
       },
@@ -44,6 +44,8 @@ export async function loadScene() {
             resolveDir: ui,
             contents: `
               export * from "./SpatialPanel";
+              export * from "./usePanelNodeWorld";
+              export * from "./quickdraw-input/QuickDrawNativeBoard";
               export * from "./quickdraw-input/board-geometry";
               export * from "./quickdraw-input/useBoardPaperInput";
               export * from "./quickdraw-input/createBoardInputRouter";

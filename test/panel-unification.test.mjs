@@ -169,7 +169,7 @@ test("standalone native and fallback Rive surfaces share one card and nested sur
   assert.match(rive, /<NativeRivePanelBody/);
   assert.match(rive, /<ViroRivePanel /);
   assert.match(rive, /variant="transparent"/);
-  assert.match(rive, /useRivePanelWorld/);
+  assert.match(rive, /usePanelNodeWorld/);
   assert.match(rive, /useBoardPaperInput/);
   assert.doesNotMatch(rive, /<MovableNode|onPinch=|<ViroUICard/);
 });

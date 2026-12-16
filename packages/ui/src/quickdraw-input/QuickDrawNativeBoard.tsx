@@ -1,6 +1,6 @@
 import React, { useMemo, useRef } from "react";
 import { ViroNode, ViroQuad, ViroUICard } from "@reactvision/react-viro";
-import type { BoardSurfaceGeometry, Mat4 } from "./board-geometry";
+import type { BoardSurfaceGeometry } from "./board-geometry";
 import type { QuickDrawBoardSession } from "./QuickDrawBoardSession";
 import type { QuickDrawBoardSurface, QuickDrawNativeBoardProps, UseBoardRenderer } from "./QuickDrawNativeBoard.types";
 import { useBoardPaperInput } from "./useBoardPaperInput";
@@ -101,14 +101,14 @@ function BoardScene(props: SceneProps): React.ReactElement {
   );
   const paperInput = useBoardPaperInput(session.input, {
     geometry,
-    boardWorld: pose.boardWorld as Mat4,
-    isEnabled: interactive,
+    boardWorld: pose.boardWorld,
+    isEnabled: interactive && pose.tracking,
     resetKey: props.inputResetKey,
   });
 
   const paper = <ViroQuad width={widthM} height={heightM} materials={[surface.materialName]} {...paperInput} />;
   return (
-    <ViroNode position={pose.position} rotation={props.rotation} scale={props.scale}>
+    <ViroNode ref={pose.node} onTransformUpdate={pose.refresh} position={pose.position} rotation={props.rotation} scale={props.scale}>
       {pose.nested ? paper : (
         <ViroUICard width={widthM} height={heightM} background={false} billboard={false}
           movable={movable} resizable={false} controlledPosition

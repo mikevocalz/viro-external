@@ -88,8 +88,8 @@ export function QuickDrawSpatialSurface({
   const materialName = useStore(materialStore, (s) => s.materialName);
 
   const config = useMemo<QuickDrawSpatialSurfaceConfig>(
-    () => ({ width, height, pageWidth, pageHeight, interactive, drag: { enabled: movable } }),
-    [height, interactive, movable, pageHeight, pageWidth, width],
+    () => ({ width, height, pageWidth, pageHeight, interactive, drag: { enabled: false } }),
+    [height, interactive, pageHeight, pageWidth, width],
   );
 
   const onPointerRef = useRef(onPointer);
@@ -141,7 +141,7 @@ export function QuickDrawSpatialSurface({
   const paperInput = useBoardPaperInput(router, {
     geometry,
     boardWorld: pose.boardWorld,
-    isEnabled: interactive,
+    isEnabled: interactive && pose.tracking,
     resetKey: inputResetKey,
   });
 
@@ -151,7 +151,7 @@ export function QuickDrawSpatialSurface({
     </ViroQuad>
   );
   return (
-    <ViroNode position={pose.position} rotation={rotation} scale={scale}>
+    <ViroNode ref={pose.node} onTransformUpdate={pose.refresh} position={pose.position} rotation={rotation} scale={scale}>
       {pose.nested ? paper : (
         <ViroUICard width={width} height={height} background={false} billboard={false}
           movable={movable} resizable={false} controlledPosition

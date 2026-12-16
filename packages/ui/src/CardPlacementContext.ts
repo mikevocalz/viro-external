@@ -7,6 +7,7 @@ export type BoardListener = { start(): void; end(position: Vec3, contentWorld: M
 /** Nested paper shares the card's placement and never mounts a second bar. */
 export const CardPlacementContext = createContext<{
   boards: Set<BoardListener>;
+  measurements: Set<() => void>;
   contentWorld: Mat4;
 } | null>(null);
 

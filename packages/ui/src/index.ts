@@ -1,3 +1,4 @@
+export { usePanelNodeWorld } from "./usePanelNodeWorld";
 export { registerPanelSurfaceMaterial } from "./materials";
 
 export {

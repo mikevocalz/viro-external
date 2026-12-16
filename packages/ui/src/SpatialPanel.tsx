@@ -170,14 +170,18 @@ export function SpatialPanel({
 
   // Drawing surfaces nested inside the card share its one move lifecycle.
   const boards = useRef(new Set<BoardListener>()).current;
+  const measurements = useRef(new Set<() => void>()).current;
+  const refreshSurfaces = useCallback(() => {
+    for (const refresh of measurements) refresh();
+  }, [measurements]);
   // Texture-only cards have no backing face to clear. Keep their authored plane.
   const contentZ = variant === "transparent" ? 0 : CONTENT_Z;
   const placedPosition = resolvedPlacement?.position ?? position;
   const placedRotation = resolvedPlacement?.rotation ?? rotation;
   const placement = useMemo(() => ({
-    boards, contentWorld: cardContentWorld(placedPosition, placedRotation, scale, contentZ),
+    boards, measurements, contentWorld: cardContentWorld(placedPosition, placedRotation, scale, contentZ),
   }), [
-    boards, contentZ, placedPosition?.[0], placedPosition?.[1], placedPosition?.[2],
+    boards, measurements, contentZ, placedPosition?.[0], placedPosition?.[1], placedPosition?.[2],
     placedRotation?.[0], placedRotation?.[1], placedRotation?.[2], scale?.[0], scale?.[1], scale?.[2],
   ]);
   const handleMoveStart = useCallback(() => {
@@ -197,9 +201,10 @@ export function SpatialPanel({
       const world = cardContentWorld(target, turn, scale, contentZ);
       for (const board of boards) board.end(target, world);
     }
+    refreshSurfaces();
     onMoveEnd?.(worldPos);
     if (nearest) onSnap?.(nearest.slot);
-  }, [boards, contentZ, onMoveEnd, origin, snapOnRelease, snapTo, snapOptions, snapDistanceM,
+  }, [boards, contentZ, onMoveEnd, refreshSurfaces, origin, snapOnRelease, snapTo, snapOptions, snapDistanceM,
     onSnap, placedRotation, scale, setReleasedPlacement]);
 
   // Let ViroUICard keep the opposite corner fixed. Only mirror its measured
@@ -218,6 +223,12 @@ export function SpatialPanel({
     onResize?.(w, h);
   }, [store, onResize]);
   const fit = Math.min(width / authoredWidth, height / authoredHeight);
+  // The card moves its own carrier and offsets the face on corner drags.
+  // Descendants need a world read even if their local position stays at zero.
+  useEffect(refreshSurfaces, [
+    refreshSurfaces, placement, width, height, fit, pinned,
+    surfaceOffset?.[0], surfaceOffset?.[1], surfaceOffset?.[2],
+  ]);
   const headerHeight = Math.max(0.1, height * 0.11);
   const headerY = height / 2 + headerHeight / 2 + 0.015;
 

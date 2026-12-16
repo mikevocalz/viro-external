@@ -16,7 +16,7 @@ const frame = () => act(async () => {
   }
 });
 
-const { SpatialPanel, ViroNativeRivePanel, ViroRivePanel, ViroUICard } = await loadScene();
+const { SpatialPanel, QuickDrawNativeBoard, createBoardInputRouter, ViroNativeRivePanel, ViroRivePanel, ViroUICard } = await loadScene();
 let pose, calls;
 const source = { rivBytes: new ArrayBuffer(16), artboard: "Tools" };
 const props = { source, width: 0.8, height: 0.5, resolution: { width: 800, height: 500 } };
@@ -151,5 +151,55 @@ for (const mode of ["nested", "frameless", "locked"]) {
     const nodes = tree.root.findAllByType("ViroNode");
     assert.equal(nodes.filter(n => n.props.dragType === "ReportOnly").length, mode === "nested" ? 4 : 0);
     assert.equal(nodes.filter(n => n.props.dragType === "FixedDistance").length, mode === "nested" ? 1 : 0);
+  });
+}
+
+// ViroCore emits local position updates only. A parent-only edit must still
+// refresh each child's actual world pose without a local transform callback.
+for (const nativeRive of [true, false]) {
+  test(`parent-only resize and bar release update paper and Rive hit tests (nativeRive=${nativeRive})`, async (t) => {
+    globalThis.__fakeNitro.classes.set("nativepanels.RivePanel", producer);
+    globalThis.__fakeNitro.classes.set("nativepanels.RiveFile", file);
+    const ref = createRef();
+    const input = createBoardInputRouter();
+    const paperHits = [];
+    input.addOnPointerEventListener(event => paperHits.push(event));
+    pose = { position: [0, 1, -2], scale: [1, 1, 1] };
+    const tree = await mount(t, h(SpatialPanel, { width: 0.8, height: 0.5 },
+      h(ViroNativeRivePanel, { ...props, ref, nativeRive, input: { enabled: true } }),
+      h(QuickDrawNativeBoard, {
+        nativeBoard: true, useRenderer: () => ({ kind: "ready" }),
+        widthM: 0.8, heightM: 0.5, session: { input, boardWidth: 800, boardHeight: 500 },
+        surface: { widthPx: 800, heightPx: 500, materialName: "paper", surfaceId: 42 },
+      }),
+    ));
+    const nodes = () => tree.root.findAllByType("ViroNode");
+    const quad = name => tree.root.findAllByType("ViroQuad").find(q => q.props.materials.includes(name));
+    const corner = nodes().find(n => n.props.dragType === "ReportOnly");
+    pose = { position: [0.4, 1.25, -2], scale: [2, 2, 2] };
+    await act(async () => {
+      corner.props.onClickState(1);
+      corner.props.onDrag([1.2, 0.75, 0]);
+    });
+    await frame();
+    assert.deepEqual(quad("paper").props.dragPlane.planePoint, pose.position);
+    if (nativeRive) assert.deepEqual(quad(ref.current.materialName).props.dragPlane.planePoint, pose.position);
+    else assert.equal(calls.world[0], 2);
+    const bar = nodes().find(n => n.props.onClickState && n.props.onHover && n.props.position?.[1] < -0.25 && !n.props.dragType);
+    pose = { position: [1, 1, -1], scale: [2, 2, 2] };
+    await act(async () => {
+      bar.props.onClickState(1);
+      nodes().find(n => n.props.dragType === "FixedDistance").props.onDrag(pose.position);
+      bar.props.onClickState(2);
+    });
+    await frame();
+    quad("paper").props.onClickState(1, [0.6, 0.75, -1], 7);
+    assert.deepEqual(paperHits.at(-1).uv, [0.25, 0.75]);
+    if (nativeRive) {
+      quad(ref.current.materialName).props.onClickState(1, [0.6, 0.75, -1], 7);
+      assert.deepEqual(calls.pointers.at(-1).slice(0, 3), ["down", 200, 375]);
+    } else assert.deepEqual(calls.world.slice(12, 15), pose.position);
+    assert.equal(calls.created, 1);
+    assert.equal(tree.root.findAllByType(ViroUICard).length, 1);
   });
 }

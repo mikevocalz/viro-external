@@ -1,9 +1,8 @@
 import * as React from "react";
 import {
-  SpatialPanel, useInsideSpatialPanel, createBoardInputRouter, isUsablePanelWorld, useBoardPaperInput,
+  SpatialPanel, useInsideSpatialPanel, usePanelNodeWorld, createBoardInputRouter, isUsablePanelWorld, useBoardPaperInput,
   type BoardSurfaceGeometry, type Mat4,
 } from "@viro-external/ui";
-import { useRivePanelWorld } from "./useRivePanelWorld";
 import { AppState } from "react-native";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
@@ -69,8 +68,8 @@ export const ViroNativeRivePanel = React.forwardRef<
     if (!mirrored) resize.current = null;
   }, [props.width, props.height, standalone]);
   const trackInput = !!input && (card !== false || !input.panelWorld);
-  const { node, refresh, world } = useRivePanelWorld(
-    trackInput || !!onPanelWorldChange, onPanelWorldChange, props.onError,
+  const { node, refresh, world } = usePanelNodeWorld(
+    trackInput || !!onPanelWorldChange, { position, rotation }, onPanelWorldChange, props.onError,
   );
   // Apply the authored transform once. Neither the pixel dimensions nor the
   // producer's resource identity changes during a corner drag.
