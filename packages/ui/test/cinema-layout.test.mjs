@@ -1,6 +1,24 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cinemaModes,cinemaLayout} from "../src/cinemaLayout.ts";
+import {cinemaModes,cinemaLayout,cinemaPlaybackPath} from "../src/cinemaLayout.ts";
+
+test("visionOS requires a native host adapter and monoscopic frames", () => {
+  const vision = { isVisionOS: true, isWeb: false };
+  assert.equal(cinemaPlaybackPath(vision, false), "needsAdapter");
+  assert.equal(cinemaPlaybackPath(vision, true), "external");
+  for (const mode of ["LeftRight", "RightLeft", "TopBottom", "BottomTop"]) {
+    assert.equal(cinemaPlaybackPath(vision, true, mode), "needsMono");
+    assert.equal(cinemaPlaybackPath(vision, false, mode), "needsMono");
+  }
+});
+
+test("mobile and browser playback retain their supported routes", () => {
+  const mobile = { isVisionOS: false, isWeb: false };
+  assert.equal(cinemaPlaybackPath(mobile, false), "builtin");
+  assert.equal(cinemaPlaybackPath(mobile, true), "external");
+  assert.equal(cinemaPlaybackPath(mobile, true, "TopBottom"), "builtin");
+  assert.equal(cinemaPlaybackPath({ isVisionOS: false, isWeb: true }, true), "builtin");
+});
 
 test("immersive projection requires a panoramic source",()=>{
   assert.deepEqual(cinemaModes(false,false),["flat","theater","mini"]);

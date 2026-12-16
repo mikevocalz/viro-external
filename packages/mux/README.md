@@ -18,7 +18,7 @@ export function Cinema({ playbackId }: { playbackId: string }) {
 }
 ```
 
-Place Cinema at the scene root. Use a stitched 2:1 equirectangular Mux asset. The sphere stays at the scene origin while the movable controls remain a separate card. Adjust panoramaRotation for the camera's initial heading. Leave projection and presentation unset for a regular film. Setting projection alone starts a panorama in a flat window. The View menu changes the mesh while the native player and its material keep their identities. Packed stereo uses Viro's built-in stereo video components.
+Place Cinema at the scene root. Use a stitched 2:1 equirectangular Mux asset. The sphere stays at the scene origin while the movable controls remain a separate card. Adjust panoramaRotation for the camera's initial heading. Leave projection and presentation unset for a regular film. Setting projection alone starts a panorama in a flat window. The View menu changes the mesh while the native player and its material keep their identities. On Android and iOS, packed stereo uses Viro's built-in stereo video components.
 
 ## Controls
 
@@ -41,4 +41,8 @@ const guide = {
 
 ## Platform checks
 
-Android uses a borrowed Media3 surface. iOS uses native AVPlayer frame output. Run the [device checklist](https://github.com/mikevocalz/mux-react-native-player/blob/main/docs/spatial-video.md) before release on each headset. The native Apple producer can be embedded in a visionOS host with its own player. Expo's headless module here targets iOS and Android. On web omit the native adapter and use a browser with native HLS. If the adapter is absent Viro provides standard playback and 360° projection. Switching built-in video types can rebuffer. Curved playback on Android headsets requires the native adapter.
+Android uses a borrowed Media3 surface. iOS uses native AVPlayer frame output. Run the [device checklist](https://github.com/mikevocalz/mux-react-native-player/blob/main/docs/spatial-video.md) before release on each headset. Expo's headless module targets iOS and Android. On these platforms, Viro provides standard playback and 360° projection when the adapter is absent. Switching built-in video types can rebuffer. Curved playback on Android headsets requires the native adapter.
+
+On visionOS, supply a host playback adapter that attaches the host's AVPlayerItem to MuxSpatialVideoFrames. Use a monoscopic asset and leave stereoMode unset. Viro 3.5 omits the built-in video and 360° views on this platform. The panel explains the missing adapter or unsupported stereo format if it cannot start playback.
+
+On web, omit the native adapter and use a browser with native HLS.
