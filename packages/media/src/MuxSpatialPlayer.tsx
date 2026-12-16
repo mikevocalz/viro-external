@@ -54,6 +54,7 @@ export type MuxSpatialPlayerHandle = {
   play: () => Promise<void>;
   pause: () => Promise<void>;
   replay: () => Promise<void>;
+  retry: () => Promise<void>;
   seekTo: (seconds: number) => Promise<void>;
   seekBy: (seconds: number) => Promise<void>;
   setMuted: (muted: boolean) => Promise<void>;
@@ -121,6 +122,7 @@ export const MuxSpatialPlayer = forwardRef<
   const videoRef = useRef<SpatialVideoHandle | null>(null);
   const pendingResumeAt = useRef<number | null>(null);
   const releasedRef = useRef(false);
+  const attempt = useRef(0);
 
   const [muxSource, setMuxSource] = useState<MuxMediaSource>(
     () => incomingSource
@@ -143,6 +145,15 @@ export const MuxSpatialPlayer = forwardRef<
     volume: Math.min(1, Math.max(0, controlledVolume)),
     loop: controlledLoop,
   });
+
+  const previousPresentation = useRef(presentation);
+  // The built-in video and sphere are different native views. Restore their
+  // shared time after buffering when the scene changes projection.
+  React.useLayoutEffect(() => {
+    if (presentation === previousPresentation.current) return;
+    previousPresentation.current = presentation;
+    pendingResumeAt.current = statusRef.current.currentTime;
+  }, [presentation]);
 
   const statusRef = useRef(status);
   statusRef.current = status;
@@ -256,6 +267,17 @@ export const MuxSpatialPlayer = forwardRef<
           setPaused(true);
           patchStatus({ status: "paused" });
         },
+        async retry() {
+          ensureActive();
+          // Remount only the failed decoder. The parent keeps the chosen
+          // rendition, pause intent, volume, mute and loop settings.
+          const last = statusRef.current;
+          if (pendingResumeAt.current == null && Number.isFinite(last.currentTime) && last.currentTime > 0) {
+            pendingResumeAt.current = last.currentTime;
+          }
+          attempt.current += 1;
+          patchStatus({ status: "loading", error: undefined });
+        },
         async replay() {
           ensureActive();
           videoRef.current?.seekToTime(0);
@@ -362,6 +384,17 @@ export const MuxSpatialPlayer = forwardRef<
     [muxSource, poster, presentation]
   );
 
+  const activeAttempt = attempt.current;
+  const restoreTime = () => {
+    const time = pendingResumeAt.current;
+    if (time == null || !videoRef.current) return;
+    pendingResumeAt.current = null;
+    if (time > 0) {
+      videoRef.current.seekToTime(time);
+      return time;
+    }
+  };
+
   return (
     <ViroNode
       position={position}
@@ -370,6 +403,7 @@ export const MuxSpatialPlayer = forwardRef<
     >
       {!released ? (
         <SpatialVideo
+          key={activeAttempt}
           ref={videoRef}
           source={muxSource}
           presentation={presentation}
@@ -383,40 +417,38 @@ export const MuxSpatialPlayer = forwardRef<
           loop={looping}
           volume={volume}
           onBufferStart={() => {
-            if (releasedRef.current) return;
+            if (releasedRef.current || activeAttempt !== attempt.current) return;
             patchStatus({ status: "buffering" });
           }}
           onBufferEnd={() => {
-            if (releasedRef.current) return;
-            const resumeAt = pendingResumeAt.current;
-            if (resumeAt != null && resumeAt > 0.5) {
-              pendingResumeAt.current = null;
-              videoRef.current?.seekToTime(resumeAt);
-            }
+            if (releasedRef.current || activeAttempt !== attempt.current) return;
+            restoreTime();
             patchStatus({
               status: paused ? "ready" : "playing",
             });
             onPlaybackReady?.();
           }}
           onUpdateTime={(currentTime, duration) => {
-            if (releasedRef.current) return;
+            if (releasedRef.current || activeAttempt !== attempt.current) return;
+            // The first tick still describes the frame before our seek.
+            const restored = duration > 0 ? restoreTime() : undefined;
             if (showPoster && currentTime > 0.01) {
               setShowPoster(false);
             }
             patchStatus({
               status: paused ? "paused" : "playing",
-              currentTime,
+              currentTime: restored ?? currentTime,
               duration,
             });
           }}
           onFinish={() => {
-            if (releasedRef.current) return;
+            if (releasedRef.current || activeAttempt !== attempt.current) return;
             patchStatus({
               status: looping ? "playing" : "ended",
             });
           }}
           onError={(event) => {
-            if (releasedRef.current) return;
+            if (releasedRef.current || activeAttempt !== attempt.current) return;
             const message = errorMessage(event);
             const error = new Error(message);
             patchStatus({

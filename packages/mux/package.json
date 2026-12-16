@@ -1,0 +1,15 @@
+{
+  "name": "@viro-external/mux",
+  "version": "0.3.0",
+  "description": "Optional native Mux texture adapter for Viro",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "files": ["src", "README.md"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs"
+  },
+  "peerDependencies": { "@viro-external/media": "workspace:*" },
+  "devDependencies": { "@viro-external/media": "workspace:*", "typescript": "7.0.2" }
+}

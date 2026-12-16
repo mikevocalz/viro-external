@@ -45,3 +45,4 @@ export type {
   MuxVideoClipping,
   MuxVideoMetadata,
 } from "./types";
+export type { SpatialPlaybackAdapter, SpatialPlaybackCommand, SpatialPlaybackSession, SpatialFrameStatus } from "./SpatialPlaybackAdapter";

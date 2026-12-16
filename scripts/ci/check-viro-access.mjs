@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const VIRO_REVISION = '5fff03b6f92001a58f28d87b3958eab849c9c105';
+export const VIRO_REVISION = 'f148172e46ef3159cbdaed049f7e392ba8163ead';
 const ENDPOINT = `https://api.github.com/repos/mikevocalz/viro/git/commits/${VIRO_REVISION}`;
 
 /**

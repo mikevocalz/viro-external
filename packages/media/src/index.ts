@@ -94,3 +94,4 @@ export type {
   VideoPresentation,
   VideoStereoMode,
 } from "./types";
+export type { SpatialPlaybackAdapter, SpatialPlaybackCommand, SpatialPlaybackSession, SpatialFrameStatus } from "./SpatialPlaybackAdapter";
