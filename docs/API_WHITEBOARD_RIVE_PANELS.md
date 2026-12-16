@@ -191,7 +191,9 @@ export function createRivePanelPointerSink(
 
 ### Call sites
 
-Happy path, component: `ViroNativeRivePanel` with the flag on.
+Standalone `ViroNativeRivePanel` uses ViroUI 3.5 movement and resizing on both routes. Use `card={false}` for a raw surface or place it inside the existing `SpatialPanel` to inherit that card. The native route supports either scene `input` or a separate `dispatchPointer` provider. [See placement and hit testing](guides/native-rive-panels.md).
+
+The following example enables the native route.
 
 ```tsx
 const ref = useRef<ViroRivePanelHandle | NativeRivePanelHandle>(null);
@@ -242,7 +244,7 @@ Capability unavailable: iOS, x86/x86_64, armeabi-v7a, or a ViroCore build withou
 ```tsx
 // ViroNativeRivePanel needs no branch: with nativeRive on and resolveNativeRive()
 // returning undefined it renders ViroRivePanel with the same props
-// (ViroNativeRivePanel.tsx:37-44). For imperative use, check explicitly:
+// under the same card. For imperative use, check explicitly:
 const rive = resolveNativeRive();
 if (rive === undefined) {
   return <ViroRivePanel source={source} width={0.6} height={0.375} cornerRadius={STRIP_RADIUS_M} />;

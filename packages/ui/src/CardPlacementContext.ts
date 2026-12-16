@@ -10,6 +10,6 @@ export const CardPlacementContext = createContext<{
   contentWorld: Mat4;
 } | null>(null);
 
-export function cardContentWorld(position?: Vec3, rotation?: Vec3, scale?: Vec3): Mat4 {
-  return composeNodeWorld({ position: [0, 0, CONTENT_Z] }, composeNodeWorld({ position, rotation, scale }));
+export function cardContentWorld(position?: Vec3, rotation?: Vec3, scale?: Vec3, contentZ = CONTENT_Z): Mat4 {
+  return composeNodeWorld({ position: [0, 0, contentZ] }, composeNodeWorld({ position, rotation, scale }));
 }

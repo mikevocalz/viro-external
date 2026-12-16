@@ -159,3 +159,17 @@ test("drawing boards share the parent bar or mount one fixed-size card", () => {
     assert.doesNotMatch(board, /<MovableNode|GRIP_HEIGHT_M/);
   }
 });
+
+test("standalone native and fallback Rive surfaces share one card and nested surfaces inherit it", () => {
+  const rive = read("packages/native-panels/src/rive/ViroNativeRivePanel.tsx");
+  assert.equal((rive.match(/<SpatialPanel\b/g) ?? []).length, 1);
+  assert.match(rive, /useInsideSpatialPanel\(\)/);
+  assert.match(rive, /!nested && card !== false/);
+  assert.match(rive, /if \(!standalone\) return content/);
+  assert.match(rive, /<NativeRivePanelBody/);
+  assert.match(rive, /<ViroRivePanel /);
+  assert.match(rive, /variant="transparent"/);
+  assert.match(rive, /useRivePanelWorld/);
+  assert.match(rive, /useBoardPaperInput/);
+  assert.doesNotMatch(rive, /<MovableNode|onPinch=|<ViroUICard/);
+});

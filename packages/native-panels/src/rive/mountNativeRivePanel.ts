@@ -38,23 +38,27 @@ export function mountNativeRivePanel(options: NativeRivePanelMountOptions): Nati
       file.dispose();
       return;
     }
-    const created = await rive.RivePanel.create({
-      surfaceId: options.surfaceId,
-      widthPx: options.widthPx,
-      heightPx: options.heightPx,
-      file,
-      artboardName: options.artboardName,
-      stateMachineName: options.stateMachineName,
-      fit: options.fit,
-      alignmentX: 0,
-      alignmentY: 0,
-      cornerRadiusM: options.cornerRadiusM,
-      panelWidthM: options.widthM,
-      panelHeightM: options.heightM,
-      maxFrameRateHz: options.maxFrameRateHz,
-    });
-    // The panel copied the bytes; the file object is no longer needed.
-    file.dispose();
+    let created: RivePanel;
+    try {
+      created = await rive.RivePanel.create({
+        surfaceId: options.surfaceId,
+        widthPx: options.widthPx,
+        heightPx: options.heightPx,
+        file,
+        artboardName: options.artboardName,
+        stateMachineName: options.stateMachineName,
+        fit: options.fit,
+        alignmentX: 0,
+        alignmentY: 0,
+        cornerRadiusM: options.cornerRadiusM,
+        panelWidthM: options.widthM,
+        panelHeightM: options.heightM,
+        maxFrameRateHz: options.maxFrameRateHz,
+      });
+    } finally {
+      // Successful panels copy the bytes. Failed creates release the file too.
+      file.dispose();
+    }
     if (isDisposed) {
       created.dispose();
       return;

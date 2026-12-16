@@ -25,6 +25,12 @@ The Android build of native-panels links `libviro_renderer.so` as an imported li
 
 Rive's C++ runtime is linked into ViroCore with hidden visibility, so an app can also ship `@rive-app/react-native` without symbol clashes (virocore `docs/RIVE_RUNTIME.md`, "Symbol visibility"). That has not been tested in an app yet ([device validation](../DEVICE_VALIDATION.md) R10).
 
+## Movement and resizing in ViroUI 3.5
+
+Standalone `ViroNativeRivePanel` uses a transparent `SpatialPanel` with the ViroUICard grab bar and four corner handles. The content keeps its aspect ratio and its Rive runtime when you resize it. A nested panel uses the surrounding `SpatialPanel` and defaults to its local origin. Use `card={false}` when another host owns placement, including a scene fallback for an OpenXR layer.
+
+Pass `card={{ title: "Tools", showPinAction: true, showCloseAction: true }}` to show the standard header. Set `movable` or `resizable` to false in that object to lock either gesture. Both renderers share the same placement and controls. A native compositor layer retains its own pose and size.
+
 ## Adopt
 
 Replace `ViroRivePanel` with `ViroNativeRivePanel` and add the flag:
@@ -38,6 +44,8 @@ const ref = useRef<ViroRivePanelHandle | NativeRivePanelHandle>(null);
 <ViroNativeRivePanel
   ref={ref}
   nativeRive={flags.nativeRive}
+  card={{ title: "Tools", movable: true, resizable: true }}
+  input={{ enabled: true, panelWorld, resetKey }}
   source={{ rivBytes, artboard: "BoardChrome", stateMachine: "BoardChrome", fit: "contain" }}
   width={0.6}
   height={0.375}
@@ -57,7 +65,9 @@ On the native route the component:
 - stops frames when the app leaves the foreground or `autoTick` is `false`;
 - draws nothing while the state machine is settled.
 
-Pointer input comes from the board input router. The ref on the native route exposes `dispatchPointer(event)`, which takes the router's `QuickDrawPointerEvent` (paper UVs) and converts it to panel pixels:
+For direct scene interaction, pass `input` with the initial `panelWorld` matrix. The card reads its content transform when it moves or resizes. The native path maps hits to texture pixels and ViroCore applies the artboard fit once. Changing `resetKey` or disabling input cancels an outstanding press.
+
+For a shared pen or controller router, omit `input` and forward each event once using the native ref. Use `onPanelWorldChange` to update that router’s transform.
 
 ```ts
 const handle = ref.current;
@@ -81,7 +91,7 @@ Rollback is setting `nativeRive` to `false`.
 
 These keep the flag off by default:
 
-- `init` (a custom nitro-canvas adapter) and `input` (the nitro-canvas input hook) are not used. Send pointer input through the ref's `dispatchPointer`.
+- A custom `init` adapter uses the existing `ViroRivePanel` path. Native scene input accepts Viro hits, `enabled` and `resetKey`. Use the external router for other pointer providers.
 - `onRuntimeReady` is not called; use `onNativePanelReady`.
 - `enum` and `color` bindings have no native writer yet. Each is reported once through `onError` and skipped.
 - No view-model or artboard enumeration, no property listeners, no out-of-band assets.
@@ -93,7 +103,7 @@ MoyoLearn's `RiveBoardPanel` renders `ViroRivePanel` with `moyo_board_chrome.riv
 
 1. Swap `ViroRivePanel` for `ViroNativeRivePanel`; keep every prop.
 2. Add `nativeRive` to the app's flags, default `false`.
-3. Route the tool strip's pointer input through the board input router and the ref's `dispatchPointer`, since `input` is ignored on the native route.
+3. Choose either scene `input` or the shared board input router for the tool strip. Avoid forwarding the same pointer twice.
 4. Set `cornerRadius` from the angle-locked token at the strip's distance ([rounded panels](rounded-panels.md)).
 5. Turn the flag on only for a headset build that passed [device validation](../DEVICE_VALIDATION.md) section 4.2.
 

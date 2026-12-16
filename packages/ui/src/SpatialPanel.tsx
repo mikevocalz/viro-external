@@ -170,12 +170,14 @@ export function SpatialPanel({
 
   // Drawing surfaces nested inside the card share its one move lifecycle.
   const boards = useRef(new Set<BoardListener>()).current;
+  // Texture-only cards have no backing face to clear. Keep their authored plane.
+  const contentZ = variant === "transparent" ? 0 : CONTENT_Z;
   const placedPosition = resolvedPlacement?.position ?? position;
   const placedRotation = resolvedPlacement?.rotation ?? rotation;
   const placement = useMemo(() => ({
-    boards, contentWorld: cardContentWorld(placedPosition, placedRotation, scale),
+    boards, contentWorld: cardContentWorld(placedPosition, placedRotation, scale, contentZ),
   }), [
-    boards, placedPosition?.[0], placedPosition?.[1], placedPosition?.[2],
+    boards, contentZ, placedPosition?.[0], placedPosition?.[1], placedPosition?.[2],
     placedRotation?.[0], placedRotation?.[1], placedRotation?.[2], scale?.[0], scale?.[1], scale?.[2],
   ]);
   const handleMoveStart = useCallback(() => {
@@ -192,12 +194,12 @@ export function SpatialPanel({
       setReleasedPlacement({ position: [...target], rotation: turn ?? [0, 0, 0] }, worldPos);
     }
     if (boards.size) {
-      const world = cardContentWorld(target, turn, scale);
+      const world = cardContentWorld(target, turn, scale, contentZ);
       for (const board of boards) board.end(target, world);
     }
     onMoveEnd?.(worldPos);
     if (nearest) onSnap?.(nearest.slot);
-  }, [boards, onMoveEnd, origin, snapOnRelease, snapTo, snapOptions, snapDistanceM,
+  }, [boards, contentZ, onMoveEnd, origin, snapOnRelease, snapTo, snapOptions, snapDistanceM,
     onSnap, placedRotation, scale, setReleasedPlacement]);
 
   // Let ViroUICard keep the opposite corner fixed. Only mirror its measured
@@ -330,7 +332,7 @@ export function SpatialPanel({
           )}
 
           {children ? (
-            <ViroNode position={[0, 0, CONTENT_Z]} scale={typeof children === "function" ? undefined : [fit, fit, fit]}>
+            <ViroNode position={[0, 0, contentZ]} scale={typeof children === "function" ? undefined : [fit, fit, fit]}>
               <CardPlacementContext.Provider value={placement}>
                 {typeof children === "function" ? children({ width, height }) : children}
               </CardPlacementContext.Provider>

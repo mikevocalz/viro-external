@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { composeNodeWorld, transformPoint } from "../../ui/src/quickdraw-input/board-geometry.ts";
+import { createBoardInputRouter } from "../../ui/src/quickdraw-input/createBoardInputRouter.ts";
 import { allocateRiveSurfaceId } from "../src/rive/allocateRiveSurfaceId.ts";
 import { createRiveBindingWriter } from "../src/rive/createRiveBindingWriter.ts";
 import { createRivePanelPointerSink } from "../src/rive/createRivePanelPointerSink.ts";
@@ -206,6 +208,8 @@ describe("mountNativeRivePanel", () => {
     await flush();
     assert.equal(events.errors.length, 1);
     assert.match(events.errors[0].message, /widthPx/);
+    assert.equal(fake.files[0].disposed, true);
+    assert.equal(fake.log.filter((event) => event === "file.dispose").length, 1);
     assert.deepEqual(materials.deleted, []);
     mount.dispose();
     assert.deepEqual(materials.deleted, [["chrome"]]);
@@ -248,6 +252,36 @@ describe("createRiveBindingWriter", () => {
 });
 
 describe("createRivePanelPointerSink", () => {
+  test("a card move cancels the old press and maps the new hit to the same Rive pixel", () => {
+    const calls = [];
+    const router = createBoardInputRouter();
+    const geometry = {
+      widthM: 0.8, heightM: 0.5, widthPx: 800, heightPx: 500, boardWidth: 800, boardHeight: 500,
+      cornerRadiusM: 0.02, fit: "fill",
+    };
+    router.addOnPointerEventListener(createRivePanelPointerSink({
+      dispatchPointer: (...args) => calls.push(args),
+    }, geometry));
+    const original = composeNodeWorld({ position: [0, 1, -2] });
+    const resized = composeNodeWorld({ position: [1, 2, -3], rotation: [0, 35, 0], scale: [2, 2, 2] });
+    const hit = [-0.2, -0.125, 0];
+    router.setSurface(geometry, original);
+    router.handleViroClickState(1, transformPoint(original, hit), 7);
+    router.setSurface(geometry, resized);
+    router.handleViroClickState(1, transformPoint(resized, hit), 7);
+    router.handleViroClickState(2, transformPoint(resized, hit), 7);
+    assert.deepEqual(calls.map(([phase]) => phase), ["down", "cancel", "down", "up"]);
+    for (const [, x, y] of calls) {
+      assert.ok(Math.abs(x - 200) < 1e-5);
+      assert.ok(Math.abs(y - 375) < 1e-5);
+    }
+    router.handleViroClickState(1, transformPoint(resized, [-0.3999, 0.2499, 0]), 7);
+    router.setEnabled(false);
+    router.handleViroClickState(1, transformPoint(resized, hit), 7);
+    assert.equal(calls.length, 4, "transparent corners and disabled input send no presses");
+    router.dispose();
+  });
+
   test("maps paper UV to panel pixels and keeps the pointer id", () => {
     const calls = [];
     const sink = createRivePanelPointerSink({ dispatchPointer: (...args) => calls.push(args) }, { widthPx: 2496, heightPx: 1560 });
