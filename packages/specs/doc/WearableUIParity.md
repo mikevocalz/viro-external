@@ -1,5 +1,10 @@
 # SPECS UI parity
 
+Viro 3.5 draws the Glasses controls through the shared ViroUI components in
+`@viro-external/ui`. For a portable SPECS scene, use the premium components
+in `@reactvision/react-viro`. The Snap runtime owns Lens frames, scrolling
+and input. No React or ViroCore dependency runs inside the Lens.
+
 This adapter tracks the public SPECS UI Kit surface without copying Lens Studio implementation source.
 
 | SPECS UI Kit | Shared contract | Viro surface |

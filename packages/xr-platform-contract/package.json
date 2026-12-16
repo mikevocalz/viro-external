@@ -1,6 +1,6 @@
 {
   "name": "@viro-external/xr-contract",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Vendor-neutral spatial surface, capability, portable scene, and interaction contracts for Viro platform adapters.",
   "main": "./src/index.ts",
   "react-native": "./src/index.ts",

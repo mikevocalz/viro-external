@@ -1,6 +1,8 @@
 # RiveSpatialSurface
 
-`createRiveSpatialSurface` is the native Rive integration boundary for Viro.
+For a scene panel, use [ViroNativeRivePanel](../../../docs/guides/native-rive-panels.md). Both rendering paths share ViroUI movement and resizing. Avoid routing the card bar or its corners into a second drag handler.
+
+`createRiveSpatialSurface` is the lower-level native host integration. It has no React scene tree. If the host already handles movement, set `drag: { enabled: false }`.
 
 It intentionally does not wrap `RiveView` in a `ViroNode`. A React Native view and a Viro scene node belong to different native rendering hierarchies.
 

@@ -10,7 +10,8 @@ def reactNativeArchitectures() {
 }
 
 group = 'expo.modules.renderpasses'
-version = '0.0.0'
+def packageVersion = new groovy.json.JsonSlurper().parse(file('../package.json')).version
+version = packageVersion
 
 android {
   if (rootProject.hasProperty("ndkPath")) {
@@ -23,8 +24,8 @@ android {
   namespace "expo.modules.renderpasses"
 
   defaultConfig {
-    versionCode 1
-    versionName "0.0.0"
+    versionCode 3501
+    versionName packageVersion
     // No externalNativeBuild here — the native library is built by the host
     // app's own CMake via add_subdirectory (mirroring the splat-pass pattern).
     // This module ships Kotlin only; System.loadLibrary("viro_external_render_passes")

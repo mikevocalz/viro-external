@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo } from "react";
 import { ViroBox, ViroNode, ViroQuad } from "@reactvision/react-viro";
 import { MovableNode, type Vec3 } from "react-native-viro-mux";
+import { GlassesSlider } from "@viro-external/ui";
 import { create } from "zustand";
 
 export interface Slider3DProps {
@@ -41,11 +42,7 @@ function snap(v: number, step: number, min: number) {
   return min + k * step;
 }
 
-/**
- * Spatial slider. Track + thumb. The thumb is a `MovableNode` axis-locked to the
- * track axis (this is exactly why `axisLock` exists in PROMPT-1 — Viro cannot
- * line-lock a drag natively). Value lives in Zustand, never `useState`.
- */
+/** Share the kit slider and keep authored thumb meshes for custom controls. */
 export function Slider3D(props: Slider3DProps): React.ReactElement {
   const {
     id,
@@ -75,7 +72,7 @@ export function Slider3D(props: Slider3DProps): React.ReactElement {
 
   const range = maximum - minimum;
   const valueToOffset = useCallback(
-    (v: number) => ((v - minimum) / range) * length - length / 2,
+    (v: number) => range > 0 ? ((v - minimum) / range) * length - length / 2 : 0,
     [minimum, range, length]
   );
 
@@ -101,6 +98,24 @@ export function Slider3D(props: Slider3DProps): React.ReactElement {
     },
     [id, isHorizontal, offsetToValue, onValueChange, setStoreValue]
   );
+
+  // The kit measures both ends in world space, including a vertical rotation.
+  // Its uniform ticks cannot represent a continuous drag or a custom 3D thumb.
+  if (!trackMaterial && !thumbMaterial && props.trackThicknessMeters === undefined &&
+      props.thumbSizeMeters === undefined && (step > 0 || range <= 0)) {
+    return (
+      <ViroNode position={position} rotation={rotation} scale={scale}>
+        <ViroNode rotation={isHorizontal ? undefined : [0, 0, 90]}>
+          <GlassesSlider min={minimum} max={maximum} step={step} value={value}
+            width={length + thumbSizeMeters} height={thumbSizeMeters}
+            onChange={(next) => {
+              setStoreValue(id, next);
+              onValueChange?.(next);
+            }} />
+        </ViroNode>
+      </ViroNode>
+    );
+  }
 
   const trackMaterials = trackMaterial ? [trackMaterial] : undefined;
   const thumbMaterials = thumbMaterial ? [thumbMaterial] : undefined;

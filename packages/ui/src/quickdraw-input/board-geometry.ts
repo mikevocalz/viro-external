@@ -19,6 +19,13 @@ export interface NodePose {
 
 export const IDENTITY_MAT4: Mat4 = Object.freeze([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
+/** A collapsed or not-yet-placed surface cannot receive pointer events. */
+export function isUsablePanelWorld(matrix: Mat4 | null | undefined): matrix is Mat4 {
+  return matrix?.length === 16 && matrix[3] === 0 && matrix[7] === 0 &&
+    matrix[11] === 0 && matrix[15] === 1 &&
+    matrix.every(Number.isFinite) && invertAffine(matrix) !== undefined;
+}
+
 /** `a · b`, both column-major. */
 export function multiplyMat4(a: Mat4, b: Mat4): number[] {
   const out = new Array<number>(16).fill(0);

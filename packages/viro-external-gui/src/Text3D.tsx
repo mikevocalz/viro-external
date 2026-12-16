@@ -1,5 +1,5 @@
 import React from "react";
-import { ViroNode, ViroText } from "@reactvision/react-viro";
+import { ViroNode, ViroText, ViroUIText, ViroUI } from "@reactvision/react-viro";
 import type { TextStyle } from "react-native";
 import type { Vec3 } from "react-native-viro-mux";
 
@@ -84,6 +84,18 @@ export function Text3D(props: Text3DProps): React.ReactElement {
   } = props;
 
   const size = computeText3DFontSize({ text, width, height, fontSize, autoFit, fillRatio });
+
+  // ViroUI owns the default typography. Keep the native face for explicit
+  // font families, line truncation and non-centred baselines it cannot express.
+  if (!fontFamily && maxLines === undefined && textAlignVertical === "center") {
+    return (
+      <ViroNode position={position} ignoreEventHandling>
+        <ViroUIText text={text} width={width} align={textAlign} color={color}
+          fontSize={size * width / ViroUI.TEXT_SCALE}
+          bold={fontWeight === "bold" || Number(fontWeight) >= 600} />
+      </ViroNode>
+    );
+  }
 
   // 2× supersample: render glyphs at double point size on a double-width
   // logical canvas, scale down — same world size, denser glyph texture

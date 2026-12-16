@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Reproducible Viro 3.3.0 + ViroCore 3.3.0 source pair for Expo SDK 58.
+# Reproducible Viro 3.5.0 + ViroCore 3.5.0 source pair for Expo SDK 59.
 # Never reset local work, move an unrelated branch, or substitute a newer
 # native renderer without its matching React bridge and ABI verification.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 PARENT="$(dirname "$ROOT")"
-readonly VIRO_SHA="baa1a3787a80b61d15b3b07cb9b9d22ada359705"
-readonly VIROCORE_SHA="8112fb1cf0408b8203b568ce72cec10bfef5f29e"
+readonly VIRO_SHA="5fff03b6f92001a58f28d87b3958eab849c9c105"
+readonly VIROCORE_SHA="c2d44e1ad0df3f9fe8d60b5ec270fa0cfd890eed"
 
 sync_repo() {
   local name="$1"
@@ -32,13 +32,16 @@ sync_repo() {
     esac
   fi
 
-  git -C "$dir" fetch --no-tags origin main
+  # Fetch the immutable source even when the pin is still on a release branch.
+  git -C "$dir" fetch --no-tags origin main "$wanted"
   if ! git -C "$dir" cat-file -e "${wanted}^{commit}" 2>/dev/null; then
     printf 'ERROR: expected %s revision %s was not fetched\n' "$name" "$wanted" >&2
     return 1
   fi
-  if ! git -C "$dir" merge-base --is-ancestor HEAD "$wanted"; then
-    printf 'ERROR: %s has a divergent/newer commit. Preserve it; inspect and reconcile manually.\n' "$dir" >&2
+  # A clean main checkout may already include the pinned release as a merge parent.
+  if ! git -C "$dir" merge-base --is-ancestor HEAD "$wanted" &&
+     ! git -C "$dir" merge-base --is-ancestor "$wanted" HEAD; then
+    printf 'ERROR: %s has a divergent commit. Preserve it; inspect and reconcile manually.\n' "$dir" >&2
     return 1
   fi
   git -C "$dir" checkout --detach "$wanted"
@@ -47,18 +50,18 @@ sync_repo() {
 sync_repo viro "$VIRO_SHA"
 sync_repo virocore "$VIROCORE_SHA"
 
-node - "$PARENT/viro/package.json" "$PARENT/virocore/RELEASE_NOTES.md" <<'NODE'
+node - "$PARENT/viro/package.json" "$PARENT/virocore/VERSION" <<'NODE'
 const fs = require('node:fs');
 const viro = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const notes = fs.readFileSync(process.argv[3], 'utf8');
-if (!viro.version.startsWith('3.3.0-moyo.')) {
-  throw Error('Expected Viro 3.3.0 Moyo SDK 58 fork; found ' + viro.version);
+if (viro.version !== '3.5.0-moyo.1') {
+  throw Error('Expected Viro 3.5.0 Moyo SDK 59 fork; found ' + viro.version);
 }
-if (!/^## v3\.3\.0\b/m.test(notes)) {
-  throw Error('ViroCore source is missing the 3.3.0 release notes; stop before building.');
+if (notes.trim() !== viro.version) {
+  throw Error('ViroCore version does not match the bridge; stop before building.');
 }
-console.log('Verified Viro source: ' + viro.version + ' (Expo SDK 58 / RN 0.88 fork)');
-console.log('Verified ViroCore source: v3.3.0');
+console.log('Verified Viro source: ' + viro.version + ' (Expo SDK 59 / RN 0.89 fork)');
+console.log('Verified ViroCore source: v3.5.0');
 console.log('Source validation alone does not update AARs, Apple frameworks or web/WASM binaries.');
 NODE
 printf 'Viro revision: '; git -C "$PARENT/viro" rev-parse HEAD

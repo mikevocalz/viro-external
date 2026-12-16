@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ViroImage, ViroNode } from "@reactvision/react-viro";
+import { ViroUIImage, ViroNode } from "@reactvision/react-viro";
 import { SpatialVideo } from "./SpatialVideo";
 import {
   buildMuxThumbnailUrl,
@@ -429,13 +429,9 @@ export const MuxSpatialPlayer = forwardRef<
       ) : null}
 
       {!released && showPoster && posterSource ? (
-        <ViroImage
-          source={posterSource}
-          width={width}
-          height={height}
-          position={[0, 0, 0.012]}
-          ignoreEventHandling
-        />
+        <ViroNode position={[0, 0, 0.01]} ignoreEventHandling>
+          <ViroUIImage source={posterSource} width={width} height={height} />
+        </ViroNode>
       ) : null}
     </ViroNode>
   );

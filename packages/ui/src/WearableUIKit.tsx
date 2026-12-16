@@ -1,5 +1,5 @@
 import React from "react";
-import { ViroNode, ViroQuad, ViroText } from "@reactvision/react-viro";
+import { ViroNode, ViroUI, ViroUIPanel, ViroUIPressable, ViroUISlider, ViroUIToggle, ViroPolygon } from "@reactvision/react-viro";
 import type { Vec3 } from "@viro-external/core";
 import { PanelButton } from "./PanelButton";
 import { PanelText } from "./PanelContent";
@@ -46,40 +46,34 @@ export type GlassesCheckProps = GlassesButtonProps & {
 
 export function GlassesCheckbox({ checked, onChange, label, width = 0.42, height = 0.08, position, disabled }: GlassesCheckProps) {
   return (
-    <ViroNode position={position}>
-      <PanelButton label={label} width={width} height={height} disabled={disabled} onPress={() => onChange?.(!checked)} />
-      <ViroText
-        text={checked ? "✓" : "□"}
-        color="#F7F8FC"
-        width={width * 0.22}
-        height={height * 0.72}
-        position={[-width * 0.36, 0, 0.003]}
-        style={{ textAlign: "center", textAlignVertical: "center", fontWeight: "700" }}
-        ignoreEventHandling
-      />
-    </ViroNode>
+    <PanelButton label={(checked ? "✓ " : "□ ") + label} width={width} height={height}
+      position={position} disabled={disabled} onPress={() => onChange?.(!checked)} />
   );
 }
 
 export function GlassesRadioButton({ checked, onChange, label, width = 0.42, height = 0.08, position, disabled }: GlassesCheckProps) {
   return (
-    <ViroNode position={position}>
-      <PanelButton label={label} width={width} height={height} disabled={disabled} onPress={() => onChange?.(true)} />
-      <ViroText
-        text={checked ? "●" : "○"}
-        color="#F7F8FC"
-        width={width * 0.22}
-        height={height * 0.72}
-        position={[-width * 0.36, 0, 0.003]}
-        style={{ textAlign: "center", textAlignVertical: "center", fontWeight: "700" }}
-        ignoreEventHandling
-      />
-    </ViroNode>
+    <PanelButton label={(checked ? "● " : "○ ") + label} width={width} height={height}
+      position={position} disabled={disabled} onPress={() => onChange?.(true)} />
   );
 }
 
 export type GlassesSwitchProps = GlassesCheckProps;
-export function GlassesSwitch(props: GlassesSwitchProps) { return <GlassesCheckbox {...props} />; }
+export function GlassesSwitch({ checked, onChange, label, width = 0.42, height = 0.08, position, disabled }: GlassesSwitchProps) {
+  const toggle = <ViroUIToggle value={checked} disabled={disabled} onChange={(next) => onChange?.(next)} />;
+  const [w, h] = ViroUI.measure(toggle);
+  const scale = Math.min(height / h, width * 0.45 / w);
+  const span = scale * w;
+  return (
+    <ViroNode position={position}>
+      <ViroUIPressable disabled={disabled} onPress={() => onChange?.(!checked)}>
+        <PanelText text={label} width={(width - span) * 0.92} height={height * 0.75}
+          position={[-span / 2, 0, 0]} />
+      </ViroUIPressable>
+      <ViroNode position={[(width - span) / 2, 0, 0]} scale={[scale, scale, 1]}>{toggle}</ViroNode>
+    </ViroNode>
+  );
+}
 
 export type GlassesSliderProps = {
   value?: number;
@@ -98,21 +92,25 @@ export function GlassesSlider({
   value = 0, min = 0, max = 1, step = 0.1, onChange, label,
   width = 0.55, height = 0.08, position, disabled,
 }: GlassesSliderProps) {
-  const safeMax = max === min ? min + 1 : max;
-  const clamped = Math.min(safeMax, Math.max(min, value));
-  const ratio = (clamped - min) / (safeMax - min);
-  const next = () => onChange?.(Math.min(safeMax, Math.max(min, clamped + step)));
+  const span = max - min;
+  const scale = height / ViroUI.BUTTON_H;
+  if (scale <= 0 || width <= 0) return <></>;
+  // The kit counts intervals. Convert back to authored units even when
+  // the final interval is shorter than the specified step.
+  const steps = span > 0 && step > 0 ? Math.ceil(span / step) : 1;
+  const stop = value >= max ? steps : step > 0 ? (value - min) / step : 0;
+  const slider = <ViroUISlider min={0} max={steps} steps={steps} value={stop}
+    disabled={disabled || span <= 0 || step <= 0} width={0}
+    onChange={(index) => onChange?.(index >= steps ? max : Number((min + index * step).toFixed(10)))} />;
+  const [knob] = ViroUI.measure(slider);
+  const fit = Math.min(scale, width / (2 * knob));
   return (
     <ViroNode position={position}>
-      <ViroQuad width={width} height={height * 0.25} materials={[]} />
-      <ViroQuad
-        width={Math.max(0.01, width * ratio)}
-        height={height * 0.25}
-        position={[-width * (1 - ratio) / 2, 0, 0.001]}
-        materials={[]}
-        onClick={disabled ? undefined : next}
-      />
-      {label ? <ViroText text={label} color="#F7F8FC" width={width} height={height * 0.8} position={[0, height * 0.55, 0.002]} ignoreEventHandling /> : null}
+      <ViroNode scale={[fit, fit, 1]}>
+        {React.cloneElement(slider, { width: width / fit - knob })}
+      </ViroNode>
+      {label ? <PanelText text={label} align="center" width={width} height={height * 0.65}
+        position={[0, height * 0.85, 0.002]} /> : null}
     </ViroNode>
   );
 }
@@ -136,9 +134,8 @@ export function GlassesToggleGroup({ labels, selected, onChange, position }: Gla
   return (
     <ViroNode position={position}>
       {labels.map((label, index) => (
-        <PanelButton key={label + index} label={label} width={0.3} height={0.07} position={[index * 0.32, 0, 0]} onPress={() => onChange?.(index)} />
+        <PanelButton key={label + index} label={label} tone={index === selected ? "primary" : "secondary"} width={0.3} height={0.07} position={[index * 0.32, 0, 0]} onPress={() => onChange?.(index)} />
       ))}
-      {labels[selected] ? <ViroText text={labels[selected]} visible={false} /> : null}
     </ViroNode>
   );
 }
@@ -187,10 +184,11 @@ export const GlassesScrollView = GlassesScrollWindow;
 export type GlassesScrollBarProps = { progress?: number; height?: number; position?: Vec3 };
 export function GlassesScrollBar({ progress = 0, height = 0.7, position }: GlassesScrollBarProps) {
   const ratio = Math.min(1, Math.max(0, progress));
+  const { materials } = ViroUI.useTheme();
   return (
     <ViroNode position={position}>
-      <ViroQuad width={0.025} height={height} materials={[]} />
-      <ViroQuad width={0.032} height={Math.max(0.04, height * 0.18)} position={[0, height * 0.82 * (0.5 - ratio), 0.001]} materials={[]} />
+      <ViroPolygon vertices={ViroUI.roundedRect(0.025, height, 0.012)} holes={[]} materials={[materials.track]} />
+      <ViroPolygon vertices={ViroUI.roundedRect(0.032, Math.max(0.04, height * 0.18), 0.015)} holes={[]} position={[0, height * 0.82 * (0.5 - ratio), 0.001]} materials={[materials.ink]} />
     </ViroNode>
   );
 }
@@ -225,8 +223,8 @@ export function GlassesTooltip({ text, visible = true, position }: GlassesToolti
   if (!visible) return null;
   return (
     <ViroNode position={position}>
-      <ViroQuad width={0.55} height={0.12} materials={[]} />
-      <ViroText text={text} color="#F7F8FC" width={0.52} height={0.1} position={[0, 0, 0.002]} style={{ textAlign: "center", textAlignVertical: "center" }} ignoreEventHandling />
+      <ViroUIPanel width={0.55} height={0.12} />
+      <PanelText text={text} width={0.5} height={0.08} align="center" />
     </ViroNode>
   );
 }
@@ -244,9 +242,11 @@ export function GlassesTextInput({
   value = "", placeholder = "Tap to enter text", position, width = 0.7, height = 0.1, disabled, onRequestInput,
 }: GlassesTextInputProps) {
   return (
-    <ViroNode position={position} onClick={disabled ? undefined : onRequestInput}>
-      <ViroQuad width={width} height={height} materials={[]} />
-      <ViroText text={value || placeholder} color="#F7F8FC" width={width * 0.92} height={height * 0.8} position={[0, 0, 0.002]} style={{ textAlign: "left", textAlignVertical: "center" }} ignoreEventHandling />
+    <ViroNode position={position}>
+      <ViroUIPressable disabled={disabled} onPress={() => onRequestInput?.()}>
+        <ViroUIPanel width={width} height={height} />
+        <PanelText text={value || placeholder} width={width * 0.92} height={height * 0.7} />
+      </ViroUIPressable>
     </ViroNode>
   );
 }
@@ -256,5 +256,7 @@ export function GlassesText({ children, position, width = 0.8, height = 0.08 }: 
 }
 
 export function GlassesDivider({ position }: { position?: Vec3 }) {
-  return <ViroQuad width={0.65} height={0.005} materials={[]} position={position} />;
+  const { materials } = ViroUI.useTheme();
+  return <ViroPolygon vertices={ViroUI.roundedRect(0.65, 0.005, 0.002)} holes={[]}
+    materials={[materials.track]} position={position} ignoreEventHandling />;
 }

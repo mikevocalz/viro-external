@@ -1,7 +1,5 @@
-import React, { useRef } from "react";
-import { useStore } from "zustand";
-import { createStore, type StoreApi } from "zustand/vanilla";
-import { ViroNode, ViroQuad, ViroText } from "@reactvision/react-viro";
+import React from "react";
+import { ViroNode, ViroPolygon, ViroUI, ViroUIButton } from "@reactvision/react-viro";
 import type { Vec3 } from "@viro-external/core";
 import { PremiumMaterials, registerPremiumMaterials } from "./materials";
 import { resolveVisualDepth, type XRVisualDepth } from "./visual-depth";
@@ -10,6 +8,7 @@ export type PanelButtonProps = {
   label: string;
   onPress?: () => void;
   disabled?: boolean;
+  tone?: React.ComponentProps<typeof ViroUIButton>["tone"];
   width?: number;
   height?: number;
   position?: Vec3;
@@ -20,70 +19,40 @@ export function PanelButton({
   label,
   onPress,
   disabled = false,
+  tone,
   width = 0.18,
   height = 0.07,
   position,
   visualDepth,
 }: PanelButtonProps): React.ReactElement {
   registerPremiumMaterials();
-  // Button-level hover state is local to this instance, not a second panel
-  // state owner. Use the same Zustand/ref pattern as SpatialPanel.
-  const storeRef = useRef<StoreApi<{ hovered: boolean }> | null>(null);
-  if (storeRef.current === null) storeRef.current = createStore(() => ({ hovered: false }));
-  const store = storeRef.current;
-  const hovered = useStore(store, (state) => state.hovered);
-
   const depth = resolveVisualDepth(visualDepth);
-  const material = disabled
-    ? PremiumMaterials.buttonDisabled
-    : hovered
-      ? PremiumMaterials.buttonHover
-      : PremiumMaterials.button;
+  const layer = ViroUI.useLayer();
+  if (width <= 0 || height <= 0) return <></>;
+  // ViroUIButton has a fixed physical height and measures its own label.
+  // The wrapper keeps the existing world size and leaves hover, press and
+  // disabled behavior with the kit.
+  const [naturalWidth] = ViroUI.measure(<ViroUIButton label={label} onPress={noop} />);
+  const scaleY = height / ViroUI.BUTTON_H;
+  const logicalWidth = Math.max(width / scaleY, naturalWidth);
 
   return (
-    <ViroNode
-      position={position}
-      dragType={"Gizmo" as never}
-      onDrag={() => {}}
-    >
-      {depth.edge ? (
-        <ViroQuad
-          width={width * depth.edgeScale}
-          height={height * depth.edgeScale}
-          position={[0, 0, depth.edgeOffset]}
-          materials={[PremiumMaterials.buttonEdge]}
-          ignoreEventHandling
-        />
-      ) : null}
-      <ViroQuad
-        width={width}
-        height={height}
-        materials={[material]}
-        onHover={(value: boolean) => store.setState({ hovered: value })}
-        onClick={disabled ? undefined : onPress}
-      />
-      {depth.highlight && !disabled ? (
-        <ViroQuad
-          width={width * 0.94}
-          height={height * 0.16}
-          position={[0, height * 0.32, 0.0015]}
-          materials={[PremiumMaterials.buttonHighlight]}
-          ignoreEventHandling
-        />
-      ) : null}
-      <ViroText
-        text={label}
-        color="#F7F8FC"
-        width={width * 0.9}
-        height={height * 0.8}
-        position={[0, 0, 0.002]}
-        style={{
-          textAlign: "center",
-          textAlignVertical: "center",
-          fontWeight: "600",
-        }}
-        ignoreEventHandling
-      />
+    <ViroNode position={position}>
+      {depth.edge && (
+        <ViroPolygon vertices={ViroUI.roundedRect(width * depth.edgeScale, height * depth.edgeScale, height / 2)}
+          holes={[]} position={[0, 0, depth.edgeOffset]} materials={[PremiumMaterials.buttonEdge]} renderingOrder={layer.card}
+          ignoreEventHandling />
+      )}
+      <ViroNode scale={[width / logicalWidth, scaleY, 1]}>
+        <ViroUIButton label={label} width={logicalWidth} tone={tone} disabled={disabled} onPress={onPress ?? noop} />
+      </ViroNode>
+      {depth.highlight && !disabled && (
+        <ViroPolygon vertices={ViroUI.roundedRect(width * 0.68, height * 0.045, height * 0.02)}
+          holes={[]} position={[0, height * 0.4, 0.003]} materials={[PremiumMaterials.buttonHighlight]}
+          renderingOrder={layer.highlight} ignoreEventHandling />
+      )}
     </ViroNode>
   );
 }
+
+function noop() {}

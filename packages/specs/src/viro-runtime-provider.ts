@@ -1,5 +1,5 @@
 import type { XRCapabilityReport } from "@viro-external/xr-contract";
-import { getSpecsRuntime, type SpecsRuntimeInfo } from "./runtime.js";
+import { getSpecsRuntime, type SpecsRuntimeInfo } from "./runtime";
 
 export type ViroRuntimeCapabilityState =
   | "supported"

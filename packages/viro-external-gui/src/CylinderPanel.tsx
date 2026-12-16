@@ -18,6 +18,9 @@ export type VolumeOrientation =
   | "FACEFORWARD_REVERSED";
 
 export interface CylinderPanelProps extends MovableProps {
+  resizable?: boolean;
+  minWidth?: number;
+  onResize?: (width: number, height: number) => void;
   radius?: number;
   margin?: number;
   columns?: number;
@@ -83,7 +86,7 @@ export function deriveCylinderArc(opts: {
  *
  * All panel geometry, header, close/pin, drag, snap, and scaling now live in
  * @viro-external/ui's SpatialPanel. This component only computes child poses.
- * No second header, material registry, MovableNode or local UI store is made.
+ * The card owns movement, resizing and header placement.
  */
 export function CylinderPanel({
   radius = defaults.cylinderPanel.radius,
@@ -109,12 +112,12 @@ export function CylinderPanel({
   onSnap,
   movable,
   tag,
-  dragType,
-  dragPlane,
-  axisLock,
   onMoveStart,
   onMove,
   onMoveEnd,
+  resizable,
+  minWidth,
+  onResize,
   pinchToScale,
 }: CylinderPanelProps): React.ReactElement {
   if (!Number.isInteger(rows) || rows <= 0 || !Number.isFinite(itemHeight) ||
@@ -199,15 +202,14 @@ export function CylinderPanel({
       scale={scale}
       movable={movable}
       tag={tag}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
       onMoveStart={onMoveStart}
       onMove={onMove}
       onMoveEnd={onMoveEnd}
-      pinchToScale={pinchToScale}
+      resizable={resizable ?? pinchToScale}
+      minWidth={minWidth}
+      onResize={onResize}
     >
-      <MovablePanelContext.Provider value={!!movable}>
+      <MovablePanelContext.Provider value={movable ?? true}>
         <Container3D blockLayout={blockLayout} arrange={arrange}>
           {children}
         </Container3D>

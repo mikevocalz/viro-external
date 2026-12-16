@@ -30,7 +30,7 @@ PR binding verification installs only exact, registry-only versions of Nitrogen,
 
 ## Run locally with existing private access
 
-Place the compatible `viro` checkout beside `viro-external`, at the revision in `.github/actions/checkout-viro/action.yml`. Then:
+Follow the [sibling checkout and runtime setup](GETTING_STARTED.md) with the revision in `.github/actions/checkout-viro/action.yml`. Then run the workspace checks.
 
 ```sh
 corepack enable

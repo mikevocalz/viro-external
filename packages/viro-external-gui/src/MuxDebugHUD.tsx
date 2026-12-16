@@ -12,19 +12,9 @@
 //   drawerOpen + anchor              → drawer-from-behind
 //   bindCount + playback state       → "plays on 3rd open"
 import React from "react";
-import { ViroNode, ViroQuad, ViroText, ViroMaterials } from "@reactvision/react-viro";
+import { ViroNode, ViroUIPanel } from "@reactvision/react-viro";
+import { PanelText } from "@viro-external/ui";
 import type { Vec3 } from "react-native-viro-mux";
-
-let hudMatRegistered = false;
-function registerHudMaterial(): void {
-  if (hudMatRegistered) return;
-  hudMatRegistered = true;
-  // Opaque near-black backplate (writesToDepthBuffer default) — sits in the
-  // OPAQUE bucket so it never sorts against the video (Q1).
-  ViroMaterials.createMaterials({
-    vxgHudBg: { diffuseColor: "#F2101216", lightingModel: "Constant" },
-  });
-}
 
 export interface MuxDebugHUDProps {
   panelId: string;
@@ -42,9 +32,8 @@ export interface MuxDebugHUDProps {
   width: number;
 }
 
-/** Always-on in-scene state readout. Cheap: 1 quad + 1 text, ignoreEventHandling. */
+/** Always-on in-scene state readout. Keep diagnostic text outside the input path. */
 export function MuxDebugHUD(props: MuxDebugHUDProps): React.ReactElement {
-  registerHudMaterial();
   const rot = props.rotation ?? [0, 0, 0];
   const text =
     `HUD ${props.panelId}\n` +
@@ -55,19 +44,9 @@ export function MuxDebugHUD(props: MuxDebugHUDProps): React.ReactElement {
   const w = Math.min(0.6, props.width * 0.6);
   const h = 0.26; // tall enough for 5 lines
   return (
-    <ViroNode position={props.position}>
-      <ViroQuad width={w} height={h} materials={["vxgHudBg"]} ignoreEventHandling />
-      <ViroText
-        text={text}
-        color="#8CFF9C"
-        width={w - 0.02}
-        height={h - 0.01}
-        maxLines={6}
-        textClipMode="None"
-        position={[0, 0, 0.002] as Vec3}
-        style={{ fontSize: 11, textAlign: "left", textAlignVertical: "top", fontFamily: "Inter-Regular" }}
-        ignoreEventHandling
-      />
+    <ViroNode position={props.position} ignoreEventHandling>
+      <ViroUIPanel width={w} height={h} />
+      <PanelText text={text} width={w - 0.02} height={h - 0.02} color="#8CFF9C" />
     </ViroNode>
   );
 }

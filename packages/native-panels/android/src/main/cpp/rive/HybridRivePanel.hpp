@@ -30,7 +30,7 @@ class RiveSurfaceLink;
 class HybridRivePanel final : public HybridRivePanelSpec {
 public:
   HybridRivePanel(std::shared_ptr<VRORivePanel> panel, std::shared_ptr<RivePanelListeners> listeners,
-                  std::unique_ptr<rive::RiveSurfaceLink> link);
+                  std::unique_ptr<rive::RiveSurfaceLink> link, size_t fileBytes);
   ~HybridRivePanel() override;
 
   static Promise<std::shared_ptr<HybridRivePanelSpec>> create(const RivePanelOptions& options);
@@ -52,11 +52,17 @@ public:
   // then drops the listeners. Idempotent.
   void dispose() override;
 
+protected:
+  // VRORivePanel keeps its own copy of the loaded .riv (up to 64 MiB), which
+  // the JS heap cannot see. Reported so the GC collects unreferenced panels.
+  size_t getExternalMemorySize() noexcept override;
+
 private:
   const std::shared_ptr<VRORivePanel> _panel;
   const std::shared_ptr<RivePanelListeners> _listeners;
   const std::shared_ptr<HybridRiveViewModelInstanceSpec> _viewModel;
   std::unique_ptr<rive::RiveSurfaceLink> _link;
+  std::atomic<size_t> _fileBytes;
   std::once_flag _disposeOnce;
 };
 

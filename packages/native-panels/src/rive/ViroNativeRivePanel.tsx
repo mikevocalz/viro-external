@@ -1,4 +1,8 @@
 import * as React from "react";
+import {
+  SpatialPanel, useInsideSpatialPanel, usePanelNodeWorld, createBoardInputRouter, isUsablePanelWorld, useBoardPaperInput,
+  type BoardSurfaceGeometry, type Mat4,
+} from "@viro-external/ui";
 import { AppState } from "react-native";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
@@ -14,6 +18,8 @@ import { resolveNativeRive } from "./resolveNativeRive";
 import type { ViroNativeRivePanelProps } from "./ViroNativeRivePanelProps";
 
 type Vec3 = [number, number, number];
+const LOCAL: Vec3 = [0, 0, 0];
+const DEFAULT_POSITION: Vec3 = [0, 1.45, -2];
 
 /**
  * `ViroRivePanel` with an opt-in native route. With `nativeRive` false (the
@@ -33,30 +39,86 @@ export const ViroNativeRivePanel = React.forwardRef<
   ViroRivePanelHandle | NativeRivePanelHandle,
   ViroNativeRivePanelProps
 >(function ViroNativeRivePanel(props, ref) {
-  const { nativeRive = false, maxFrameRateHz, onNativePanelReady, onNativeStateChange, ...viroProps } = props;
+  // Inline JSX source objects often change identity when a parent mirrors
+  // onResize. Only a change to the actual file or playback options reloads it.
+  const source = React.useMemo(() => props.source, [
+    props.source?.rivBytes, props.source?.artboard, props.source?.stateMachine, props.source?.fit,
+  ]);
+  const stableProps = props.source && source ? { ...props, source } : props;
+  const {
+    card = {}, onPanelWorldChange, nativeRive = false, maxFrameRateHz,
+    onNativePanelReady, onNativeStateChange, position, rotation, input, ...surface
+  } = stableProps;
+  const nested = useInsideSpatialPanel();
+  const standalone = !nested && card !== false;
   const rive = React.useMemo(
-    () => (nativeRive && props.source !== undefined ? resolveNativeRive() : undefined),
-    [nativeRive, props.source],
+    () => (nativeRive && source !== undefined ? resolveNativeRive() : undefined),
+    [nativeRive, source],
   );
-  if (rive === undefined) {
-    return <ViroRivePanel ref={ref as React.Ref<ViroRivePanelHandle>} {...viroProps} />;
-  }
-  return <NativeRivePanelBody ref={ref as React.Ref<NativeRivePanelHandle>} rive={rive} props={props} />;
+  // Preserve the physical canvas size when the app echoes the latest card
+  // dimensions. SpatialPanel scales the existing texture and keeps its aspect.
+  const resize = React.useRef<{
+    width: number; height: number; canvasWidth: number; canvasHeight: number;
+  } | null>(null);
+  const last = resize.current;
+  const mirrored = standalone && last && last.width === props.width && last.height === props.height;
+  const width = mirrored ? last.canvasWidth : props.width;
+  const height = mirrored ? last.canvasHeight : props.height;
+  React.useEffect(() => {
+    if (!mirrored) resize.current = null;
+  }, [props.width, props.height, standalone]);
+  const trackInput = !!input && (card !== false || !input.panelWorld);
+  const { node, refresh, world } = usePanelNodeWorld(
+    trackInput || !!onPanelWorldChange, { position, rotation }, onPanelWorldChange, props.onError,
+  );
+  // Apply the authored transform once. Neither the pixel dimensions nor the
+  // producer's resource identity changes during a corner drag.
+  const panelWorld = trackInput && world !== undefined ? world : input?.panelWorld;
+  const resolvedInput = input && isUsablePanelWorld(panelWorld) ? { ...input, panelWorld } : undefined;
+  const localPosition = standalone ? LOCAL : position ?? (nested ? LOCAL : DEFAULT_POSITION);
+  const content = (
+    <ViroNode ref={node} position={localPosition} rotation={standalone ? undefined : rotation}
+      onTransformUpdate={refresh}>
+      {rive ? (
+        <NativeRivePanelBody ref={ref as React.Ref<NativeRivePanelHandle>} rive={rive} props={{ ...stableProps, width, height }}
+          world={resolvedInput?.panelWorld} />
+      ) : (
+        <ViroRivePanel ref={ref as React.Ref<ViroRivePanelHandle>} {...surface}
+          position={LOCAL} width={width} height={height} input={resolvedInput} />
+      )}
+    </ViroNode>
+  );
+  if (!standalone) return content;
+  return (
+    <SpatialPanel showPinAction={false} showCloseAction={false} {...card}
+      variant="transparent" width={width} height={height}
+      position={position ?? DEFAULT_POSITION} rotation={rotation}
+      minWidth={card.minWidth ?? Math.min(width, 0.5)}
+      onResize={(w, h) => {
+        resize.current = { width: w, height: h, canvasWidth: width, canvasHeight: height };
+        refresh?.();
+        card.onResize?.(w, h);
+      }}
+      onMoveEnd={(point) => {
+        refresh?.();
+        card.onMoveEnd?.(point);
+      }}>
+      {content}
+    </SpatialPanel>
+  );
 });
 
 type PanelState = { panel: RivePanel | null; materialReady: boolean };
 
 const NativeRivePanelBody = React.forwardRef<
   NativeRivePanelHandle,
-  { rive: NativeRiveRuntime; props: ViroNativeRivePanelProps }
->(function NativeRivePanelBody({ rive, props }, ref) {
+  { rive: NativeRiveRuntime; props: ViroNativeRivePanelProps; world?: Mat4 }
+>(function NativeRivePanelBody({ rive, props, world }, ref) {
   const {
     source,
     width,
     height,
     resolution = { width: 1024, height: 1024 },
-    position = [0, 1.45, -2.0] as Vec3,
-    rotation,
     cornerRadius = 0,
     lightingModel = "Constant",
     fallbackColor = "#ffffff",
@@ -165,35 +227,52 @@ const NativeRivePanelBody = React.forwardRef<
     }
   }, [panel, autoTick, report]);
 
-  React.useImperativeHandle(
-    ref,
-    () => {
-      const sink = panel === null ? undefined : createRivePanelPointerSink(panel, {
-        widthPx: resolution.width,
-        heightPx: resolution.height,
-      });
-      return {
-        native: true as const,
-        panel,
-        surfaceId,
-        materialName,
-        dispatchPointer: (event) => {
-          if (sink === undefined) return;
-          try {
-            sink(event);
-          } catch (error) {
-            report(error instanceof Error ? error : new Error(String(error)));
-          }
-        },
-      };
-    },
-    [panel, surfaceId, materialName, resolution.width, resolution.height, report],
-  );
+  const sink = React.useMemo(() => panel === null ? undefined : createRivePanelPointerSink(panel, {
+    widthPx: resolution.width, heightPx: resolution.height,
+  }), [panel, resolution.width, resolution.height]);
+  const dispatchPointer = React.useCallback<NativeRivePanelHandle["dispatchPointer"]>((event) => {
+    try {
+      sink?.(event);
+    } catch (error) {
+      report(error instanceof Error ? error : new Error(String(error)));
+    }
+  }, [sink, report]);
+
+  React.useImperativeHandle(ref, () => ({
+    native: true as const, panel, surfaceId, materialName, dispatchPointer,
+  }), [panel, surfaceId, materialName, dispatchPointer]);
 
   if (!materialReady) return null;
-  return (
-    <ViroNode position={position} rotation={rotation}>
-      <ViroQuad width={width} height={height} materials={[materialName]} />
-    </ViroNode>
-  );
+  if (props.input && world && panel) {
+    return <InteractiveRiveSurface width={width} height={height} materialName={materialName}
+      widthPx={resolution.width} heightPx={resolution.height} cornerRadius={cornerRadius}
+      world={world} dispatchPointer={dispatchPointer} enabled={props.input.enabled !== false}
+      resetKey={props.input.resetKey} />;
+  }
+  return <ViroQuad width={width} height={height} materials={[materialName]} highAccuracyEvents />;
 });
+
+function InteractiveRiveSurface({
+  width, height, widthPx, heightPx, materialName, cornerRadius, world, enabled, resetKey, dispatchPointer,
+}: {
+  width: number; height: number; widthPx: number; heightPx: number; materialName: string;
+  cornerRadius: number; world: Mat4; enabled: boolean; resetKey?: unknown;
+  dispatchPointer: NativeRivePanelHandle["dispatchPointer"];
+}) {
+  const router = React.useMemo(() => createBoardInputRouter(), []);
+  const geometry = React.useMemo<BoardSurfaceGeometry>(() => ({
+    widthM: width, heightM: height, widthPx, heightPx, cornerRadiusM: cornerRadius,
+    // ViroCore maps panel pixels into the artboard for contain, cover or fill.
+    // Applying fit here again would offset clicks on non-square textures.
+    boardWidth: widthPx, boardHeight: heightPx, fit: "fill",
+  }), [width, height, widthPx, heightPx, cornerRadius]);
+  const handlers = useBoardPaperInput(router, { boardWorld: world, geometry, isEnabled: enabled, resetKey });
+  React.useEffect(() => {
+    const sub = router.addOnPointerEventListener(dispatchPointer);
+    return () => sub.remove();
+  }, [router, dispatchPointer]);
+  return <ViroQuad width={width} height={height} materials={[materialName]}
+    highAccuracyEvents onClickState={handlers.onClickState} onDrag={handlers.onDrag}
+    onHover={handlers.onHover} dragPlane={handlers.dragPlane}
+    dragType={handlers.dragType} dragTransform={handlers.dragTransform} />;
+}

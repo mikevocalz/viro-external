@@ -7,11 +7,11 @@ Two renderers consume the same description:
 - **Native Viro (iOS, Android, Quest, PICO):** ViroCore renders the panel. ViroCore and any Eskiu-backed surface live on this side only.
 - **Specs:** Lens Studio renders it. ViroCore does not run on the glasses, and nothing from Eskiu, React or React Native ships in the Lens. The Lens runtime in [`lens/`](./lens) is plain Lens Studio TypeScript, and `specs:validate-lens` fails the build if any file in it imports `@viro-external/*`, `react` or `react-native`.
 
-Version `0.3.0`. Targets SPECS 27, Lens Studio 5.22.0 or later. Lens Studio Preview is the validation tier (see [Status](#status-and-what-is-not-validated)). Supported combinations are in [doc/Compatibility.md](./doc/Compatibility.md); changes since 0.2.0 are in [CHANGELOG.md](./CHANGELOG.md).
+Version `0.3.1`. Targets SPECS 27, Lens Studio 5.22.0 or later. Lens Studio Preview is the validation tier (see [Status](#status-and-what-is-not-validated)). Supported combinations are in [doc/Compatibility.md](./doc/Compatibility.md); changes since 0.2.0 are in [CHANGELOG.md](./CHANGELOG.md).
 
 ## Contents
 
-- [Before you start: what is on `main`](#before-you-start-what-is-on-main)
+- [Scene authoring on main](#scene-authoring-on-main)
 - [How it fits together](#how-it-fits-together)
 - [Prerequisites](#prerequisites)
 - [Install](#install)
@@ -27,21 +27,25 @@ Version `0.3.0`. Targets SPECS 27, Lens Studio 5.22.0 or later. Lens Studio Prev
 - [Package layout](#package-layout)
 - [References](#references)
 
-## Before you start: what is on `main`
+## Scene authoring on main
 
-The authoring input on `main` is an array of `PortableXRNode` objects from `@viro-external/xr-contract`. It is not JSX.
+For portable data, pass `PortableXRNode[]` from `@viro-external/xr-contract`. For
+JSX, use the premium components in [Viro's SPECS guide](https://github.com/mikevocalz/viro/blob/main/docs/specs-experience.md).
+The compiler reads these names before native rendering. It emits portable
+scene nodes and actions for Lens Studio.
 
-The following pieces are **not on `main`** and this README does not document them as working:
+| Component | Viro 3.5 | Lens Studio |
+| --- | --- | --- |
+| SpatialPanel | ViroUICard with one set of handles, nested ViroUIPanel | Snap Frame |
+| PanelButton | ViroUIButton | Interaction Kit target and themed face |
+| PanelText and PanelImage | ViroUIText and ViroUIImage | Lens Text and Image |
+| SpatialScrollView | ViroUIScrollView with fixed-height rows | Snap ScrollWindow |
 
-| Not on `main` | What you do instead today |
-| --- | --- |
-| A `toPortableScene` mapper from `@viro-external/ui` JSX (`SpatialPanel`, `PanelButton`, `SpatialScrollView`, ...) to portable nodes | Write `PortableXRNode[]` by hand, or build them from your own app state |
-| A `specs:scene` script that writes `generated/ViroUIScene.ts` into a Lens project | Call `ViroSpecsRuntimeHost.applySceneSnapshot()` from a Lens script you own (the Platform Lab does this) |
-| A generated scene host (`ViroGeneratedSceneHost.ts`) | Same as above |
-| Native scroll for a variable-height panel stack on Specs | Not built anywhere. There is no `scroll` node kind in the contract |
-| `worldSlot()` in `@viro-external/ui` | On `main` since PR #33. See [Three-slot workspace](#three-slot-workspace-on-specs) |
-
-If you are on a branch that adds these, its own README takes precedence.
+Keep raw ViroUI JSX and Rive textures in the Viro renderer. The compiler
+does not translate arbitrary React components. For a Lens, use registered
+assets and the portable interaction and presentation APIs. [Wearable UI](doc/WearableUIParity.md)
+lists the matching controls. `worldSlot()` in `@viro-external/ui` computes
+the shared workspace positions.
 
 ## How it fits together
 
@@ -362,7 +366,7 @@ Not validated:
 
 - **Any physical Spectacles run:** optics, readability, hand tracking, depth and semantic surfaces, outdoor GPS, networking, thermals, battery, frame pacing, memory, multi-device co-location.
 - **Performance:** the recorded Preview traces are per-section editor timings, not device FPS.
-- **JSX to Specs:** no mapper, generator or generated host exists on `main` (see [Before you start](#before-you-start-what-is-on-main)).
+- **JSX to Specs:** no mapper, generator or generated host exists on `main` (see [Before you start](#scene-authoring-on-main)).
 - **Scrolling:** no portable scroll node, and no native scroll for variable-height panel stacks.
 - **Yaw-to-quaternion conversion** in the three-slot example: written from the code, not run.
 - **`lens/` type safety outside Lens Studio:** `typecheck` does not cover these files. They are checked only when Lens Studio compiles them.

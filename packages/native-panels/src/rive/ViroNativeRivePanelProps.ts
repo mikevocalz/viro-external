@@ -1,3 +1,4 @@
+import type { Mat4, SpatialPanelProps } from "@viro-external/ui";
 import type { ViroRivePanelProps } from "@reactvision/react-viro";
 import type { ViroNativeRivePanel } from "./ViroNativeRivePanel";
 import type { RivePanel } from "../specs/RivePanel.nitro";
@@ -9,6 +10,19 @@ import type { RivePanelState } from "../specs/RivePanelState";
  */
 export type ViroNativeRivePanelProps = ViroRivePanelProps & {
   /**
+   * Standalone panels use ViroUI's bottom bar and four corner handles.
+   * Set false for a raw surface in an externally managed scene. Inside
+   * SpatialPanel the parent already owns the handles and these options.
+   */
+  card?: false | Pick<SpatialPanelProps,
+    "title" | "subtitle" | "showPinAction" | "showCloseAction" | "headerActions" |
+    "onClose" | "onPinnedChange" | "defaultPinned" | "movable" | "resizable" |
+    "onMoveStart" | "onMove" | "onMoveEnd" | "onResize" | "minWidth" | "tag" |
+    "snapTo" | "snapOnRelease" | "snapDistanceM" | "snapOptions" | "worldOrigin" | "onSnap"
+  >;
+  /** The rendered artboard transform for an external pen or ray input router. */
+  onPanelWorldChange?: (world: Mat4) => void;
+  /**
    * Draw with ViroCore's `VRORivePanel` (ADR 0001 route B1) instead of
    * `ViroRivePanel`'s nitro-canvas-in-Vision runtime. Default false.
    *
@@ -16,8 +30,8 @@ export type ViroNativeRivePanelProps = ViroRivePanelProps & {
    * {@linkcode RivePanel.isAvailable} is true (Android arm64-v8a); otherwise
    * `ViroRivePanel` renders, unchanged. Rollback is setting it back to false.
    *
-   * Native-route gaps today: `init` and `input` are not used (send pointer
-   * input through the handle's `dispatchPointer`), `onRuntimeReady` is not
+   * Supply `input` to route scene hits automatically or use the handle's
+   * `dispatchPointer` for an external router. `onRuntimeReady` is not
    * called (use `onNativePanelReady`), and `enum` and `color` bindings are
    * reported through `onError` and skipped.
    */

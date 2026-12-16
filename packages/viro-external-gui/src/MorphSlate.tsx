@@ -10,8 +10,9 @@
 // component never types a world coordinate. All sizes come from config tokens.
 
 import React, { useMemo } from "react";
-import { ViroAnimations, ViroGeometry, ViroMaterials, ViroNode, ViroQuad, ViroText } from "@reactvision/react-viro";
+import { ViroAnimations, ViroGeometry, ViroMaterials, ViroNode } from "@reactvision/react-viro";
 import type { Vec3 } from "react-native-viro-mux";
+import { PanelButton, PanelText } from "@viro-external/ui";
 import defaults from "../config/defaults.json";
 import { roundedPlateBuffers } from "./roundedPlate";
 import { FluentMaterials, registerFluentMaterials } from "./materials";
@@ -153,49 +154,13 @@ export function MorphSlate(props: MorphSlateProps): React.ReactElement {
         >
           {/* Header: title + expand-width toggle + close */}
           {title !== undefined ? (
-            <ViroText
-              text={title}
-              color="#EDEDF2"
-              width={WIDE.width * 0.7}
-              height={0.12}
-              position={[-(WIDE.width / 2) + 0.14, headerY, 0.002]}
-              style={{ textAlign: "left", textAlignVertical: "center", fontWeight: "600" }}
-            />
+            <PanelText text={title} color="#EDEDF2" width={WIDE.width * 0.7}
+              height={0.12} weight="600" position={[-WIDE.width * 0.09, headerY, 0.002]} />
           ) : null}
-
-          <ViroNode
-            position={[WIDE.width / 2 - btn * 2.4, headerY, 0.002]}
-            dragType={"Gizmo" as never}
-            onDrag={() => {}}
-            onClick={onToggleWide}
-          >
-            <ViroQuad width={btn} height={btn} materials={[HEADER_MAT]} />
-            <ViroText
-              text={isWide ? "▷◁" : "◁▷"}
-              color="#EDEDF2"
-              width={btn}
-              height={btn}
-              position={[0, 0, 0.001]}
-              style={{ textAlign: "center", textAlignVertical: "center" }}
-            />
-          </ViroNode>
-
-          <ViroNode
-            position={[WIDE.width / 2 - btn, headerY, 0.002]}
-            dragType={"Gizmo" as never}
-            onDrag={() => {}}
-            onClick={onCollapse}
-          >
-            <ViroQuad width={btn} height={btn} materials={[HEADER_MAT]} />
-            <ViroText
-              text="✕"
-              color="#EDEDF2"
-              width={btn}
-              height={btn}
-              position={[0, 0, 0.001]}
-              style={{ textAlign: "center", textAlignVertical: "center" }}
-            />
-          </ViroNode>
+          <PanelButton label={isWide ? "▷◁" : "◁▷"} width={btn} height={btn}
+            tone="secondary" position={[WIDE.width / 2 - btn * 2.4, headerY, 0.002]} onPress={onToggleWide} />
+          <PanelButton label="✕" width={btn} height={btn} tone="danger"
+            position={[WIDE.width / 2 - btn, headerY, 0.002]} onPress={onCollapse} />
 
           {/* Scrollable content — managed component, never hand-rolled. */}
           <ScrollPanel3D

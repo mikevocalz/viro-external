@@ -1,6 +1,9 @@
-const { withAndroidManifest, withAppBuildGradle } = require('@expo/config-plugins');
+const { withAndroidManifest, withAppBuildGradle, withGradleProperties } = require('@expo/config-plugins');
 
-const DEFAULT_VERSION = '1.0.1';
+const DEFAULT_VERSION = '1.1.0';
+// Read by android/build.gradle: compile the Mock Device Kit bridge only when the
+// app ships mwdat-mockdevice.
+const MOCK_DEVICE_PROPERTY = 'viroExternal.metaWearables.mockDevice';
 const VALID_MODULES = new Set([
   'core',
   'camera',
@@ -57,6 +60,18 @@ module.exports = function withMetaWearables(config, props = {}) {
 
   config = withAppBuildGradle(config, (cfg) => {
     cfg.modResults.contents = addDependencies(cfg.modResults.contents, modules, version);
+    return cfg;
+  });
+
+  config = withGradleProperties(config, (cfg) => {
+    cfg.modResults = cfg.modResults.filter(
+      (item) => !(item.type === 'property' && item.key === MOCK_DEVICE_PROPERTY)
+    );
+    cfg.modResults.push({
+      type: 'property',
+      key: MOCK_DEVICE_PROPERTY,
+      value: String(modules.includes('mockdevice')),
+    });
     return cfg;
   });
 

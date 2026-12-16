@@ -1,16 +1,14 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { ViroNode, ViroQuad } from "@reactvision/react-viro";
+import { ViroNode, ViroQuad, ViroUICard } from "@reactvision/react-viro";
 import {
   resolveQuickDrawSurfaceIdentity,
   type NativeQuickDrawSpatialAdapter,
   type QuickDrawPointerEvent,
   type QuickDrawSpatialSurfaceConfig,
 } from "@viro-external/xr-contract";
-import { MovableNode } from "@viro-external/core";
 import type { MovableProps, Vec3 } from "@viro-external/core";
-import { PremiumMaterials, registerPremiumMaterials } from "./materials";
 import type { BoardSurfaceGeometry, Mat4 } from "./quickdraw-input/board-geometry";
 import type { BoardInputRouter } from "./quickdraw-input/BoardInputRouter";
 import { createBoardInputRouter } from "./quickdraw-input/createBoardInputRouter";
@@ -32,10 +30,7 @@ export type QuickDrawSpatialSurfaceProps = MovableProps & {
   parentWorld?: Mat4;
   /** Corner radius in metres, for hit testing. @default 0 */
   cornerRadiusM?: number;
-  /**
-   * When `interactive`, the board moves by a grip below it, never by
-   * dragging the paper. @default PremiumMaterials.rail
-   */
+  /** @deprecated The ViroUICard theme supplies the grab bar. */
   gripMaterial?: string;
   interactive?: boolean;
   /** Change on tracking loss, focus loss or owner change to cancel in-flight strokes. */
@@ -44,9 +39,6 @@ export type QuickDrawSpatialSurfaceProps = MovableProps & {
   onPointer?: (event: QuickDrawPointerEvent) => void;
   children?: React.ReactNode;
 };
-
-const GRIP_HEIGHT_M = 0.09;
-const GRIP_GAP_M = 0.03;
 
 type MaterialState = { materialName: string };
 const PLACEHOLDER = "quickdraw_spatial_placeholder";
@@ -71,10 +63,7 @@ export function QuickDrawSpatialSurface({
   scale,
   parentWorld,
   cornerRadiusM = 0,
-  gripMaterial,
   movable = true,
-  dragType,
-  dragPlane,
   onMoveStart,
   onMove,
   onMoveEnd,
@@ -99,8 +88,8 @@ export function QuickDrawSpatialSurface({
   const materialName = useStore(materialStore, (s) => s.materialName);
 
   const config = useMemo<QuickDrawSpatialSurfaceConfig>(
-    () => ({ width, height, pageWidth, pageHeight, interactive, drag: { enabled: movable } }),
-    [height, interactive, movable, pageHeight, pageWidth, width],
+    () => ({ width, height, pageWidth, pageHeight, interactive, drag: { enabled: false } }),
+    [height, interactive, pageHeight, pageWidth, width],
   );
 
   const onPointerRef = useRef(onPointer);
@@ -152,43 +141,24 @@ export function QuickDrawSpatialSurface({
   const paperInput = useBoardPaperInput(router, {
     geometry,
     boardWorld: pose.boardWorld,
-    isEnabled: interactive,
+    isEnabled: interactive && pose.tracking,
     resetKey: inputResetKey,
   });
 
-  const showGrip = interactive && movable;
-  const grip = gripMaterial ?? PremiumMaterials.rail;
-  if (showGrip && gripMaterial === undefined) registerPremiumMaterials();
-
+  const paper = (
+    <ViroQuad width={width} height={height} materials={[materialName]} {...(interactive ? paperInput : {})}>
+      {children}
+    </ViroQuad>
+  );
   return (
-    <MovableNode
-      movable={movable}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      position={pose.position}
-      onMoveStart={pose.onMoveStart}
-      onMove={onMove}
-      onMoveEnd={pose.onMoveEnd}
-    >
-      <ViroNode rotation={rotation} scale={scale}>
-        {interactive ? (
-          <ViroQuad width={width} height={height} materials={[materialName]} {...paperInput}>
-            {children}
-          </ViroQuad>
-        ) : (
-          <ViroQuad width={width} height={height} materials={[materialName]}>
-            {children}
-          </ViroQuad>
-        )}
-        {showGrip ? (
-          <ViroQuad
-            width={width * 0.54}
-            height={GRIP_HEIGHT_M}
-            position={[0, -(height / 2 + GRIP_GAP_M + GRIP_HEIGHT_M / 2), 0]}
-            materials={[grip]}
-          />
-        ) : null}
-      </ViroNode>
-    </MovableNode>
+    <ViroNode ref={pose.node} onTransformUpdate={pose.refresh} position={pose.position} rotation={rotation} scale={scale}>
+      {pose.nested ? paper : (
+        <ViroUICard width={width} height={height} background={false} billboard={false}
+          movable={movable} resizable={false} controlledPosition
+          onMoveStart={pose.onMoveStart} onMove={onMove} onMoveEnd={pose.onMoveEnd}>
+          {paper}
+        </ViroUICard>
+      )}
+    </ViroNode>
   );
 }

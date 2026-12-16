@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ViroGeometry, ViroNode } from "@reactvision/react-viro";
+import { ViroGeometry, ViroNode, ViroUI, ViroPolygon } from "@reactvision/react-viro";
 import { ClippedImage3D } from "./ClippedImage3D";
 import type { Vec3 } from "react-native-viro-mux";
 import { roundedPlateBuffers } from "./roundedPlate";
@@ -37,7 +37,7 @@ export function UserAccountPanel(props: UserAccountPanelProps): React.ReactEleme
   registerCyberTheme();
   const [hovered, setHovered] = useState(false);
 
-  const plate = useMemo(() => roundedPlateBuffers(W, H, H * 0.28, 12), []);
+  const plate = useMemo(() => ViroUI.roundedRect(W, H, H * 0.28), []);
   const edge = useMemo(() => roundedPlateBuffers(W + 0.008, H + 0.008, H * 0.3, 12), []);
   const avRing = useMemo(() => annularArcOutlineBuffers(AV * 0.52, AV * 0.6, 0, 360, 40), []);
 
@@ -62,9 +62,7 @@ export function UserAccountPanel(props: UserAccountPanelProps): React.ReactEleme
         position={[0, 0, -0.003]} ignoreEventHandling
       />
       {/* Dark chrome plate — also the hover surface. */}
-      <ViroGeometry
-        vertices={plate.vertices} normals={plate.normals} texcoords={plate.texcoords}
-        triangleIndices={plate.triangleIndices}
+      <ViroPolygon vertices={plate} holes={[]} highAccuracyEvents
         materials={[hovered ? CyberTheme.plateHover : CyberTheme.plate]}
         onHover={(h: boolean) => setHovered(h)}
       />

@@ -1,10 +1,13 @@
 import React from "react";
-import { ViroSlate } from "@viro-external/core";
-import { MovableNode, type MovableProps, type Vec3 } from "react-native-viro-mux";
+import { SpatialPanel } from "@viro-external/ui";
+import type { MovableProps, Vec3 } from "react-native-viro-mux";
 import { MovablePanelContext } from "./MovablePanelContext";
 import { PlanePanel, type PlanePanelProps } from "./PlanePanel";
 
 export interface TouchHolographicMenuProps extends MovableProps {
+  resizable?: boolean;
+  minWidth?: number;
+  onResize?: (width: number, height: number) => void;
   /** Grid layout for the buttons. */
   columns?: PlanePanelProps["columns"];
   rows?: PlanePanelProps["rows"];
@@ -15,7 +18,7 @@ export interface TouchHolographicMenuProps extends MovableProps {
   backplateWidth?: number;
   backplateHeight?: number;
   backplatePadding?: number;
-  /** Title shown on the grab bar. */
+  /** Title shown in the header. */
   title?: string;
   position?: Vec3;
   rotation?: Vec3;
@@ -25,7 +28,7 @@ export interface TouchHolographicMenuProps extends MovableProps {
 
 /**
  * MRTK-style near menu: glass backplate hosting a PlanePanel grid of buttons,
- * with a title-bar grab bar as the ONLY movable handle. Per PROMPT-5's container
+ * with a shared ViroUI card and its grab bar. Per the container
  * rule, child buttons inside this menu never drag loose — MovablePanelContext
  * disables their own `movable`.
  */
@@ -42,12 +45,12 @@ export function TouchHolographicMenu(props: TouchHolographicMenuProps): React.Re
     rotation,
     scale,
     movable,
-    dragType,
-    dragPlane,
-    axisLock,
     onMoveStart,
     onMove,
     onMoveEnd,
+    resizable,
+    minWidth,
+    onResize,
     pinchToScale,
     children,
   } = props;
@@ -58,26 +61,26 @@ export function TouchHolographicMenu(props: TouchHolographicMenuProps): React.Re
   const backplateHeight = props.backplateHeight ?? gridHeight + backplatePadding * 2;
 
   return (
-    <MovableNode
-      movable={movable}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
+    <SpatialPanel
+      width={backplateWidth}
+      height={backplateHeight}
+      variant="glass"
+      title={title}
+      showPinAction={false}
+      showCloseAction={false}
+      rotation={rotation}
+      tag={props.tag}
+      movable={movable ?? true}
       onMoveStart={onMoveStart}
       onMove={onMove}
       onMoveEnd={onMoveEnd}
-      pinchToScale={pinchToScale}
+      resizable={resizable ?? pinchToScale}
+      minWidth={minWidth}
+      onResize={onResize}
       position={position}
       scale={scale}
     >
-      <MovablePanelContext.Provider value={!!movable}>
-        <ViroSlate
-          title={title}
-          widthMeters={backplateWidth}
-          heightMeters={backplateHeight}
-          variant="glass"
-          rotation={rotation}
-        />
+      <MovablePanelContext.Provider value={movable ?? true}>
         <PlanePanel
           columns={columns}
           rows={rows}
@@ -88,6 +91,6 @@ export function TouchHolographicMenu(props: TouchHolographicMenuProps): React.Re
           {children}
         </PlanePanel>
       </MovablePanelContext.Provider>
-    </MovableNode>
+    </SpatialPanel>
   );
 }

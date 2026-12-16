@@ -1,11 +1,12 @@
 {
   "name": "@viro-external/gui",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Legacy GUI compatibility package. New premium spatial UI lives in @viro-external/ui.",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "files": [
     "src",
+    "assets",
     "config",
     "doc"
   ],
@@ -13,24 +14,24 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@reactvision/react-viro": ">=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
     "@viro-external/core": "workspace:*",
     "@viro-external/ui": "workspace:*",
     "react": ">=19.3.0 <20.0.0",
-    "react-native": ">=0.88.0-rc.0 <0.89.0",
+    "react-native": ">=0.88.0 <0.90.0",
     "react-native-viro-mux": "workspace:*",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@reactvision/react-viro": ">=3.3.0 <4.0.0 || >=3.3.0-moyo.0 <4.0.0",
-    "@types/react": "19.3.3",
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
+    "@types/react": "19.3.4",
     "@viro-external/core": "workspace:*",
     "@viro-external/ui": "workspace:*",
-    "lucide-static": "1.82.0",
+    "lucide-static": "1.93.0",
     "react": "19.3.0",
-    "react-native": "0.88.1",
+    "react-native": "0.89.1",
     "react-native-viro-mux": "workspace:*",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "typescript": "7.0.2",
     "zustand": "5.1.0"
   }

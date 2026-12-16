@@ -21,7 +21,7 @@ test('private jobs require canonical repo, main and push/manual events', () => {
   assert.doesNotMatch(workflow, /contents: write|git push|git commit|pull_request_target/);
 });
 test('all callers are read-only and pass only secrets: inherit', () => {
-  for (const file of ['premium-stack.yml', 'viro3-expo58-refresh.yml', 'xr-platform-validation.yml']) {
+  for (const file of ['premium-stack.yml', 'viro3-expo59-refresh.yml', 'xr-platform-validation.yml']) {
     const text = read(`.github/workflows/${file}`);
     assert.match(text, /pull_request:/);
     assert.match(text, /contents: read/);
@@ -35,16 +35,16 @@ test('all callers are read-only and pass only secrets: inherit', () => {
   }
 });
 
-test('private Viro checkout pins the same 3.3 source as the access probe', () => {
+test('private Viro checkout pins the same 3.5 source as the access probe', () => {
   const action = read('.github/actions/checkout-viro/action.yml');
   const probe = read('scripts/ci/check-viro-access.mjs');
   const match = action.match(/ref: ([a-f0-9]{40})/);
   assert.ok(match, 'private checkout must pin a full SHA');
   assert.ok(probe.includes(`VIRO_REVISION = '${match[1]}'`), 'credential probe must check the exact same revision');
-  assert.match(action, /Expected Viro 3\.3\.0 fork/);
+  assert.match(action, /Expected Viro 3\.5\.0 fork/);
 });
 
-test('local Viro and ViroCore 3.3 source pins match the protected checkout', () => {
+test('local Viro and ViroCore 3.5 source pins match the protected checkout', () => {
   const action = read('.github/actions/checkout-viro/action.yml');
   const sync = read('scripts/sync-viro-3-1.sh');
   const match = action.match(/ref: ([a-f0-9]{40})/);

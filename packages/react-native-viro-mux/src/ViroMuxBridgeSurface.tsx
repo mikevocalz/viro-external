@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { NativeModules } from "react-native";
-import { ViroGeometry, ViroQuad } from "@reactvision/react-viro";
+import { ViroGeometry, ViroNode, ViroQuad } from "@reactvision/react-viro";
 import { buildCurvedMesh } from "./ViroMuxSurface";
 import defaults from "../config/defaults.json";
 import type { ExternalTextureHandle, MovableProps, Vec3 } from "./contract";
@@ -272,6 +272,11 @@ export function ViroMuxBridgeSurface(props: ViroMuxBridgeSurfaceProps): React.Re
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paused, loop, muted]);
 
+  // An embedded surface inherits its dock's card without another gesture wrapper.
+  const mesh = <CurvedVideoMesh width={width} height={height} curvature={curvature} materialName={materialName} />;
+  if (!movable && !pinchToScale) {
+    return <ViroNode viroTag={tag} position={position} scale={scale}>{mesh}</ViroNode>;
+  }
   return (
     <MovableNode
       movable={movable}
@@ -286,7 +291,7 @@ export function ViroMuxBridgeSurface(props: ViroMuxBridgeSurfaceProps): React.Re
       position={position}
       scale={scale}
     >
-      <CurvedVideoMesh width={width} height={height} curvature={curvature} materialName={materialName} />
+      {mesh}
     </MovableNode>
   );
 }

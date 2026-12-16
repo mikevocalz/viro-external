@@ -1,9 +1,9 @@
 import type { PortableXRNode } from "@viro-external/xr-contract";
-import { compileSpecsScene, type SpecsSceneSnapshot } from "./index.js";
+import { compileSpecsScene, type SpecsSceneSnapshot } from "./index";
 import {
   compileSpecsPolyline,
   type SpecsVolumetricLinePlan,
-} from "./navigation.js";
+} from "./navigation";
 
 type Vec3 = [number, number, number];
 type Quat = [number, number, number, number];

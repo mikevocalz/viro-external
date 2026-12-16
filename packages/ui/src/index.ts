@@ -1,7 +1,9 @@
+export { usePanelNodeWorld } from "./usePanelNodeWorld";
 export { registerPanelSurfaceMaterial } from "./materials";
 
 export {
   SpatialPanel,
+  useInsideSpatialPanel,
   type SpatialPanelProps,
   type SpatialPanelShape,
   type SpatialPanelVariant,
@@ -126,6 +128,7 @@ export {
   composeNodeWorld,
   IDENTITY_MAT4,
   invertAffine,
+  isUsablePanelWorld,
   mapWorldPointToBoard,
   multiplyMat4,
   paperRectInQuad,

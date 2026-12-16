@@ -6,7 +6,8 @@ import {
   ViroMaterials,
   ViroNode,
 } from "@reactvision/react-viro";
-import { MovableNode, type Vec3 } from "react-native-viro-mux";
+import type { Vec3 } from "react-native-viro-mux";
+import { PanelLayout } from "./PanelLayout";
 import { roundedPlateBuffers, type PlateBuffers } from "./roundedPlate";
 import { CyberTheme, registerCyberTheme } from "./cyberTheme";
 import { annularArcBuffers, annularArcOutlineBuffers } from "./annularArc";
@@ -354,7 +355,10 @@ export function RadialMenu3D(props: RadialMenu3DProps): React.ReactElement {
   }, [menuId, onOpen, onClose]);
 
   return (
-    <MovableNode
+    <PanelLayout
+      width={radius * 2 + 0.06}
+      height={radius * 2 + 0.22}
+      resizable
       movable={!pinned}
       tag={menuId}
       position={position}
@@ -422,6 +426,6 @@ export function RadialMenu3D(props: RadialMenu3DProps): React.ReactElement {
         <LucideIcon name="pin" size={0.024} position={[0, 0, 0.005]} opacity={pinned ? 1 : 0.01} />
         <LucideIcon name="pin-off" size={0.024} position={[0, 0, 0.006]} opacity={pinned ? 0.01 : 1} />
       </ViroNode>
-    </MovableNode>
+    </PanelLayout>
   );
 }

@@ -4,10 +4,10 @@ Runtime policy for putting heavy spatial work in the right place without duplica
 
 ## Baseline
 
-Peer versions pinned on 2026-11-27 (published on npm; not yet run together on a device):
+Peer versions pinned on 2026-12-16 (published on npm; not yet run together on a device):
 
-- `react-native-worklets` 0.13.0 (the version Expo SDK 58 bundles)
-- `react-native-webgpu` 0.26.0 (its own peers add `react-native-reanimated` >= 4.2.1)
+- `react-native-worklets` 0.14.1 (the version Expo SDK 59 bundles)
+- `react-native-webgpu` 0.28.0 (its own peers add `react-native-reanimated` >= 4.2.1)
 - `typegpu` 0.12.12
 - `@typegpu/react` 0.12.4 (needs `typegpu` ^0.12.11)
 

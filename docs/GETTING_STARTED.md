@@ -17,13 +17,13 @@ mkdir -p spatial-dev
 cd spatial-dev
 git clone https://github.com/mikevocalz/viro-external.git
 cd viro-external
-bash scripts/sync-viro-3-1.sh   # clones or safely fast-forwards sibling 3.3 source repos
+bash scripts/sync-viro-3-1.sh   # clones or safely fast-forwards sibling 3.5 source repos
 corepack enable
 corepack prepare pnpm@12.23.0 --activate
 pnpm install --frozen-lockfile --strict-peer-dependencies=false
 ```
 
-The helper fetches `main` but checks out the **exact, validated Viro 3.3.0 (`3.3.0-moyo.1`) and ViroCore 3.3.0 commits** in detached mode. It refuses dirty, divergent or unexpectedly newer local checkouts rather than replacing work. Re-run it safely to restore the matched pair; advancing a source version requires coordinated binary/ABI verification. CI uses its own pinned Viro SHA for reproducibility. The fork's GitHub default branch is `main` (as it is for nitro-canvas-in-Vision), but `main` moves ahead of the validated pin, so an unqualified `git clone` of Viro alone is not sufficient. `pnpm-workspace.yaml` overrides `@reactvision/react-viro` to `link:../viro`, so a normal `git clone` without the explicit checkout silently picks the wrong renderer. Keep ViroCore alongside it for the matched native rebuild; merely checking out the 3.3 source does **not** update the compiled Viro AAR, iOS/visionOS frameworks, or web/WASM renderer. The repo requires Node >=22.13; CI uses Node 24 and Expo SDK 58 / React Native 0.88. Avoid npm `latest` on React Native independently of Expo's compatibility line.
+The helper fetches `main` but checks out the **pinned Viro 3.5.0 (`3.5.0-moyo.1`) and ViroCore 3.5.0 commits** in detached mode. It refuses dirty or divergent checkouts. A clean main branch that already contains the pinned commit can switch to it without losing the branch. Re-run it safely to restore the matched pair; advancing a source version requires coordinated binary/ABI verification. CI uses its own pinned Viro SHA for reproducibility. The fork's GitHub default branch is `main` (as it is for nitro-canvas-in-Vision), but `main` moves ahead of the validated pin, so an unqualified `git clone` of Viro alone is not sufficient. `pnpm-workspace.yaml` overrides `@reactvision/react-viro` to `link:../viro`, so a normal `git clone` without the explicit checkout silently picks the wrong renderer. Keep ViroCore alongside it for the matched native rebuild; merely checking out the 3.5 source does **not** update the compiled Viro AAR, iOS/visionOS frameworks, or web/WASM renderer. The repo requires Node >=22.13; CI uses Node 24 and Expo SDK 59 / React Native 0.89.1. Avoid npm `latest` on React Native independently of Expo's compatibility line.
 
 Viro does not commit `dist/`, and its package `types` entry points there. Build the declarations once per Viro checkout, then move Viro's own `node_modules` aside so the link below resolves React types from this workspace only. Without the build, TypeScript falls back to Viro's `index.ts` and reports thousands of errors from the fork source under this repository's stricter options.
 
@@ -31,22 +31,24 @@ Viro does not commit `dist/`, and its package `types` entry points there. Build 
 (cd ../viro && npm ci --ignore-scripts --no-audit --no-fund && npm run build && mv node_modules ../viro-build-node_modules)
 ```
 
-Then hydrate React type resolution as CI does:
+Link the workspace React runtime and restore the fork's locked Zustand package. Viro's canvas and Rive components use Zustand at runtime. Copying the package keeps its hooks on the same React instance as the scene.
 
 ```sh
 mkdir -p ../viro/node_modules/@types
 ln -sfn "$PWD/packages/media/node_modules/react" ../viro/node_modules/react
 ln -sfn "$PWD/packages/media/node_modules/react-native" ../viro/node_modules/react-native
 ln -sfn "$PWD/packages/media/node_modules/@types/react" ../viro/node_modules/@types/react
+cp -R ../viro-build-node_modules/zustand ../viro/node_modules/
 ```
 
-Do this only in a dedicated source-workspace checkout, not over an independently configured production application's dependencies. This is type resolution, not proof that native libraries are linked.
+Use a dedicated source workspace for these steps. Native applications must also link the appropriate renderer. The fallback Rive runtime requires `nitro-canvas-in-Vision`. See the [Rive integration guide](guides/native-rive-panels.md).
 
 ## 3. Verify before integrating an application
 
 ```sh
 pnpm typecheck
 pnpm test:rive-contract
+pnpm --filter @viro-external/native-panels test
 pnpm test:workspace-surface
 pnpm check:metro
 pnpm --filter @viro-external/ui test:world-slot
@@ -71,7 +73,7 @@ Do not deep-import implementation files in application code. Tests in this repos
 
 | Symptom | Check first |
 | --- | --- |
-| `ViroExternalVideo` or `ViroExternalVideoProps` is missing | Confirm the sibling Viro commit and root override. The fork must expose the specific 3.3.0-moyo renderer APIs; do not substitute a public npm package older than 3.3.0. Do not hide the error with casts or ambient stubs. |
+| `ViroExternalVideo` or `ViroExternalVideoProps` is missing | Confirm the sibling Viro commit and root override. The fork must expose the specific 3.5.0-moyo renderer APIs; do not substitute a public npm package older than 3.5.0. Do not hide the error with casts or ambient stubs. |
 | Every surface remains in one app window | Check the runtime capability report, host configuration, window budget, and fallback entries. A scene panel is not a promoted native window. |
 | `snapTo` throws | Supply `SpatialWorkspaceFrame` or `worldOrigin`; do not put two world-transform owners around a panel. |
 | Workspace moves unexpectedly | Capture a settled origin; use a new key only when recentering. Unpinned panels billboard their orientation, not their world-space position. |

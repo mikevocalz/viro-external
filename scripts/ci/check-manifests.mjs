@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, normalize, relative } from 'node:path';
 import { VIRO_REVISION } from './check-viro-access.mjs';
 
 /** Read one package manifest; invalid JSON is a validation failure.
@@ -16,12 +16,14 @@ const VIRO_FORK_VERSIONS = {
   '8075d97bb3584a04a76a0cda7846dfe5fc2ae483': '3.1.0-moyo.0',
   '86b989271bdb6d28c5e5be4baa45e6034d1c1318': '3.3.0-moyo.0',
   'baa1a3787a80b61d15b3b07cb9b9d22ada359705': '3.3.0-moyo.1',
+  '5fff03b6f92001a58f28d87b3958eab849c9c105': '3.5.0-moyo.1',
+  'be6b44b9eb565f785b50bbfdf45713e181c618f6': '3.5.0-moyo.0',
 };
-// Versions the peer range must accept: stock ReactVision 3.3.0 from npm and
-// the fork's 3.3.0 sync. Older stock and fork builds must be rejected, so an
-// app cannot resolve a Viro that predates the 3.3.0 API this repo targets.
-const ACCEPTED_VIRO = ['3.3.0', '3.3.0-moyo.0'];
-const REJECTED_VIRO = ['3.0.1', '3.0.2', '3.0.3', '3.1.0-moyo.0', '3.2.0'];
+// Versions the peer range must accept: stock ReactVision 3.5.0 from npm and
+// the fork's 3.5.0 sync. Older stock and fork builds must be rejected, so an
+// app cannot resolve a Viro that predates the 3.5.0 API this repo targets.
+const ACCEPTED_VIRO = ['3.5.0', '3.5.0-moyo.0', '3.5.0-moyo.1'];
+const REJECTED_VIRO = ['3.0.1', '3.0.2', '3.0.3', '3.1.0-moyo.0', '3.2.0', '3.3.0', '3.3.0-moyo.3', '3.4.0', '3.4.0-moyo.0'];
 // Agent instruction files stay in the repo and out of every published tarball.
 const AGENT_FILES = new Set(['AGENTS.md', 'CLAUDE.md', 'TASKS.md']);
 
@@ -102,6 +104,42 @@ function publishedAgentFiles(dir, files) {
   return found;
 }
 
+/** Find relative imports in a package's shipped source that point at a path
+ * its `files` allowlist leaves out, such as an asset folder. Metro bundles
+ * src/ straight from the tarball, so such an import breaks every app build.
+ * @param {string} dir Package directory.
+ * @param {string[]} files The manifest's `files` entries.
+ * @returns {string[]} `file -> specifier` for each unshipped target.
+ */
+function unshippedImports(dir, files) {
+  const roots = files.filter((entry) => !entry.startsWith('!')).map((entry) => normalize(entry.replace(/\/$/, '')));
+  // `!` entries use npm's glob syntax; `*` and `**` are all this repo uses.
+  const excluded = files.filter((entry) => entry.startsWith('!')).map((entry) => new RegExp(
+    `^${entry.slice(1).replace(/\/$/, '').replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*')}(?:/|$)`,
+  ));
+  const isExcluded = (rel) => excluded.some((pattern) => pattern.test(rel));
+  const shipped = (rel) => rel === 'package.json' || (!isExcluded(rel) && roots.some((root) => rel === root || rel.startsWith(`${root}/`)));
+  const specifier = /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)["'](\.{1,2}\/[^"']+)["']/gm;
+  const found = [];
+  const walk = (rel) => {
+    const abs = join(dir, rel);
+    if (!existsSync(abs)) return;
+    if (isExcluded(rel)) return;
+    if (statSync(abs).isDirectory()) {
+      if (basename(rel) === 'node_modules') return;
+      for (const child of readdirSync(abs)) walk(join(rel, child));
+      return;
+    }
+    if (!/\.(?:tsx?|jsx?|mjs|cjs)$/.test(rel) || rel.endsWith('.d.ts')) return;
+    for (const match of readFileSync(abs, 'utf8').matchAll(specifier)) {
+      const target = relative(dir, join(dir, dirname(rel), match[1]));
+      if (target.startsWith('..') || !shipped(target)) found.push(`${rel} -> ${match[1]}`);
+    }
+  };
+  for (const root of roots) walk(root);
+  return found;
+}
+
 const viroForkVersion = VIRO_FORK_VERSIONS[VIRO_REVISION];
 if (!viroForkVersion) {
   throw new Error(`scripts/ci/check-viro-access.mjs pins Viro ${VIRO_REVISION}; add the version it declares to VIRO_FORK_VERSIONS`);
@@ -135,6 +173,8 @@ for (const entry of readdirSync('packages', { withFileTypes: true })) {
     if (!Array.isArray(pkg.files)) throw new Error(`${path}: publishable package needs a files allowlist`);
     const leaked = publishedAgentFiles(`packages/${entry.name}`, pkg.files);
     if (leaked.length > 0) throw new Error(`${path}: files allowlist publishes ${leaked.join(', ')}`);
+    const missing = unshippedImports(`packages/${entry.name}`, pkg.files);
+    if (missing.length > 0) throw new Error(`${path}: shipped source imports files the allowlist leaves out: ${missing.join(', ')}`);
   }
   if (existsSync(`packages/${entry.name}/nitrogen/generated`)) {
     nitroPackages += 1;
@@ -164,7 +204,7 @@ for (const version of ACCEPTED_VIRO) {
 }
 for (const version of REJECTED_VIRO) {
   if (satisfies(version, viroRange)) {
-    throw new Error(`@reactvision/react-viro range "${viroRange}" accepts ${version}, which predates the 3.3.0 API`);
+    throw new Error(`@reactvision/react-viro range "${viroRange}" accepts ${version}, which predates the 3.5.0 API`);
   }
 }
 // CI links the fork at VIRO_REVISION through the link:../viro override, so the
@@ -178,4 +218,12 @@ if (/^---$/m.test(readFileSync('pnpm-lock.yaml', 'utf8'))) {
 }
 if (nitroPackages === 0) throw new Error('no package has nitrogen/generated; the Nitro peer check ran on nothing');
 console.log(`${names.size} unique package manifests checked; premium runtime manifests are Nitro/Mux-free; ${nitroPackages} Nitro packages peer on their pinned Nitro.`);
-console.log(`${viroRanges.size} @reactvision/react-viro entries use "${viroRange}", which accepts ${ACCEPTED_VIRO.join(', ')} and rejects ${REJECTED_VIRO.join(', ')}; the CI pin (${viroForkVersion}) satisfies it; no files allowlist publishes ${[...AGENT_FILES].join(', ')}.`);
+console.log(`${viroRanges.size} @reactvision/react-viro entries use "${viroRange}", which accepts ${ACCEPTED_VIRO.join(', ')} and rejects ${REJECTED_VIRO.join(', ')}; the CI pin (${viroForkVersion}) satisfies it; no files allowlist publishes ${[...AGENT_FILES].join(', ')}, and every relative import in shipped source stays inside the allowlist.`);
+
+// This version identifies the complete fork build. Individual packages keep
+// their own semver, including the coordinated Snap adapter and XR contract.
+const readPackage = (dir) => JSON.parse(readFileSync(dir + '/package.json', 'utf8'));
+if (readPackage('.').version !== viroForkVersion) throw new Error('Workspace and Viro release revisions disagree');
+if (readPackage('packages/specs').version !== readPackage('packages/xr-platform-contract').version) {
+  throw new Error('Release SPECS and xr-contract together');
+}

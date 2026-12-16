@@ -1,6 +1,12 @@
 # @viro-external/ui
 
-The premium spatial UI layer for Viro.
+Use the 3.5 Moyo build pinned in [RELEASE.md](../../RELEASE.md) for the complete panel feature set. ViroUI supplies the card face, headers, actions, text, images, switches, sliders and native scroll areas.
+
+`SpatialPanel` renders one `ViroUICard`. Drag its bottom bar to move it. Drag any corner to resize it while the opposite corner stays fixed. `movable` and `resizable` default to true. Use `minWidth` and `onResize(width, height)` to set a floor and observe size changes in metres. A child function receives the current dimensions. Fixed-size children scale uniformly. `ViroUIPanel` groups controls inside the card.
+
+The old `draggable` and `pinchToScale` flags are compatibility aliases. The card uses its built-in fixed-distance movement and corner resizing. It ignores legacy axis locks and drag planes. The Moyo fork adds optional movement observers and a transparent card face for snapping and custom curved, glass, video, canvas and Rive surfaces. Stock 3.5 does not implement those extensions. Drawing boards share the parent bar when nested and keep a fixed drawing area for precise input.
+
+The native scroll viewport uses `ViroUIScrollView` and fixed-height `ViroUISlot` rows. The web wheel and indexed controls keep discrete paging when a first row, custom step, hidden rail or index callback is requested. Keep persistent row state above the viewport because off-screen kit rows unmount.
 
 ## SpatialPanel
 
@@ -22,8 +28,8 @@ One panel primitive replaces separate ad-hoc square, rounded and curved panes.
 
 The panel owns the interaction boundaries that matter in XR:
 
-- draggable chrome
-- pinch resizing
+- a bottom grab bar
+- four corner resize handles
 - pinned/follow behavior
 - close action
 - custom working header actions
@@ -57,7 +63,7 @@ Use `worldSlot()` or `SpatialWorkspaceSlotNode` for the shared LEFT / CENTER / R
 
 The default workspace places panels on a 2.6 m comfort arc with 28 degree side offsets. Placement should be computed from a **settled** head pose, not recomputed from every head-tracking frame.
 
-Keep one carrier node around everything that belongs to a panel: rendered surface, pointer/hit plane, header/chrome, toolbar, tray and drag affordance. This prevents interaction surfaces from drifting away from the visible panel.
+Keep the surface, controls and input targets inside the same card. Adding a second draggable parent can separate the controls from the panel.
 
 This engine-level layout is intentionally separate from OS-level Meta `SpatialWindow` and PICO `WindowContainer`/Subwindow presentation. The shared XR contract decides which presentation is appropriate.
 
@@ -66,19 +72,7 @@ This engine-level layout is intentionally separate from OS-level Meta `SpatialWi
 
 The premium UI uses the same Viro component tree on web.
 
-With the companion Viro web input work:
-
-- `SpatialPanel draggable` uses normal `ViroNode.onDrag`;
-- `pinchToScale` uses normal `ViroNode.onPinch`;
-- `SpatialScrollView` accepts mouse-wheel and trackpad scrolling through normal `ViroNode.onScroll`, advancing `step` rows per 24 px of accumulated vertical delta;
-- explicit up/down scroll buttons remain available for controller/gaze use;
-- flat/rounded/curved geometry, text, images, materials, hover/click and billboarding are expected to render through Viro Web, but this package has no web render test for them.
-
-Wheel scrolling only fires while the pointer is over a hit-testable descendant of the scroll view, such as a row's geometry. The gaps between rows and the parent panel's background do not catch the wheel.
-
-Runtime dependency: web drag/pinch/scroll requires the updated Viro web bridge (mikevocalz/viro#40) and ViroCore WASM exports (mikevocalz/virocore#79). Both were still open when this section was written. Older binaries keep rendering panels but do not emit the new interaction events.
-
-Status: CI typechecks this package only. Wheel and trackpad scrolling have not been run in a browser against a build that contains both dependency PRs, and nothing here was tested on a headset.
+The web renderer must support ViroUI gesture events. Indexed lists accept mouse-wheel and trackpad scrolling over a row and retain up/down buttons for controller input. Test browser and headset interaction with the paired renderer before shipping.
 
 ## Curved panels and world-space snapping
 

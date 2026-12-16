@@ -42,7 +42,7 @@ test("canonical SpatialPanel owns shape, snap, header and isolated state", () =>
   assert.match(source, /<PanelHeader\b/);
   assert.match(source, /surfaceMaterial \?\?/);
   assert.match(source, /useId\(\)/);
-  assert.match(source, /tag=\{panelTag\}/);
+  assert.match(source, /viroTag=\{panelTag\}/);
 });
 
 test("production example uses one snapped, curved panel per workspace slot", () => {
@@ -66,5 +66,113 @@ test("canonical panel controls do not introduce parallel React useState owners",
     const source = read(path);
     assert.ok(!source.includes("useState("), `${path} must use Zustand/ref state`);
   }
-  assert.match(read("packages/ui/src/PanelButton.tsx"), /createStore/);
+  const button = read("packages/ui/src/PanelButton.tsx");
+  assert.match(button, /<ViroUIButton\b/);
+  assert.doesNotMatch(button, /createStore|onHover=|<ViroText\b|<ViroQuad\b/);
+});
+
+test("3.5 panel faces and controls use the themed kit while preserving custom mesh UVs", () => {
+  const face = read("packages/ui/src/SpatialPanel.tsx");
+  const header = read("packages/ui/src/PanelHeader.tsx");
+  const content = read("packages/ui/src/PanelContent.tsx");
+  assert.ok(face.includes("<ViroUICard"));
+  assert.ok(header.includes("<ViroUIPanel "));
+  for (const source of [face, header]) {
+    assert.ok(source.includes("ViroUI.useTheme()"));
+    assert.ok(source.includes("texcoords={"));
+  }
+  assert.ok(header.includes('<ViroUIIconButton icon="close"'));
+  assert.ok(content.includes("<ViroUIText "));
+  assert.ok(content.includes("<ViroUIImage"));
+  assert.doesNotMatch(content, /<Viro(Text|Image)\b/);
+});
+
+test("native swipe rows own the drag gesture and indexed lists retain their callback", () => {
+  const scroll = read("packages/ui/src/SpatialScrollView.tsx");
+  const button = read("packages/ui/src/PanelButton.tsx");
+  assert.ok(scroll.includes("<ViroUIScrollView "));
+  assert.ok(scroll.includes("<ViroUISlot "));
+  assert.ok(scroll.includes("!onIndexChange"));
+  assert.ok(scroll.includes("onIndexChange?.(value)"));
+  assert.doesNotMatch(button, /onDrag=|onPinch=/);
+});
+
+test("wearable and player controls keep interactive ViroUI components", () => {
+  const wearable = read("packages/ui/src/WearableUIKit.tsx");
+  const player = read("packages/react-native-viro-mux/src/ViroMuxPlayerDock.tsx");
+  for (const source of [wearable, player]) assert.ok(source.includes("<ViroUISlider "));
+  assert.ok(wearable.includes("<ViroUIToggle "));
+  const { drawer } = JSON.parse(read("packages/react-native-viro-mux/config/defaults.json")).mux;
+  assert.ok(player.includes("drawer.rowCornerRadius"));
+  assert.ok(drawer.rowCornerRadius > 0 && 2 * drawer.rowCornerRadius <= drawer.rowHeight - drawer.rowGap);
+  assert.ok(player.includes("disabled={!canSeek}"));
+  assert.ok(player.includes("onChangeEnd="));
+});
+
+test("legacy menus, slates and sliders share the kit and keep texture and geometry overrides", () => {
+  const menu = read("packages/viro-external-gui/src/TouchHolographicMenu.tsx");
+  assert.ok(menu.includes("<SpatialPanel"));
+  assert.doesNotMatch(menu, /<(MovableNode|ViroSlate)\b/);
+  const slate = read("packages/viro-external-core/src/ViroSlate.tsx");
+  assert.ok(slate.includes("<ViroUIPanel "));
+  assert.ok(slate.includes("<ViroUIText "));
+  assert.ok(slate.includes("materials={[contentMaterial]}"));
+  const slider = read("packages/viro-external-gui/src/Slider3D.tsx");
+  assert.ok(slider.includes("<GlassesSlider "));
+  assert.ok(slider.includes("!trackMaterial && !thumbMaterial"));
+});
+
+test("a nested menu grid inherits movement and Mux preserves its curved hit targets", () => {
+  const layout = read("packages/viro-external-gui/src/PanelLayout.tsx");
+  assert.ok(layout.includes("useInsideMovablePanel()"));
+  assert.ok(layout.includes("if (nested ||"));
+  assert.ok(layout.includes("<SpatialPanel"));
+  for (const group of ["StackPanel3D", "VolumeBasedPanel", "RadialMenu3D"]) {
+    const source = read("packages/viro-external-gui/src/" + group + ".tsx");
+    assert.ok(source.includes("<PanelLayout"));
+    assert.doesNotMatch(source, /<MovableNode|onPinch=/);
+  }
+  const mux = read("packages/viro-external-gui/src/MuxPlayerPanel.tsx");
+  assert.equal((mux.match(/<ViroUISlider width=\{(?:trackW|volW)/g) ?? []).length, 2);
+  assert.ok(mux.includes("<ViroUIProgressBar "));
+  assert.ok(mux.includes("arcF && canSeek && Array.from"));
+  assert.ok(mux.includes("Number.isFinite(panel.durationSec)"));
+});
+
+test("ViroUICard owns movement and corner resizing on every panel and dock", () => {
+  for (const path of [
+    "ui/src/SpatialPanel", "viro-external-core/src/ViroSlate",
+    "viro-external-gui/src/MuxPlayerPanel", "react-native-viro-mux/src/ViroMuxPlayerDock",
+  ]) {
+    const panel = read("packages/" + path + ".tsx");
+    assert.equal((panel.match(/<ViroUICard\b/g) ?? []).length, 1, path);
+    assert.match(panel, /movable=\{movable/);
+    assert.match(panel, /resizable=\{resizable/);
+    assert.match(panel, /onResize=\{/);
+    assert.doesNotMatch(panel, /<MovableNode|onPinch=|dragType=\{GIZMO\}/);
+  }
+});
+
+test("drawing boards share the parent bar or mount one fixed-size card", () => {
+  for (const name of ["QuickDrawSpatialSurface", "quickdraw-input/QuickDrawNativeBoard"]) {
+    const board = read("packages/ui/src/" + name + ".tsx");
+    assert.match(board, /pose.nested \? paper/);
+    assert.match(board, /<ViroUICard/);
+    assert.match(board, /resizable=\{false\}/);
+    assert.doesNotMatch(board, /<MovableNode|GRIP_HEIGHT_M/);
+  }
+});
+
+test("standalone native and fallback Rive surfaces share one card and nested surfaces inherit it", () => {
+  const rive = read("packages/native-panels/src/rive/ViroNativeRivePanel.tsx");
+  assert.equal((rive.match(/<SpatialPanel\b/g) ?? []).length, 1);
+  assert.match(rive, /useInsideSpatialPanel\(\)/);
+  assert.match(rive, /!nested && card !== false/);
+  assert.match(rive, /if \(!standalone\) return content/);
+  assert.match(rive, /<NativeRivePanelBody/);
+  assert.match(rive, /<ViroRivePanel /);
+  assert.match(rive, /variant="transparent"/);
+  assert.match(rive, /usePanelNodeWorld/);
+  assert.match(rive, /useBoardPaperInput/);
+  assert.doesNotMatch(rive, /<MovableNode|onPinch=|<ViroUICard/);
 });

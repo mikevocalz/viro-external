@@ -1,7 +1,8 @@
+import defaults from "../config/defaults.json";
 import React, { useCallback } from "react";
-import { MovableNode, type MovableProps, type Vec3 } from "react-native-viro-mux";
+import type { Vec3 } from "react-native-viro-mux";
+import { PanelLayout, type PanelLayoutProps } from "./PanelLayout";
 import { Container3D, type ArrangedChild } from "./Container3D";
-import { MovablePanelContext } from "./MovablePanelContext";
 
 export interface VolumeMappingContext {
   index: number;
@@ -17,17 +18,16 @@ export type VolumeMapper = (ctx: VolumeMappingContext) => {
   rotation?: Vec3;
 };
 
-export interface VolumeBasedPanelProps extends MovableProps {
+export interface VolumeBasedPanelProps extends PanelLayoutProps {
   columns: number;
   rows: number;
   margin: number;
   /** Concrete panels supply this — maps slot → world transform on the volume. */
   map: VolumeMapper;
+  layoutWidth?: number;
+  layoutHeight?: number;
+  depth?: number;
   blockLayout?: boolean;
-  position?: Vec3;
-  rotation?: Vec3;
-  scale?: Vec3;
-  children: React.ReactNode;
 }
 
 /**
@@ -39,20 +39,12 @@ export function VolumeBasedPanel(props: VolumeBasedPanelProps): React.ReactEleme
     columns,
     rows,
     map,
+    margin,
+    layoutWidth,
+    layoutHeight,
     blockLayout,
-    position,
-    rotation,
-    scale,
-    movable,
-    tag,
-    dragType,
-    dragPlane,
-    axisLock,
-    onMoveStart,
-    onMove,
-    onMoveEnd,
-    pinchToScale,
     children,
+    ...layout
   } = props;
 
   const arrange = useCallback(
@@ -70,25 +62,14 @@ export function VolumeBasedPanel(props: VolumeBasedPanelProps): React.ReactEleme
     [map, columns, rows]
   );
 
+  const width = layoutWidth ?? columns * defaults.button.widthMeters + (columns - 1) * margin;
+  const height = layoutHeight ?? rows * defaults.button.heightMeters + (rows - 1) * margin;
+
   return (
-    <MovableNode
-      movable={movable}
-      tag={tag}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
-      onMoveStart={onMoveStart}
-      onMove={onMove}
-      onMoveEnd={onMoveEnd}
-      pinchToScale={pinchToScale}
-      position={position}
-      scale={scale}
-    >
-      <MovablePanelContext.Provider value={!!movable}>
-        <Container3D blockLayout={blockLayout} arrange={arrange} rotation={rotation}>
-          {children}
-        </Container3D>
-      </MovablePanelContext.Provider>
-    </MovableNode>
+    <PanelLayout {...layout} width={width} height={height}>
+      <Container3D blockLayout={blockLayout} arrange={arrange}>
+        {children}
+      </Container3D>
+    </PanelLayout>
   );
 }

@@ -43,8 +43,8 @@ export function SpatialHitTarget(props: SpatialHitTargetProps): React.ReactEleme
     <ViroNode
       position={props.position}
       rotation={props.rotation}
-      dragType={"Gizmo" as never}
-      onDrag={props.onDrag}
+      dragType="ReportOnly"
+      onDrag={active ? props.onDrag : undefined}
     >
       <ViroQuad
         width={props.width + padding * 2}

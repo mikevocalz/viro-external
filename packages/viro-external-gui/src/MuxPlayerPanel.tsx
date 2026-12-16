@@ -5,6 +5,13 @@ import {
   ViroMaterials,
   ViroNode,
   ViroQuad,
+  ViroUICard,
+  ViroUISlot,
+  ViroUIPanel,
+  ViroUIProgressBar,
+  ViroUISlider,
+  ViroPolygon,
+  ViroUI,
   ViroSphere,
 } from "@reactvision/react-viro";
 import {
@@ -12,7 +19,6 @@ import {
   buildHlsUrl,
   createPlaceholderMaterial,
   getPlayer,
-  MovableNode,
   type MovableProps,
   type MuxTokens,
   type Vec3,
@@ -20,13 +26,14 @@ import {
   type ViroMuxPlaylistEntry,
 } from "react-native-viro-mux";
 import { create } from "zustand";
+import defaults from "../config/defaults.json";
 import { ClippedImage3D } from "./ClippedImage3D";
 import { FluentMaterials, registerFluentMaterials } from "./materials";
 import { roundedPlateBuffers } from "./roundedPlate";
 import { arcPlateBuffers, makeArcFrame, polarPose, type ArcFrame } from "./arc";
 import { LucideIcon, type LucideIconName } from "./LucideIcon";
 import { Text3D } from "./Text3D";
-import { PanelHeader3D, TitleBarButton, registerHeaderAnims } from "./PanelHeader3D";
+import { PanelHeader3D, TitleBarButton } from "./PanelHeader3D";
 import { SpatialHitTarget } from "@viro-external/ui";
 
 /**
@@ -59,13 +66,14 @@ import { SpatialHitTarget } from "@viro-external/ui";
  * (which would be a workspace cycle). viro-mux's own ViroMuxPlayerDock stays
  * as the header-less low-level fallback.
  *
- * XR input contract (PICO): trigger = click, A/X/grip = drag. Every control
- * is a `dragType="Gizmo"` sink — drags are REPORTED, the node is NOT moved,
- * and nothing bubbles to the root MovableNode, so scrubbing never drags the
- * dock. Grabbing the video body still moves it.
+ * ViroUI owns flat seek and volume gestures. The curved timeline retains
+ * its concentric controller hit targets. Both intercept drags before they
+ * reach the card. Its grab bar and four corners own movement and resizing.
  */
 
 export type MuxPlayerPanelProps = {
+  resizable?: boolean;
+  onResize?: (width: number, height: number) => void;
   /** Header title. */
   title?: string;
   titleFontFamily?: string;
@@ -199,9 +207,6 @@ function registerMuxPanelAnims(): void {
   });
 }
 
-// Gizmo drag: reported to JS, node NOT moved, no bubbling to the dock root.
-const GIZMO = "Gizmo" as never;
-const noopDrag = () => {};
 const SEEK_SEGMENTS = 16;
 
 // Radial layering off the chrome backplate (dz, meters toward the viewer).
@@ -209,6 +214,7 @@ const SEEK_SEGMENTS = 16;
 const DZ = { strip: 0.002, ctrl: 0.004, track: 0.004, buffered: 0.006, fill: 0.008, thumb: 0.011, vol: 0.006 } as const;
 
 function formatTime(totalSec: number): string {
+  if (!Number.isFinite(totalSec)) return "LIVE";
   const s = Math.max(0, Math.floor(totalSec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
@@ -223,20 +229,10 @@ function BarIconButton(props: {
   onClick: () => void;
   onHover?: (hovered: boolean) => void;
 }): React.ReactElement {
-  const [hovered, setHovered] = React.useState(false);
   return (
-    <ViroNode position={props.pose.position} rotation={props.pose.rotation} dragType={GIZMO} onDrag={noopDrag}>
-      <ViroQuad
-        width={props.size}
-        height={props.size}
-        materials={[hovered ? FluentMaterials.iconHover : FluentMaterials.iconIdle]}
-        onHover={(h: boolean) => {
-          setHovered(h);
-          props.onHover?.(h);
-        }}
-        onClick={props.onClick}
-      />
-      <LucideIcon name={props.icon} size={props.size * 0.66} position={[0, 0, 0.002]} />
+    <ViroNode position={props.pose.position} rotation={props.pose.rotation}>
+      <TitleBarButton icon={props.icon} size={props.size} position={[0, 0, 0]}
+        onClick={props.onClick} onHover={props.onHover} />
     </ViroNode>
   );
 }
@@ -262,22 +258,23 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
     rotation,
     onReady,
     onError,
-    movable,
+    movable = true,
     tag,
     persistKey,
-    dragType,
-    dragPlane,
-    axisLock,
+    dragType: _dragType,
+    dragPlane: _dragPlane,
+    axisLock: _axisLock,
     onMoveStart,
     onMove,
     onMoveEnd,
     pinchToScale,
+    resizable,
+    onResize,
     ...surfaceRest
   } = props;
 
   registerFluentMaterials();
   registerMuxPanelMaterials();
-  registerHeaderAnims();
   registerMuxPanelAnims();
 
   // STABLE store key — state survives unmount/remount (persistence contract).
@@ -297,6 +294,8 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   }, [animKey]);
 
   // ── Layout ────────────────────────────────────────────────────────────
+  const [cardFit, setCardFit] = React.useState(1);
+  useEffect(() => { setCardFit(1); }, [width, height]);
   const chromeW = width + 0.02;
   const headerH = Math.max(0.06, height * 0.1);
   const headerY = height / 2 + headerH / 2 + 0.02;
@@ -620,13 +619,13 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   }, [panel.immersive]);
   const sphereMounted = panel.immersive || sphereLinger;
 
-  // ── Seek (Gizmo drag deltas → track fraction; 250ms-throttled live seek) ─
+  // ── Seek (Reported drag deltas → track fraction; 250ms-throttled live seek) ─
   const lastDrag = useRef<[number, number, number] | null>(null);
   const lastSeekSent = useRef(0);
   const commitSeek = useCallback(
     (frac: number, final: boolean) => {
       const s = getMuxPanelState(panelId);
-      if (s.textureId == null || s.durationSec <= 0) return;
+      if (s.textureId == null || !Number.isFinite(s.durationSec) || s.durationSec <= 0) return;
       if (typeof getPlayer().seekTo !== "function") return; // old-APK: no seek
       const now = Date.now();
       if (!final && now - lastSeekSent.current < 250) return;
@@ -638,9 +637,11 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   );
 
   // ── Volume ────────────────────────────────────────────────────────────
+  const volHovered = useRef(false);
   const volCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const volHover = useCallback(
     (hovered: boolean) => {
+      volHovered.current = hovered;
       if (volCloseTimer.current) {
         clearTimeout(volCloseTimer.current);
         volCloseTimer.current = null;
@@ -650,7 +651,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
         return;
       }
       volCloseTimer.current = setTimeout(() => {
-        patchPanel(panelId, { volSliderOpen: false });
+        if (!getMuxPanelState(panelId).volDragging) patchPanel(panelId, { volSliderOpen: false });
       }, 900);
     },
     [panelId]
@@ -689,23 +690,23 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
     }
   }, [panelId]);
 
-  const lastVolDrag = useRef<[number, number, number] | null>(null);
   const lastVolSent = useRef(0);
 
   // ── Derived render state ──────────────────────────────────────────────
+  const canSeek = Number.isFinite(panel.durationSec) && panel.durationSec > 0;
   const playedFrac = panel.scrubbing
     ? panel.scrubFrac
-    : panel.durationSec > 0
-      ? Math.min(1, panel.positionSec / panel.durationSec)
+    : canSeek && Number.isFinite(panel.positionSec)
+      ? Math.max(0, Math.min(1, panel.positionSec / panel.durationSec))
       : 0;
-  const bufferedFrac = panel.durationSec > 0 ? Math.min(1, panel.bufferedSec / panel.durationSec) : 0;
+  const bufferedFrac = canSeek && Number.isFinite(panel.bufferedSec)
+    ? Math.max(0, Math.min(1, panel.bufferedSec / panel.durationSec)) : 0;
   const thumbAbsX = trackLeft + playedFrac * trackW;
   const volFrac = panel.muted ? 0 : panel.volume;
   const shownSec = panel.scrubbing ? playedFrac * panel.durationSec : panel.positionSec;
   const [thumbHot, setThumbHot] = React.useState(false);
 
-  // Dynamic scrubber fills. Arc: thin concentric arc plates rebuilt when the
-  // fraction moves (2×N verts — trivial); flat: quads.
+  // Only curved timelines need concentric meshes for progress and buffering.
   const trackPlate = useMemo(
     () => (arcF ? arcPlateBuffers(arcF, trackLeft, trackRight, 0.012, DZ.track) : null),
     [arcF, trackLeft, trackRight]
@@ -736,7 +737,10 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
 
   if (closed) return <ViroNode />;
 
-  const seekStrips = Array.from({ length: SEEK_SEGMENTS }, (_, i) => {
+  const [, knob] = ViroUI.measure(<ViroUISlider width={0} value={0} onChange={() => {}} />);
+  const seekScale = thumbSize / knob;
+  const volScale = (thumbSize * 0.8) / knob;
+  const seekStrips = arcF && canSeek && Array.from({ length: SEEK_SEGMENTS }, (_, i) => {
     const stripPose = pose(trackLeft + (trackW / SEEK_SEGMENTS) * (i + 0.5), DZ.strip);
     return (
       <SpatialHitTarget
@@ -747,7 +751,6 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
         rotation={stripPose.rotation}
         z={DZ.strip}
         padding={0.006}
-        onDrag={noopDrag}
         onClick={() => {
           const frac = (i + 0.5) / SEEK_SEGMENTS;
           console.log(`[VXMUX] panel ${panelId}: track click → ${(frac * 100).toFixed(0)}%`);
@@ -772,6 +775,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   const drawerRows = entries.map((entry, i) => {
     const rowY = drawerH / 2 - 0.02 - entryH / 2 - i * entryH;
     const active = i === panel.activeIndex;
+    const hitPose = arcF ? polarPose(arcF, 0, DRAWER_DZ + 0.014) : undefined;
     const thumbPoseRow = arcF ? polarPose(arcF, -drawerW / 2 + 0.1, DRAWER_DZ + 0.009) : { position: [-drawerW / 2 + 0.1, 0, 0.003] as Vec3, rotation: undefined };
     const textPoseRow = arcF ? polarPose(arcF, 0.1, DRAWER_DZ + 0.009) : { position: [0.1, 0, 0.003] as Vec3, rotation: undefined };
     return (
@@ -782,8 +786,6 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
         // of the pivot swing stutter the slide (verified on-device 2026-07-08).
         // The drawer's single rotateY+opacity animation IS the reveal — row
         // opacity is inherited multiplicatively from the drawer node.
-        dragType={GIZMO}
-        onDrag={noopDrag}
         onClick={() => selectEntry(i)}
       >
         {arcF && rowPlate ? (
@@ -799,20 +801,19 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                 them. Flat additive-black strip catches the click (the seek
                 bar's proven hitStrip pattern) — invisible, rides proud of the
                 thumbnail/text at 14mm. */}
-            <ViroNode {...polarPose(arcF, 0, DRAWER_DZ + 0.014)}>
+            <ViroNode position={hitPose?.position} rotation={hitPose?.rotation}>
               <ViroQuad
                 width={drawerW - 0.02}
                 height={entryH - 0.012}
                 materials={[M.hitStrip]}
                 opacity={0.15}
-                dragType={GIZMO}
-                onDrag={noopDrag}
                 onClick={() => selectEntry(i)}
               />
             </ViroNode>
           </>
         ) : (
-          <ViroQuad width={drawerW - 0.02} height={entryH - 0.012} materials={[active ? M.rowHover : M.row]} />
+          <ViroPolygon vertices={ViroUI.roundedRect(drawerW - 0.02, entryH - 0.012, 0.02)}
+            holes={[]} materials={[active ? M.rowHover : M.row]} highAccuracyEvents />
         )}
         <ViroNode position={thumbPoseRow.position} rotation={thumbPoseRow.rotation}>
           {/* Geometry-clipped rounded corners — no square spill on the row. */}
@@ -837,329 +838,284 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
     );
   });
 
+  const frameHeight = height + 2 * (ctrlH + 0.02);
+  const frameWidth = chromeW;
+  const fit = cardFit;
   return (
-    <MovableNode
-      movable={movable}
-      tag={tag ?? "vxg-mux-panel"}
-      dragType={dragType}
-      dragPlane={dragPlane}
-      axisLock={axisLock}
-      onMoveStart={onMoveStart}
-      onMove={onMove}
-      onMoveEnd={onMoveEnd}
-      pinchToScale={pinchToScale}
-      position={position}
-      scale={scale}
-    >
-      <ViroNode rotation={rotation} transformBehaviors={pinned ? undefined : ["billboardY"]}>
-        {/* ── Panel + chrome (fades out in 360 mode; opacity 0 also hit-culls).
-            visible gates RENDERING while the sphere holds the shared material —
-            exactly one geometry renders the external texture at any time
-            (double-render during the exit fade crashed VROTexture::getSubstrate). ── */}
-        <ViroNode
-          visible={!sphereMounted}
-          animation={{ name: panel.immersive ? "vxgMuxFadeOut300" : "vxgMuxFadeIn300", run: true, loop: false }}
-        >
-          {/* Playlist drawer — ALWAYS mounted. Flat: positionX+opacity animate.
-              Arc: hangs off a pivot at the cylinder axis; rotateY+opacity swing
-              it along the concentric arc (a continuation of the video's curve). */}
-          {entries.length > 0 &&
-            (arcF && arcDrawer && drawerPlate ? (
+    <ViroNode viroTag={tag ?? "vxg-mux-panel"} position={position} scale={scale} rotation={rotation}>
+      <ViroNode visible={!sphereMounted}>
+        <ViroUICard width={frameWidth} height={frameHeight}
+          movable={movable} resizable={resizable ?? pinchToScale ?? true}
+          background={false} billboard={pinned ? false : "y"}
+          onMoveStart={onMoveStart} onMove={onMove} onMoveEnd={onMoveEnd}
+          onResize={(w, h) => {
+            setCardFit(Math.min(w / frameWidth, h / frameHeight));
+            onResize?.(w, h);
+          }}>
+          <ViroUISlot height={frameHeight}>
+            <ViroNode scale={[fit, fit, fit]}>
+              {/* ── Panel + chrome (fades out in 360 mode; opacity 0 also hit-culls).
+                  visible gates RENDERING while the sphere holds the shared material —
+                  exactly one geometry renders the external texture at any time
+                  (double-render during the exit fade crashed VROTexture::getSubstrate). ── */}
               <ViroNode
-                position={[0, drawerY, arcF.axisZ]}
-                rotation={[0, arcDrawer.closedDeg, 0]}
-                opacity={0.01}
-                animation={drawerAnim}
+                visible={!sphereMounted}
+                animation={{ name: panel.immersive ? "vxgMuxFadeOut300" : "vxgMuxFadeIn300", run: true, loop: false }}
               >
-                <ViroGeometry
-                  vertices={drawerPlate.vertices}
-                  normals={drawerPlate.normals}
-                  texcoords={drawerPlate.texcoords}
-                  triangleIndices={drawerPlate.triangleIndices}
-                  materials={[M.drawer]}
-                  dragType={GIZMO}
-                  onDrag={noopDrag}
+                {/* Playlist drawer — ALWAYS mounted. Flat: positionX+opacity animate.
+                    Arc: hangs off a pivot at the cylinder axis; rotateY+opacity swing
+                    it along the concentric arc (a continuation of the video's curve). */}
+                {entries.length > 0 &&
+                  (arcF && arcDrawer && drawerPlate ? (
+                    <ViroNode
+                      position={[0, drawerY, arcF.axisZ]}
+                      rotation={[0, arcDrawer.closedDeg, 0]}
+                      opacity={0.01}
+                      animation={drawerAnim}
+                    >
+                      <ViroGeometry
+                        vertices={drawerPlate.vertices}
+                        normals={drawerPlate.normals}
+                        texcoords={drawerPlate.texcoords}
+                        triangleIndices={drawerPlate.triangleIndices}
+                        materials={[M.drawer]}
+                      />
+                      {drawerRows}
+                    </ViroNode>
+                  ) : (
+                    <ViroNode
+                      position={[drawerClosedX, drawerY, DRAWER_DZ]}
+                      opacity={0.01}
+                      animation={drawerAnim}
+                    >
+                      <ViroUIPanel width={drawerW} height={drawerH} />
+                      {drawerRows}
+                    </ViroNode>
+                  ))}
+
+                {/* Video stays independent of the card grab bar. */}
+                <ViroMuxBridgeSurface
+                  {...surfaceRest}
+                  materialName={videoMaterial}
+                  url={initialUrl.current ?? undefined}
+                  width={width}
+                  height={height}
+                  curvature={curvature}
+                  loop={loop}
+                  muted={muted}
+                  onReady={handleReady}
+                  onError={onError}
+                  onTextureId={(id) => {
+                    console.log(`[VXMUX] panel ${panelId}: textureId=${id}`);
+                    patchPanel(panelId, { textureId: id });
+                  }}
                 />
-                {drawerRows}
-              </ViroNode>
-            ) : (
-              <ViroNode
-                position={[drawerClosedX, drawerY, DRAWER_DZ]}
-                opacity={0.01}
-                animation={drawerAnim}
-              >
-                <ViroQuad width={drawerW} height={drawerH} materials={[M.drawer]} dragType={GIZMO} onDrag={noopDrag} />
-                {drawerRows}
-              </ViroNode>
-            ))}
 
-          {/* Video — grabbing the picture drags the whole dock (bubbles to root). */}
-          <ViroMuxBridgeSurface
-            {...surfaceRest}
-            materialName={videoMaterial}
-            url={initialUrl.current ?? undefined}
-            width={width}
-            height={height}
-            curvature={curvature}
-            loop={loop}
-            muted={muted}
-            onReady={handleReady}
-            onError={onError}
-            onTextureId={(id) => {
-              console.log(`[VXMUX] panel ${panelId}: textureId=${id}`);
-              patchPanel(panelId, { textureId: id });
-            }}
-          />
+                {/* Header — the SAME chrome as slate/cylinder; hamburger + 360 globe
+                    slotted in. Curved concentrically when the video is curved. */}
+                <PanelHeader3D
+                  width={chromeW}
+                  barHeight={headerH}
+                  title={title}
+                  titleFontFamily={titleFontFamily}
+                  pinned={pinned}
+                  onTogglePin={() => setPinned((p) => !p)}
+                  onClose={() => {
+                    setClosed(true);
+                    onClose?.();
+                  }}
+                  position={[0, headerY, arcF ? 0 : 0.005]}
+                  arc={arcF ?? undefined}
+                  leftAccessory={
+                    <>
+                      {entries.length > 0 && (
+                        <TitleBarButton icon="menu" size={headerH * 0.8} position={[0, 0, 0]} onClick={toggleDrawer} />
+                      )}
+                      {/* Globe ONLY for real 360 content — 2D videos never wrap the user. */}
+                      {entries[panel.activeIndex]?.projection === "360" && (
+                        <TitleBarButton
+                          icon="globe"
+                          size={headerH * 0.8}
+                          position={[entries.length > 0 ? headerH * 0.8 * 1.15 : 0, 0, 0]}
+                          onClick={toggleImmersive}
+                        />
+                      )}
+                    </>
+                  }
+                  leftAccessoryWidth={headerH * 0.8 * (entries.length > 0 ? 2.45 : 1.4)}
+                />
 
-          {/* Header — the SAME chrome as slate/cylinder; hamburger + 360 globe
-              slotted in. Curved concentrically when the video is curved. */}
-          <PanelHeader3D
-            width={chromeW}
-            barHeight={headerH}
-            title={title}
-            titleFontFamily={titleFontFamily}
-            pinned={pinned}
-            onTogglePin={() => setPinned((p) => !p)}
-            onClose={() => {
-              setClosed(true);
-              onClose?.();
-            }}
-            position={[0, headerY, arcF ? 0 : 0.005]}
-            arc={arcF ?? undefined}
-            leftAccessory={
-              <>
-                {entries.length > 0 && (
-                  <TitleBarButton icon="menu" size={headerH * 0.8} position={[0, 0, 0]} onClick={toggleDrawer} />
-                )}
-                {/* Globe ONLY for real 360 content — 2D videos never wrap the user. */}
-                {entries[panel.activeIndex]?.projection === "360" && (
-                  <TitleBarButton
-                    icon="globe"
-                    size={headerH * 0.8}
-                    position={[entries.length > 0 ? headerH * 0.8 * 1.15 : 0, 0, 0]}
-                    onClick={toggleImmersive}
+                {/* Control bar — full-width plate under the video (arc: concentric). */}
+                <ViroNode position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}>
+                  {arcF ? (
+                    <ViroGeometry vertices={ctrlPlate.vertices} normals={ctrlPlate.normals}
+                      texcoords={ctrlPlate.texcoords} triangleIndices={ctrlPlate.triangleIndices}
+                      materials={[FluentMaterials.slateTitleBar]} />
+                  ) : (
+                    <ViroNode>
+                      <ViroUIPanel width={chromeW} height={ctrlH} />
+                    </ViroNode>
+                  )}
+
+                  {/* Play / pause. */}
+                  <BarIconButton
+                    icon={panel.isPlaying ? "pause" : "play"}
+                    size={btn}
+                    pose={pose(playX, DZ.ctrl)}
+                    onClick={togglePlay}
                   />
-                )}
-              </>
-            }
-            leftAccessoryWidth={headerH * 0.8 * (entries.length > 0 ? 2.45 : 1.4)}
-          />
 
-          {/* Control bar — full-width plate under the video (arc: concentric). */}
-          <ViroNode position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}>
-            <ViroGeometry
-              vertices={ctrlPlate.vertices}
-              normals={ctrlPlate.normals}
-              texcoords={ctrlPlate.texcoords}
-              triangleIndices={ctrlPlate.triangleIndices}
-              materials={[FluentMaterials.slateTitleBar]}
-              dragType={GIZMO}
-              onDrag={noopDrag}
-            />
+                  {/* Current time. */}
+                  <ViroNode position={curTimePose.position} rotation={curTimePose.rotation}>
+                    <Text3D
+                      text={formatTime(shownSec)}
+                      fontFamily={timeFontFamily}
+                      color="#C8C8D4"
+                      width={timeW}
+                      height={ctrlH * 0.5}
+                      fillRatio={0.85}
+                    />
+                  </ViroNode>
 
-            {/* Play / pause. */}
-            <BarIconButton
-              icon={panel.isPlaying ? "pause" : "play"}
-              size={btn}
-              pose={pose(playX, DZ.ctrl)}
-              onClick={togglePlay}
-            />
+                  {arcF ? (
+                    <>
+                      {seekStrips}
+                      {trackPlate && (
+                        <ViroGeometry vertices={trackPlate.vertices} normals={trackPlate.normals}
+                          texcoords={trackPlate.texcoords} triangleIndices={trackPlate.triangleIndices}
+                          materials={[M.track]} ignoreEventHandling />
+                      )}
+                      {bufferedPlate && (
+                        <ViroGeometry vertices={bufferedPlate.vertices} normals={bufferedPlate.normals}
+                          texcoords={bufferedPlate.texcoords} triangleIndices={bufferedPlate.triangleIndices}
+                          materials={[M.buffered]} ignoreEventHandling />
+                      )}
+                      {playedPlate && (
+                        <ViroGeometry vertices={playedPlate.vertices} normals={playedPlate.normals}
+                          texcoords={playedPlate.texcoords} triangleIndices={playedPlate.triangleIndices}
+                          materials={[M.fill]} ignoreEventHandling />
+                      )}
+                      {/* Thumb — round, grows 1.4× on hover/drag, drag to scrub. */}
+                      <ViroNode
+                        position={thumbPose.position}
+                        rotation={thumbPose.rotation}
+                        dragType="ReportOnly"
+                        onDrag={(pos: number[]) => {
+                          const p = pos as [number, number, number];
+                          if (!canSeek) return;
+                          if (!lastDrag.current) {
+                            lastDrag.current = p;
+                            patchPanel(panelId, { scrubbing: true, scrubFrac: playedFrac });
+                            return;
+                          }
+                          const dx = p[0] - lastDrag.current[0];
+                          lastDrag.current = p;
+                          const s = getMuxPanelState(panelId);
+                          const frac = Math.min(1, Math.max(0, s.scrubFrac + dx / trackW));
+                          patchPanel(panelId, { scrubFrac: frac });
+                          commitSeek(frac, false);
+                        }}
+                        onClickState={(state: number) => {
+                          if (state === 2 && lastDrag.current) {
+                            lastDrag.current = null;
+                            const frac = getMuxPanelState(panelId).scrubFrac;
+                            commitSeek(frac, true);
+                            patchPanel(panelId, { scrubbing: false });
+                          }
+                        }}
+                      >
+                        <ViroNode
+                          animation={{
+                            name: thumbHot || panel.scrubbing ? "vxgMuxThumbGrow" : "vxgMuxThumbShrink",
+                            run: true,
+                            loop: false,
+                          }}
+                        >
+                          <ThumbDot size={thumbSize} onHover={setThumbHot} />
+                        </ViroNode>
+                      </ViroNode>
+                    </>
+                  ) : (
+                    <ViroNode position={[(trackLeft + trackRight) / 2, 0, DZ.track]}
+                      scale={[seekScale, seekScale, 1]}>
+                      <ViroNode position={[0, -ViroUI.BUTTON_H / 2, 0]} ignoreEventHandling>
+                        <ViroUIProgressBar width={trackW / seekScale} progress={bufferedFrac} />
+                      </ViroNode>
+                      <ViroUISlider width={trackW / seekScale} value={playedFrac}
+                        steps={canSeek ? Math.ceil(panel.durationSec) : 1} disabled={!canSeek}
+                        onChange={(frac) => {
+                          patchPanel(panelId, { scrubbing: true, scrubFrac: frac });
+                          commitSeek(frac, false);
+                        }}
+                        onChangeEnd={(frac) => {
+                          commitSeek(frac, true);
+                          patchPanel(panelId, { scrubbing: false, positionSec: frac * panel.durationSec });
+                        }} />
+                    </ViroNode>
+                  )}
 
-            {/* Current time. */}
-            <ViroNode position={curTimePose.position} rotation={curTimePose.rotation}>
-              <Text3D
-                text={formatTime(shownSec)}
-                fontFamily={timeFontFamily}
-                color="#C8C8D4"
-                width={timeW}
-                height={ctrlH * 0.5}
-                fillRatio={0.85}
-              />
-            </ViroNode>
+                  {/* Duration. */}
+                  <ViroNode position={durPose.position} rotation={durPose.rotation}>
+                    <Text3D
+                      text={formatTime(panel.durationSec)}
+                      fontFamily={timeFontFamily}
+                      color="#C8C8D4"
+                      width={timeW}
+                      height={ctrlH * 0.5}
+                      fillRatio={0.85}
+                    />
+                  </ViroNode>
 
-            {/* Scrubber: hit strips → track → buffered → progress → thumb.
-                Radial layering (DZ) keeps ≥2mm between every stacked pair. */}
-            {seekStrips}
-            {arcF && trackPlate ? (
-              <ViroGeometry
-                vertices={trackPlate.vertices}
-                normals={trackPlate.normals}
-                texcoords={trackPlate.texcoords}
-                triangleIndices={trackPlate.triangleIndices}
-                materials={[M.track]}
-                ignoreEventHandling
-              />
-            ) : (
-              <ViroQuad
-                width={trackW}
-                height={0.012}
-                materials={[M.track]}
-                position={[(trackLeft + trackRight) / 2, 0, DZ.track]}
-                ignoreEventHandling
-              />
-            )}
-            {arcF ? (
-              bufferedPlate && (
-                <ViroGeometry
-                  vertices={bufferedPlate.vertices}
-                  normals={bufferedPlate.normals}
-                  texcoords={bufferedPlate.texcoords}
-                  triangleIndices={bufferedPlate.triangleIndices}
-                  materials={[M.buffered]}
-                  ignoreEventHandling
-                />
-              )
-            ) : (
-              <ViroQuad
-                width={Math.max(0.001, bufferedFrac * trackW)}
-                height={0.012}
-                materials={[M.buffered]}
-                position={[trackLeft + (bufferedFrac * trackW) / 2, 0, DZ.buffered]}
-                ignoreEventHandling
-              />
-            )}
-            {arcF ? (
-              playedPlate && (
-                <ViroGeometry
-                  vertices={playedPlate.vertices}
-                  normals={playedPlate.normals}
-                  texcoords={playedPlate.texcoords}
-                  triangleIndices={playedPlate.triangleIndices}
-                  materials={[M.fill]}
-                  ignoreEventHandling
-                />
-              )
-            ) : (
-              <ViroQuad
-                width={Math.max(0.001, playedFrac * trackW)}
-                height={0.012}
-                materials={[M.fill]}
-                position={[trackLeft + (playedFrac * trackW) / 2, 0, DZ.fill]}
-                ignoreEventHandling
-              />
-            )}
-            {/* Thumb — round, grows 1.4× on hover/drag, Gizmo-drag scrubs. */}
-            <ViroNode
-              position={thumbPose.position}
-              rotation={thumbPose.rotation}
-              dragType={GIZMO}
-              onDrag={(pos: number[]) => {
-                const p = pos as [number, number, number];
-                if (!lastDrag.current) {
-                  lastDrag.current = p;
-                  patchPanel(panelId, { scrubbing: true, scrubFrac: playedFrac });
-                  return;
-                }
-                const dx = p[0] - lastDrag.current[0];
-                lastDrag.current = p;
-                const s = getMuxPanelState(panelId);
-                const frac = Math.min(1, Math.max(0, s.scrubFrac + dx / trackW));
-                patchPanel(panelId, { scrubFrac: frac });
-                commitSeek(frac, false);
-              }}
-              onClickState={(state: number) => {
-                if (state === 2 && lastDrag.current) {
-                  lastDrag.current = null;
-                  const frac = getMuxPanelState(panelId).scrubFrac;
-                  commitSeek(frac, true);
-                  patchPanel(panelId, { scrubbing: false });
-                }
-              }}
-            >
-              <ViroNode
-                animation={{
-                  name: thumbHot || panel.scrubbing ? "vxgMuxThumbGrow" : "vxgMuxThumbShrink",
-                  run: true,
-                  loop: false,
-                }}
-              >
-                <ThumbDot size={thumbSize} onHover={setThumbHot} />
-              </ViroNode>
-            </ViroNode>
-
-            {/* Duration. */}
-            <ViroNode position={durPose.position} rotation={durPose.rotation}>
-              <Text3D
-                text={formatTime(panel.durationSec)}
-                fontFamily={timeFontFamily}
-                color="#C8C8D4"
-                width={timeW}
-                height={ctrlH * 0.5}
-                fillRatio={0.85}
-              />
-            </ViroNode>
-
-            {/* Volume cluster: hover-expanding slider + mute toggle. Arc-posed
-                at its right anchor, 6mm proud — the 0.16m flat slider's chord
-                sagitta (~1.9mm) keeps ≥4mm clearance over the plate. */}
-            <ViroNode
-              position={volClusterPose.position}
-              rotation={volClusterPose.rotation}
-              scale={[0.15, 1, 1]}
-              opacity={0.15}
-              animation={{
-                name: panel.volSliderOpen ? "vxgMuxVolOpen" : "vxgMuxVolClose",
-                run: true,
-                loop: false,
-              }}
-            >
-              {/* Children offset −w/2 so scaleX expands leftward from the icon. */}
-              <ViroNode position={[-volW / 2, 0, 0]} onHover={volHover}>
-                <ViroQuad width={volW} height={0.01} materials={[M.track]} dragType={GIZMO} onDrag={noopDrag} />
-                <ViroQuad
-                  width={Math.max(0.001, volFrac * volW)}
-                  height={0.01}
-                  materials={[M.fill]}
-                  position={[-volW / 2 + (volFrac * volW) / 2, 0, 0.002]}
-                  ignoreEventHandling
-                />
-                <ViroNode
-                  position={[-volW / 2 + volFrac * volW, 0, 0.004]}
-                  dragType={GIZMO}
-                  onDrag={(pos: number[]) => {
-                    const p = pos as [number, number, number];
-                    const s = getMuxPanelState(panelId);
-                    if (!lastVolDrag.current) {
-                      lastVolDrag.current = p;
-                      patchPanel(panelId, { volDragging: true });
-                      return;
-                    }
-                    const dx = p[0] - lastVolDrag.current[0];
-                    lastVolDrag.current = p;
-                    const cur = s.muted ? 0 : s.volume;
-                    const v = Math.min(1, Math.max(0, cur + dx / volW));
-                    patchPanel(panelId, { volume: v > 0 ? v : s.volume, muted: v === 0 });
-                    const now = Date.now();
-                    if (now - lastVolSent.current >= 80) {
-                      lastVolSent.current = now;
-                      applyVolume(v);
-                    }
-                  }}
-                  onClickState={(state: number) => {
-                    if (state === 2 && lastVolDrag.current) {
-                      lastVolDrag.current = null;
-                      const s = getMuxPanelState(panelId);
-                      const v = s.muted ? 0 : s.volume;
-                      applyVolume(v);
-                      console.log(`[VXMUX] panel ${panelId}: volume → ${v.toFixed(2)}`);
-                      patchPanel(panelId, { volDragging: false });
-                    }
-                  }}
-                >
-                  <ThumbDot size={thumbSize * 0.8} />
+                  {/* Volume cluster: hover-expanding slider + mute toggle. Arc-posed
+                      at its right anchor, 6mm proud — the 0.16m flat slider's chord
+                      sagitta (~1.9mm) keeps ≥4mm clearance over the plate. */}
+                  <ViroNode
+                    position={volClusterPose.position}
+                    rotation={volClusterPose.rotation}
+                    scale={[0.15, 1, 1]}
+                    opacity={0.15}
+                    animation={{
+                      name: panel.volSliderOpen ? "vxgMuxVolOpen" : "vxgMuxVolClose",
+                      run: true,
+                      loop: false,
+                    }}
+                  >
+                    {/* Children offset −w/2 so scaleX expands leftward from the icon. */}
+                    <ViroNode position={[-volW / 2, 0, 0]} onHover={volHover}>
+                      <ViroNode scale={[volScale, volScale, 1]}>
+                        <ViroUISlider width={volW / volScale} value={volFrac}
+                          steps={defaults.mux.volumeSteps} disabled={!panel.volSliderOpen}
+                          onChange={(v) => {
+                            const last = getMuxPanelState(panelId).volume;
+                            patchPanel(panelId, { volDragging: true, volume: v > 0 ? v : last, muted: v === 0 });
+                            const now = Date.now();
+                            if (now - lastVolSent.current >= defaults.mux.volumeIntervalMs) {
+                              lastVolSent.current = now;
+                              applyVolume(v);
+                            }
+                          }}
+                          onChangeEnd={(v) => {
+                            applyVolume(v);
+                            patchPanel(panelId, { volDragging: false });
+                            if (!volHovered.current) volHover(false);
+                          }} />
+                      </ViroNode>
+                    </ViroNode>
+                  </ViroNode>
+                  <BarIconButton
+                    icon={panel.muted ? "volume-x" : "volume-2"}
+                    size={volIcon}
+                    pose={pose(volIconX, DZ.ctrl)}
+                    onClick={toggleMute}
+                    onHover={volHover}
+                  />
                 </ViroNode>
               </ViroNode>
-            </ViroNode>
-            <BarIconButton
-              icon={panel.muted ? "volume-x" : "volume-2"}
-              size={volIcon}
-              pose={pose(volIconX, DZ.ctrl)}
-              onClick={toggleMute}
-              onHover={volHover}
-            />
-          </ViroNode>
-        </ViroNode>
 
+            </ViroNode>
+          </ViroUISlot>
+        </ViroUICard>
+      </ViroNode>
         {/* ── 360 immersive sphere — SAME live external-texture material as
             the panel mesh (name-addressable, shared across geometries). The
             video BECOMES the surroundings; passthrough occlusion is desired.
@@ -1216,7 +1172,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
             opacity={0}
             animation={{ name: "vxgMuxFadeIn300", run: true, loop: false }}
           >
-            <ViroNode dragType={GIZMO} onDrag={noopDrag} onClickState={exitClickState}>
+            <ViroNode onClickState={exitClickState}>
               {/* SAFETY: the pill plate is custom ViroGeometry — rays miss it
                   (drawer-row bug). Without this flat hitStrip the exit is
                   unclickable and the user is trapped in 360. Oversized 2×
@@ -1228,8 +1184,6 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                 position={[0, 0, 0.006]}
                 materials={[M.hitStrip]}
                 opacity={0.15}
-                dragType={GIZMO}
-                onDrag={noopDrag}
                 onClickState={exitClickState}
               />
               <ViroGeometry
@@ -1252,8 +1206,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
             </ViroNode>
           </ViroNode>
         )}
-      </ViroNode>
-    </MovableNode>
+    </ViroNode>
   );
 }
 

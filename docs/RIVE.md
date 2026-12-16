@@ -10,7 +10,8 @@
 import { ViroNativeRivePanel } from "@viro-external/native-panels";
 
 <ViroNativeRivePanel
-  nativeRive            // default false: renders ViroRivePanel unchanged
+  nativeRive
+  card={{ title: "Tools", movable: true, resizable: true }}
   source={{ rivBytes, artboard: "BoardChrome", stateMachine: "BoardChrome", fit: "contain" }}
   width={0.6} height={0.375} resolution={{ width: 2496, height: 1560 }}
   cornerRadius={0.021}  // meters, from docs/design/system/panel-tokens.md
@@ -18,6 +19,8 @@ import { ViroNativeRivePanel } from "@viro-external/native-panels";
   onError={report}
 />
 ```
+
+Both routes use the same transparent ViroUI card. Its bottom bar moves the panel and its four corner handles resize the frame without replacing the running animation. Inside a `SpatialPanel`, the panel inherits its parent’s handles. Set `card={false}` for independently hosted content. See [scene controls and input](guides/native-rive-panels.md).
 
 With `nativeRive` on, `source` set, and `RivePanel.isAvailable` true, the component creates a `canvasSource` material with `blendMode: "PremultiplyAlpha"` and the corner radius, then a `RiveFile` and a `RivePanel` for that surface id. Otherwise it renders `ViroRivePanel` with the same props. **Rollback: set `nativeRive` back to false** (or leave it unset).
 
@@ -35,7 +38,7 @@ Surface lifecycle: a small Kotlin class subscribes to viro's `CanvasSurfaces` re
 
 Gaps before the flag can default on:
 
-- `init` (custom nitro-canvas adapter) and `input` (nitro-canvas input hook) are ignored on the native route; `onRuntimeReady` is not called (use `onNativePanelReady`).
+- Custom `init` uses the fallback. For native scene hits use `input`, or send events through `dispatchPointer` from a separate router. For native readiness use `onNativePanelReady`.
 - `enum` and `color` bindings: `VRORivePanel` has no writer for them. Each is reported once through `onError` and skipped.
 - No view-model or artboard enumeration, no listeners on view-model properties, and no referenced (out-of-band) assets. Embedded fonts work; embedded images do not decode, because the ViroCore build has Rive's image decoders off (virocore `docs/RIVE_RUNTIME.md`).
 - iOS: no implementation; `resolveNativeRive()` returns `undefined` and the component renders `ViroRivePanel`.
@@ -92,6 +95,10 @@ Call mounting from an effect or equivalent owned lifecycle, not during React ren
 The native capability contract declares `nativeRenderer: true`; that is an implementation promise, not runtime proof by itself. `dataBinding`, `stateMachines`, `pointerInput`, `externalRenderTarget` and `depthComposition` are independent flags. Use only capabilities the actual host supplies. `supportedFits` absent has a defined contract meaning; a subset host must report its subset accurately.
 
 ## Pointer input versus panel movement
+
+For a ViroUI scene card, pass `input={{ enabled: true }}` to `ViroNativeRivePanel`. The card owns movement and resizing. If a lower-level host adapter also receives these pointers, set `drag: { enabled: false }` on that adapter.
+
+### Independent native host adapters
 
 Rive pointer UVs are normalized 0..1 artboard coordinates. `worldPosition` is a scene-space position used by dragging. Never substitute UVs for world coordinates. Carry `phase`, input `source`, UV and timestamp from the real input adapter; send cancel/exit when capture ends or tracking is lost.
 

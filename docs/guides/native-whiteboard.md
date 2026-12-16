@@ -27,7 +27,7 @@ Quest 3 and PICO 4 Ultra run Android, and both headset flavors in MoyoLearn filt
    pnpm add react-native-nitro-modules@1.0.0-alpha.nightly.138.g43e09c161101 nitro-core@1.0.0-alpha.nightly.138.g43e09c161101
    ```
 
-3. Use the viro fork from branch `feat/canvas-surfaces-registry` (`@reactvision/react-viro` 3.0.3-moyo.1 or later with `CanvasSurfaces`). React Native 0.88 with the New Architecture.
+3. Use the [paired 3.5 build](../../RELEASE.md#viro-external) with React Native 0.88 and the New Architecture. Verify the bridge and renderer revisions in `android/native-artifacts.json` against the [source pins](../../scripts/sync-viro-3-1.sh). A source checkout alone still contains older binaries.
 4. Metro must resolve `.cjs`. The package's Nitro runtime is generated as `nitrogen/generated/shared/javascript/*.cjs` and reached through its `#nitro/*` imports map. Expo's Metro config already lists `cjs` in `resolver.sourceExts`. A bare `@react-native/metro-config` app does not, and must add it:
 
    ```js
@@ -93,7 +93,7 @@ What the component does:
 
 - Sends a full snapshot, then one coalesced diff per frame, with the headless board's camera and overlay (selection, laser, eraser trail).
 - Routes Viro controller rays and the Muse pen through the session's input router into the headless board.
-- Moves the board only by the grip below the paper; drawing never moves it.
+- Uses the ViroUI grab bar below the board. A nested board shares the parent card. Standalone drawing dimensions stay fixed for pen accuracy.
 - Shows `fallback` when the flag is off, or when the renderer reports `unavailable` or `failed`.
 
 ## Flag and rollback

@@ -1,6 +1,6 @@
 {
   "name": "@viro-external/pico-layout",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "PICO Spatial SDK adapter for the shared Viro spatial workspace contract.",
   "main": "src/index.ts",
   "types": "src/index.ts",
