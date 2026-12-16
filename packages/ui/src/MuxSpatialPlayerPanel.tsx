@@ -157,7 +157,7 @@ function Cinema({
             </ViroNode>
           )
         ) : (
-          <MuxSpatialPlayer key={p.generation} ref={p.fallback} source={source}
+          <MuxSpatialPlayer ref={p.fallback} source={source}
             presentation={immersive ? "360" : curved ? "curved" : "flat"} stereoMode={stereoMode}
             width={box.videoW} height={box.videoH} position={immersive ? undefined : screen}
             autoPlay={autoPlay} muted={muted} loop={loop} curvature={arc} poster={poster}

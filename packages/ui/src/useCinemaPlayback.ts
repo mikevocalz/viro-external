@@ -146,6 +146,11 @@ export function useCinemaPlayback(o: Options) {
   }, [o.loop, send]);
 
   const restart = (quality = store.getState().quality) => {
+    if (!o.adapter) {
+      const ref = fallback.current;
+      void ref?.retry().catch(() => { if (ref === fallback.current) fail(); });
+      return;
+    }
     const s = store.getState();
     resume.current = s.frame?.isLive ? 0 : s.status.currentTime;
     store.setState({ generation: s.generation + 1, quality });
