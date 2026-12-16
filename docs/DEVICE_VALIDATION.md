@@ -60,8 +60,8 @@ Fill one block per headset per run. A result without these fields is not accepte
 | Field | How to get it |
 | --- | --- |
 | viro-external commit | `git -C viro-external rev-parse HEAD` |
-| viro commit | `git -C viro rev-parse HEAD` (branch `feat/canvas-surfaces-registry`; `f5d93c23` when this page was written) |
-| virocore commit in the renderer AAR | from the viro commit message that rebuilt `android/viro_renderer/viro_renderer-release.aar` (`d5e219c1` for `e41d43b8`, `48ed1ffc` for `f5d93c23`) |
+| viro commit | `bridge.sourceCommit` in the installed package’s `android/native-artifacts.json`. Compare with `VIRO_SHA` in [the sync script](../scripts/sync-viro-3-1.sh) |
+| virocore commit in the renderer AAR | `renderer.sourceCommit` from the same manifest. Verify `VIROCORE_SHA` and compare the renderer AAR hash with `renderer.sha256` and `bridge.builtAgainstRendererSha256` |
 | rive-runtime commit | virocore `android/rive/RIVE_RUNTIME_COMMIT` (`8b3ca41b12bfd8ac9454444102c1fb130b3e7e11`) |
 | Vendored header check | `VIROCORE_ROOT=/path/to/virocore pnpm --filter @viro-external/native-panels test` passes against the virocore commit above |
 | Nitro version | `react-native-nitro-modules` and `nitrogen` in the app lockfile (native-panels pins `1.0.0-alpha.nightly.138.g43e09c161101`) |
@@ -116,7 +116,9 @@ Each row: what to do, what passes, what fails. Source is where the check comes f
 | R8 | Bindings: change `tool`, `canUndo`, `status` from the app | One `applyUpdate` per change; panel reflects each | Values lost or late by more than a frame | `ViroNativeRivePanel.tsx:80-94` |
 | R9 | Rive frame time per frame, against the `TextureRenderTargetGL` + blit alternative | Numbers recorded per [performance](PERFORMANCE.md), procedure 2 | Not recorded | virocore `RIVE_RUNTIME.md` |
 | R10 | No duplicate Rive symbols with `@rive-app/react-native` installed in the same app | App links and runs both | Symbol clash at load | Master prompt §14 "Native packaging"; virocore "Symbol visibility" |
-| R11 | Flag off | `ViroRivePanel` renders the same file | Crash or blank | ADR D3 |
+| R11 | Flag off | `ViroRivePanel` renders the same file inside the same card | Crash or blank | ADR D3 |
+| R12 | With each renderer, drag the bottom bar and all four corners. Repeat inside a SpatialPanel | One bar and four handles. The animation and selected tool survive the resize | Duplicate grips, lost state or content drag moving the card | [Rive controls](guides/native-rive-panels.md) |
+| R13 | Tap the same key after moving, rotating and resizing. Lose tracking while holding that key, then restore tracking | Hits follow the visible key. Loss cancels the press and the next tap works once | Stale coordinates, duplicate or stuck presses | [Rive input](guides/native-rive-panels.md) |
 
 ### 4.3 Rounded corners on every route
 
@@ -127,7 +129,7 @@ Each row: what to do, what passes, what fails. Source is where the check comes f
 
 ### 4.4 Compositor route B2
 
-These need a host that calls `addRiveCompositorPanel`. The engine and its Java API exist (virocore `d5e219c1`, `48ed1ffc`); the host is `@viro-external/spatial-panels` (`createSpatialPanelsHost`, `CompositorPanelFallback`) on this branch. Build the app with that package and the renderer from viro `fa238896` or later.
+These need a host that calls `addRiveCompositorPanel`. The engine and its Java API exist (virocore `d5e219c1`, `48ed1ffc`); the host is `@viro-external/spatial-panels` (`createSpatialPanelsHost`, `CompositorPanelFallback`) on this branch. Build the app with that package and the [paired 3.5 renderer](../RELEASE.md#viro-external).
 
 | # | Check | Pass | Fail | Source |
 | --- | --- | --- | --- | --- |
@@ -158,7 +160,7 @@ Run fields (section 2): not yet run.
 | Check | Result | Evidence |
 | --- | --- | --- |
 | W1-W9 | not yet run | |
-| R1-R11 | not yet run | |
+| R1-R13 | not yet run | |
 | R3 interlock mode | not yet run | |
 | C1-C2 | not yet run | |
 | X1-X9 | not yet run | |
@@ -171,7 +173,7 @@ Run fields (section 2): not yet run.
 | Check | Result | Evidence |
 | --- | --- | --- |
 | W1-W9 | not yet run | |
-| R1-R11 | not yet run | |
+| R1-R13 | not yet run | |
 | R3 interlock mode | not yet run | |
 | C1-C2 | not yet run | |
 | X1-X9 | not yet run | |

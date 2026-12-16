@@ -14,7 +14,7 @@ Packages:
 
 - `@viro-external/native-panels`: Nitro V1 HybridObjects and React bindings. Exports are listed in `packages/native-panels/src/index.ts:7-43`.
 - `@viro-external/ui`: the headless board, input router, coverage port and `QuickDrawNativeBoard`. Exports are in `packages/ui/src/index.ts`.
-- `@reactvision/react-viro` (viro fork, branch `feat/canvas-surfaces-registry`, commit `f5d93c23`): `useCanvasPanel` and `ViroRivePanel`.
+- `@reactvision/react-viro` from the [paired 3.5 fork](../RELEASE.md#viro-external) supplies `ViroUICard`, `useCanvasPanel` and `ViroRivePanel`.
 
 ## 1. Corner radius
 
@@ -68,7 +68,7 @@ export function panelCornerRadiiPx(radiusM: number, widthM: number, heightM: num
 export function isInsideRoundedPanel(x: number, y: number, width: number, height: number, radii: PanelCornerRadiiPx): boolean;
 ```
 
-`SpatialPanel` (`packages/ui/src/SpatialPanel.tsx:55,87`) also takes `cornerRadius` in meters, default 0.06. It builds rounded mesh geometry (`buildRoundedPanelGeometry`, `packages/ui/src/geometry.ts:41`) instead of using the coverage function, so it is not yet on the shared corner path.
+The default `SpatialPanel` uses the ViroUICard face with a 0.06 m radius. A custom radius or textured face uses mesh geometry. A transparent Rive card leaves rounding to the renderer so each pixel receives coverage once.
 
 ### Angle-locked tokens
 
@@ -242,13 +242,9 @@ The `canvasSource` material for `surfaceId` must exist first, with `blendMode: "
 Capability unavailable: iOS, x86/x86_64, armeabi-v7a, or a ViroCore build without Rive.
 
 ```tsx
-// ViroNativeRivePanel needs no branch: with nativeRive on and resolveNativeRive()
-// returning undefined it renders ViroRivePanel with the same props
-// under the same card. For imperative use, check explicitly:
-const rive = resolveNativeRive();
-if (rive === undefined) {
-  return <ViroRivePanel source={source} width={0.6} height={0.375} cornerRadius={STRIP_RADIUS_M} />;
-}
+// Keep the same card when the native renderer is unavailable.
+<ViroNativeRivePanel nativeRive source={source} width={0.6} height={0.375}
+  cornerRadius={STRIP_RADIUS_M} input={{ enabled: true }} />
 ```
 
 `resolveNativeRive()` returns `undefined` when either class is not registered (iOS) or `RivePanel.isAvailable` is false (`resolveNativeRive.ts:26-32`). On ABIs without `libviro_renderer.so`, the package builds with `isAvailable` false (commit `6a2906d`).

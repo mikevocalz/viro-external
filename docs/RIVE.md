@@ -96,6 +96,10 @@ The native capability contract declares `nativeRenderer: true`; that is an imple
 
 ## Pointer input versus panel movement
 
+For a ViroUI scene card, pass `input={{ enabled: true }}` to `ViroNativeRivePanel`. The card owns movement and resizing. If a lower-level host adapter also receives these pointers, set `drag: { enabled: false }` on that adapter.
+
+### Independent native host adapters
+
 Rive pointer UVs are normalized 0..1 artboard coordinates. `worldPosition` is a scene-space position used by dragging. Never substitute UVs for world coordinates. Carry `phase`, input `source`, UV and timestamp from the real input adapter; send cancel/exit when capture ends or tracking is lost.
 
 Choose **one** drag-driving path: `dispatchPointer` already interprets down/move/up/cancel/exit, or use `beginDrag`/`updateDrag`/`endDrag` explicitly in a host integration. Do not drive both paths for the same gesture. Move the scene node, not the artboard's internal animation coordinate system. Keep animation evaluation/rendering native; do not stream animation frames through React state.

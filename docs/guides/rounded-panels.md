@@ -10,11 +10,11 @@ Hit testing uses the same function. A ray or pen inside a transparent corner mis
 
 | Route | Status |
 | --- | --- |
-| Android scene panels: `useCanvasPanel`, `ViroRivePanel`, `ViroNativeRivePanel`, the native whiteboard's material | Rounded by Viro's resolve copy, with a renderer AAR from viro commit `e41d43b8` or later (virocore `d5e219c1`) |
-| Android compositor layers (Rive route B2, quad and cylinder) | Rounded by the finish pass in the same renderer; needs a B2 host, none is merged yet |
+| Android scene panels: `useCanvasPanel`, `ViroRivePanel`, `ViroNativeRivePanel`, the native whiteboard's material | Rounded during the resolve copy in the [paired 3.5 renderer](../../RELEASE.md#viro-external) |
+| Android compositor layers (Rive route B2, quad and cylinder) | Rounded by the finish pass with the `@viro-external/spatial-panels` host |
 | iOS | `useCanvasPanel` and `ViroRivePanel` accept `cornerRadius` and do not apply it; panels render square |
 | visionOS | Not implemented |
-| `SpatialPanel` | Rounds with its own mesh geometry (`buildRoundedPanelGeometry`), not the shared function; default radius 0.06 m |
+| `SpatialPanel` | Uses the ViroUICard face by default, with a mesh for custom materials or radii. A transparent card leaves rounding to its content. |
 
 Pixel rounding on Android is not yet confirmed on a headset; see [device validation](../DEVICE_VALIDATION.md) R2 and C1.
 

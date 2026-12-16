@@ -15,11 +15,11 @@ It is behind the `nativeRive` flag, off by default, and has not run on a headset
 | iOS, visionOS | Unavailable; no implementation. `resolveNativeRive()` returns `undefined` and `ViroRivePanel` renders |
 | Web | Not supported |
 
-The renderer AAR in the viro fork from commit `e41d43b8` onward (virocore `d5e219c1`) exports the `VRORivePanel` API. Quest 3 and PICO 4 Ultra builds in MoyoLearn filter to arm64-v8a, so both headset flavors get the native route when the flag is on.
+The paired 3.5 Android renderer exports the `VRORivePanel` API on arm64-v8a. On Quest 3 and PICO 4 Ultra, check `RivePanel.isAvailable` in the installed app before recording a native result.
 
 ## Install
 
-Same as the [native whiteboard](native-whiteboard.md#install): add `@viro-external/native-panels`, install `react-native-nitro-modules` and `nitro-core` at `1.0.0-alpha.nightly.138.g43e09c161101`, use the viro fork from `feat/canvas-surfaces-registry`, and make sure Metro resolves `.cjs` (Expo does by default; bare `@react-native/metro-config` needs `cjs` added to `resolver.sourceExts`).
+Follow the [native whiteboard installation](native-whiteboard.md#install) for Nitro, the paired 3.5 build and Metro. Also install and link `nitro-canvas-in-Vision` in the application for the default and fallback path. The pinned fork supplies `ViroRivePanel`, precision input and the card extensions for transparent faces and snapping.
 
 The Android build of native-panels links `libviro_renderer.so` as an imported library. It extracts the `.so` per ABI from the app's `@reactvision/react-viro` renderer AAR, or takes `-PviroRendererLibDir=<dir with one folder per ABI>`. It does not package the `.so`; the app already ships it through Viro.
 
