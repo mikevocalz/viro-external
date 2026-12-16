@@ -72,7 +72,7 @@
    devDependency as every other Viro package: without one, pnpm 12.23
    auto-installed stock 3.3.0 from npm for its peer instead of applying the
    override.
-5. **pnpm 12.23.0** in `packageManager` and every workflow. The stale
+5. **pnpm 12.29.0** in `packageManager` and every workflow. The stale
    `minimumReleaseAgeExclude` entries for Expo 58.0.x are gone; pnpm added
    `lucide-static@1.82.0`, published under a day before the install. pnpm 12.23
    also asks before a dependency provides agent skills; `typegpu` 0.12.12 ships

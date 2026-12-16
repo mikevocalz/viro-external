@@ -26,7 +26,7 @@ Diagnostic codes are append-only, in both repos.
 
 ## Before the release PR
 
-From the workspace root, with pnpm 12.23.0:
+From the workspace root, with pnpm 12.29.0:
 
 ```bash
 pnpm install --frozen-lockfile
