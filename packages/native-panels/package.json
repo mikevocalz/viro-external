@@ -43,11 +43,13 @@
     "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
     "@types/react": "19.3.3",
     "@viro-external/ui": "workspace:*",
+    "esbuild": "0.28.2",
     "nitro-core": "1.0.0-alpha.nightly.138.g43e09c161101",
     "nitrogen": "1.0.0-alpha.nightly.138.g43e09c161101",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-nitro-modules": "1.0.0-alpha.nightly.138.g43e09c161101",
+    "react-test-renderer": "19.3.0",
     "typescript": "7.0.2"
   }
 }

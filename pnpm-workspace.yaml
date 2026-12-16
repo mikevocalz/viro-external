@@ -5,6 +5,8 @@ overrides:
   "@reactvision/react-viro": "link:../viro"
 
 allowBuilds:
+  # Host tests use the locked platform binary through the JS API.
+  esbuild: false
   sharp: true
 
 # Keep pnpm 12 while emitting a single-document lockfile so GitHub's

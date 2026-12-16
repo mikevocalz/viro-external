@@ -19,12 +19,26 @@ mkdirSync(path.join(tmp, "node_modules/@viro-external"), { recursive: true });
 symlinkSync(path.join(root, "packages/specs"), path.join(tmp, "node_modules/@viro-external/specs"));
 symlinkSync(path.join(root, "packages/spatial-shell"), path.join(tmp, "node_modules/@viro-external/spatial-shell"));
 const checks = [
+  [path.join(root, "packages/native-panels/src/rive/ViroNativeRivePanel.tsx"), "@viro-external/ui"],
   [path.join(root, "packages/meta-layout/src/index.ts"), "@viro-external/xr-contract"],
   [path.join(root, "packages/pico-layout/src/index.ts"), "@viro-external/xr-contract"],
   [path.join(root, "packages/spatial-shell/src/index.ts"), "@viro-external/meta-layout"],
   [path.join(root, "packages/spatial-shell/src/index.ts"), "@viro-external/xr-contract"],
   [path.join(tmp, "index.ts"), "@viro-external/specs"],
   [path.join(tmp, "index.ts"), "@viro-external/spatial-shell"],
+];
+
+// The linked fork ships compiled JS. Check imports from its real location,
+// including dependencies that TypeScript never reads from a .d.ts file.
+const viroDist = path.resolve(root, "../viro/dist");
+const panelSource = path.join(root, "packages/native-panels/src/rive/ViroNativeRivePanel.tsx");
+const canvas = path.join(viroDist, "components/CanvasPanel/useCanvasPanel.js");
+const runtimeChecks = [
+  [panelSource, "@reactvision/react-viro", path.join(viroDist, "index.js")],
+  [path.join(viroDist, "components/UI/index.js"), "./components/ViroUICard", path.join(viroDist, "components/UI/components/ViroUICard.js")],
+  [path.join(viroDist, "components/ViroRivePanel.js"), "./CanvasPanel/useCanvasPanel", canvas],
+  [canvas, "zustand"],
+  [canvas, "zustand/vanilla"],
 ];
 
 const fileSystemLookup = (p) => {
@@ -103,6 +117,30 @@ for (const pkg of ["packages/xr-platform-contract/src", "packages/meta-layout/sr
 
 let failed = false;
 for (const [label, overrides] of modes) {
+  for (const platform of ["android", "ios"]) {
+    const resolveRuntime = (origin, name) => {
+      let result;
+      try {
+        result = resolve({ ...context, ...overrides, originModulePath: origin }, name, platform);
+      } catch (error) {
+        throw new Error(`${name} from ${path.relative(root, origin)}: ${error.message}`);
+      }
+      if (result.type !== "sourceFile") throw new Error(`Expected JS source for ${name}`);
+      return realpathSync(result.filePath);
+    };
+    try {
+      const react = resolveRuntime(panelSource, "react");
+      for (const [origin, name, expected] of runtimeChecks) {
+        const file = resolveRuntime(origin, name);
+        if (expected && file !== realpathSync(expected)) throw new Error(`${name} resolved to ${file}`);
+        if (resolveRuntime(file, "react") !== react) throw new Error(`${name} uses a second copy of React`);
+      }
+      console.log(`ok   [${label} ${platform}] ViroUI, Rive, Zustand and shared React`);
+    } catch (error) {
+      failed = true;
+      console.error(`FAIL [${label} ${platform}] linked Viro runtime: ${error.message.split("\n")[0]}`);
+    }
+  }
   for (const platform of ["android", "web"]) {
     for (const [origin, name] of checks) {
       let line;

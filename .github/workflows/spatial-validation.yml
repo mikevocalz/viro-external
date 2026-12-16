@@ -97,12 +97,14 @@ jobs:
           token: ${{ secrets.SPATIAL_DEPENDENCIES_TOKEN }}
       - name: Install committed workspace graph
         run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
-      - name: Hydrate linked Viro types without a legacy runtime dependency
+      - name: Link one React runtime and restore Viro's pinned canvas dependency
         run: |
           mkdir -p ../viro/node_modules/@types
           ln -sfn "$GITHUB_WORKSPACE/packages/media/node_modules/react" ../viro/node_modules/react
           ln -sfn "$GITHUB_WORKSPACE/packages/media/node_modules/react-native" ../viro/node_modules/react-native
           ln -sfn "$GITHUB_WORKSPACE/packages/media/node_modules/@types/react" ../viro/node_modules/@types/react
+          # Copy the package so its hooks resolve the workspace React, not the build toolchain's copy.
+          cp -R "$RUNNER_TEMP/viro-build-node_modules/zustand" ../viro/node_modules/
       - name: Regenerate and verify bindings before typechecking
         if: inputs.suite == 'all'
         run: |

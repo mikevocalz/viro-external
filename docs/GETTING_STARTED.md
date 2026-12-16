@@ -31,22 +31,24 @@ Viro does not commit `dist/`, and its package `types` entry points there. Build 
 (cd ../viro && npm ci --ignore-scripts --no-audit --no-fund && npm run build && mv node_modules ../viro-build-node_modules)
 ```
 
-Then hydrate React type resolution as CI does:
+Link the workspace React runtime and restore the fork's locked Zustand package. Viro's canvas and Rive components use Zustand at runtime. Copying the package keeps its hooks on the same React instance as the scene.
 
 ```sh
 mkdir -p ../viro/node_modules/@types
 ln -sfn "$PWD/packages/media/node_modules/react" ../viro/node_modules/react
 ln -sfn "$PWD/packages/media/node_modules/react-native" ../viro/node_modules/react-native
 ln -sfn "$PWD/packages/media/node_modules/@types/react" ../viro/node_modules/@types/react
+cp -R ../viro-build-node_modules/zustand ../viro/node_modules/
 ```
 
-Do this only in a dedicated source-workspace checkout, not over an independently configured production application's dependencies. This is type resolution, not proof that native libraries are linked.
+Use a dedicated source workspace for these steps. Native applications must also link the appropriate renderer. The fallback Rive runtime requires `nitro-canvas-in-Vision`. See the [Rive integration guide](guides/native-rive-panels.md).
 
 ## 3. Verify before integrating an application
 
 ```sh
 pnpm typecheck
 pnpm test:rive-contract
+pnpm --filter @viro-external/native-panels test
 pnpm test:workspace-surface
 pnpm check:metro
 pnpm --filter @viro-external/ui test:world-slot
