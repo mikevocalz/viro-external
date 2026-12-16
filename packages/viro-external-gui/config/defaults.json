@@ -1,4 +1,8 @@
 {
+  "mux": {
+    "volumeSteps": 100,
+    "volumeIntervalMs": 80
+  },
   "control": {
     "hoverScale": 1.04,
     "pressScale": 0.97,

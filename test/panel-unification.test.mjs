@@ -117,3 +117,14 @@ test("legacy menus, slates and sliders share the kit and keep texture and geomet
   assert.ok(slider.includes("<GlassesSlider "));
   assert.ok(slider.includes("!trackMaterial && !thumbMaterial"));
 });
+
+test("a nested menu grid inherits movement and Mux preserves its curved hit targets", () => {
+  const grid = read("packages/viro-external-gui/src/VolumeBasedPanel.tsx");
+  assert.ok(grid.includes("useInsideMovablePanel()"));
+  assert.ok(grid.includes("insideMovablePanel || !!movable"));
+  const mux = read("packages/viro-external-gui/src/MuxPlayerPanel.tsx");
+  assert.equal((mux.match(/<ViroUISlider width=\{(?:trackW|volW)/g) ?? []).length, 2);
+  assert.ok(mux.includes("<ViroUIProgressBar "));
+  assert.ok(mux.includes("arcF && canSeek && Array.from"));
+  assert.ok(mux.includes("Number.isFinite(panel.durationSec)"));
+});

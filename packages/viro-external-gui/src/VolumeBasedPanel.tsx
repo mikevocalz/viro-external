@@ -1,7 +1,7 @@
 import React, { useCallback } from "react";
 import { MovableNode, type MovableProps, type Vec3 } from "react-native-viro-mux";
 import { Container3D, type ArrangedChild } from "./Container3D";
-import { MovablePanelContext } from "./MovablePanelContext";
+import { MovablePanelContext, useInsideMovablePanel } from "./MovablePanelContext";
 
 export interface VolumeMappingContext {
   index: number;
@@ -70,9 +70,21 @@ export function VolumeBasedPanel(props: VolumeBasedPanelProps): React.ReactEleme
     [map, columns, rows]
   );
 
+  const insideMovablePanel = useInsideMovablePanel();
+  // A layout grid inside a movable menu inherits its drag owner. A second
+  // provider with a default false value would let descendants drag loose.
+  if (insideMovablePanel && !tag) {
+    return (
+      <Container3D blockLayout={blockLayout} arrange={arrange}
+        position={position} rotation={rotation} scale={scale}>
+        {children}
+      </Container3D>
+    );
+  }
+
   return (
     <MovableNode
-      movable={movable}
+      movable={!insideMovablePanel && movable}
       tag={tag}
       dragType={dragType}
       dragPlane={dragPlane}
@@ -84,7 +96,7 @@ export function VolumeBasedPanel(props: VolumeBasedPanelProps): React.ReactEleme
       position={position}
       scale={scale}
     >
-      <MovablePanelContext.Provider value={!!movable}>
+      <MovablePanelContext.Provider value={insideMovablePanel || !!movable}>
         <Container3D blockLayout={blockLayout} arrange={arrange} rotation={rotation}>
           {children}
         </Container3D>
