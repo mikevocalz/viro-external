@@ -54,18 +54,21 @@ externalNativeBuild {
 ```tsx
 import { registerSplatPass } from '@viro-external/splat-pass';
 
-// Direct, no React hooks:
+// Use the positive native tag of the mounted Viro scene navigator.
 const handle = await registerSplatPass({
+  sceneNavTag,
   source: { uri: 'file:///sdcard/Download/orb.spz', format: 'spz' },
   quality: { maxSplats: 1_000_000 },
 });
 // later
-handle.release();
+await handle.release();
 ```
 
 Or compose via `@viro-external/core/splat/ViroGaussianSplat`, which
-register/release on mount/unmount automatically and falls back to the
-legacy `ViroSplatRenderer` capability probe.
+accepts the same `sceneNavTag` prop. The component releases the pass on
+hide, navigator change or unmount. Static SPZ is supported by the optional
+pass. Temporal playback and adaptive throttling report an error before
+registration. A successful registration does not confirm a rendered frame.
 
 ## 4. Verify on device
 
