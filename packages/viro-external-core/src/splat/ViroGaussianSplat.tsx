@@ -7,7 +7,6 @@ import defaults from "../../config/defaults.json";
 import {
   fallbackDeviceProfile,
   getNativeSplatRenderer,
-  isNativeSplatRendererAvailable,
 } from "./NativeSplatRenderer";
 
 // Optional splat-pass path. Imported eagerly because the dep is workspace-local;
@@ -15,11 +14,12 @@ import {
 // ponytail: try/catch swallow handles the "not installed" case, not a hot path.
 type SplatPassRegistrar = {
   registerSplatPass: (opts: {
+    sceneNavTag: number;
     source: { uri: string; format: string };
     quality?: { maxSplats?: number };
     priority?: number;
     getTimestamp?: () => number;
-  }) => Promise<{ id: string; release: () => void; splatCount: () => number }>;
+  }) => Promise<{ id: string; release: () => void | Promise<void>; splatCount: () => number }>;
   isNativeSplatPassAvailable: () => boolean;
 };
 let SPLAT_PASS: SplatPassRegistrar | null = null;
@@ -46,6 +46,8 @@ export interface ViroGaussianSplatMeta {
 }
 
 export interface ViroGaussianSplatProps extends MovableProps {
+  /** Native navigator tag required by the optional splat-pass backend. */
+  sceneNavTag?: number;
   source: ViroGaussianSplatSource;
   /** Seconds into the 4D sequence. Omitted ⇒ static 3D (degenerate path; no temporal eval). */
   timestamp?: number;
@@ -126,6 +128,11 @@ export function ViroGaussianSplat(props: ViroGaussianSplatProps): React.ReactEle
   } = props;
 
   const reportedRef = useRef(false);
+  const pass = SPLAT_PASS?.isNativeSplatPassAvailable() ? SPLAT_PASS : null;
+  const usingSplatPass = pass !== null;
+  const hasTimestamp = timestamp !== undefined;
+  const callbacks = useRef({ onError, onLoadStart });
+  useEffect(() => { callbacks.current = { onError, onLoadStart }; }, [onError, onLoadStart]);
   const profile = useMemo(() => {
     const native = getNativeSplatRenderer();
     const id = native?.deviceProfile() ?? fallbackDeviceProfile();
@@ -136,9 +143,9 @@ export function ViroGaussianSplat(props: ViroGaussianSplatProps): React.ReactEle
 
   // Capability detection + honest reporting. Source URL is intentionally NOT included in any message.
   useEffect(() => {
-    if (reportedRef.current) return;
+    if (usingSplatPass || !visible || reportedRef.current) return;
     reportedRef.current = true;
-    if (!isNativeSplatRendererAvailable()) {
+    if (!getNativeSplatRenderer()?.isAvailable()) {
       onError?.(
         new Error(
           "ViroGaussianSplat: native Gaussian-splat renderer is not available in this build. " +
@@ -159,46 +166,54 @@ export function ViroGaussianSplat(props: ViroGaussianSplatProps): React.ReactEle
     onLoadStart?.();
     // Real load/progress/onLoad events come from the native module via a Nitro event emitter
     // when the renderer is wired in. Until then, this is a no-op rather than a fake "fully loaded".
-  }, [onError, onLoadStart, profile.id, profile.tempAllowed, timestamp]);
+  }, [onError, onLoadStart, profile.id, profile.tempAllowed, timestamp, usingSplatPass, visible]);
 
   // Splat-pass lifecycle: register a native VROSplatRenderPass on mount; release on unmount.
   // Only runs when @viro-external/splat-pass is wired in — legacy `ViroSplatRenderer` builds
   // skip this branch entirely.
-  const tsRef = useRef(timestamp ?? 0);
-  tsRef.current = timestamp ?? 0;
   useEffect(() => {
-    const pass = SPLAT_PASS;
-    if (!pass || !pass.isNativeSplatPassAvailable()) return;
+    if (!visible || !pass) return;
+    const report = (error: unknown) => {
+      callbacks.current.onError?.(error instanceof Error ? error : new Error(String(error)));
+    };
+    const tag = props.sceneNavTag;
+    if (tag === undefined || !Number.isSafeInteger(tag) || tag <= 0) {
+      report(new Error("ViroGaussianSplat: a positive sceneNavTag is required by the splat pass."));
+      return;
+    }
+    if (hasTimestamp || playing) {
+      report(new Error("ViroGaussianSplat: the native pass supports only static SPZ sources."));
+      return;
+    }
     let cancelled = false;
-    let handle: { release: () => void } | null = null;
-    pass
-      .registerSplatPass({
-        source: { uri: source.uri, format: source.format },
-        quality: { maxSplats: effectiveMaxSplats },
-        getTimestamp: timestamp !== undefined ? () => tsRef.current : undefined,
-      })
-      .then((h) => {
-        if (cancelled) {
-          h.release();
-          return;
-        }
-        handle = h;
-      })
-      .catch((err) => {
-        if (!cancelled) onError?.(err instanceof Error ? err : new Error(String(err)));
-      });
+    let handle: { release: () => void | Promise<void> } | undefined;
+    const release = async (current: NonNullable<typeof handle>) => {
+      try {
+        await current.release();
+      } catch (error) {
+        report(error);
+      }
+    };
+    callbacks.current.onLoadStart?.();
+    pass.registerSplatPass({
+      sceneNavTag: tag,
+      source: { uri: source.uri, format: source.format },
+      quality: { maxSplats: effectiveMaxSplats },
+    }).then((registered) => {
+      if (cancelled) void release(registered);
+      else handle = registered;
+    }).catch((error) => {
+      if (!cancelled) report(error);
+    });
     return () => {
       cancelled = true;
-      handle?.release();
-      handle = null;
+      if (handle) void release(handle);
     };
-    // timestamp tracked via ref — re-registering on every frame would be wrong.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source.uri, source.format, effectiveMaxSplats]);
+  }, [pass, visible, props.sceneNavTag, source.uri, source.format, effectiveMaxSplats, hasTimestamp, playing]);
 
   useEffect(() => {
-    createPlaceholderMaterial(materialName);
-  }, [materialName]);
+    if (visible && !usingSplatPass) createPlaceholderMaterial(materialName);
+  }, [materialName, visible, usingSplatPass]);
 
   // ponytail: ViroQuad of unit size is the canvas; native renderer writes into materialName,
   // and quality / maxSplats / timestamp / playing / loop are conveyed through the native module
@@ -206,7 +221,6 @@ export function ViroGaussianSplat(props: ViroGaussianSplatProps): React.ReactEle
   void quality;
   void effectiveMaxSplats;
   void progressive;
-  void playing;
   void loop;
   void onProgress;
   void onLoad;
@@ -225,8 +239,6 @@ export function ViroGaussianSplat(props: ViroGaussianSplatProps): React.ReactEle
   // Pure splat-pass path: the native render pass writes directly into
   // the Choreographer's HDR target, so no placeholder ViroQuad is
   // needed. MovableNode still wraps for hit-test / drag affordances.
-  const usingSplatPass =
-    SPLAT_PASS != null && SPLAT_PASS.isNativeSplatPassAvailable();
 
   return (
     <MovableNode

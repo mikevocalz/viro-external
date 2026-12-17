@@ -12,6 +12,8 @@
  * from the Choreographer when `release()` is called.
  */
 
+import { createSplatHandle } from './lifecycle';
+import { validateSplatOptions } from './validate';
 import defaults from '../config/defaults.json';
 import {
   getNativeSplatPass,
@@ -43,6 +45,9 @@ export {
   useSplatPassDeviceProfile,
 } from './store';
 
+// A release via id and a concurrent component cleanup must share a detach.
+const registrations = new Map<string, SplatPassHandle>();
+
 class SplatPassNotAvailableError extends Error {
   constructor() {
     super(
@@ -59,20 +64,21 @@ class SplatPassNotAvailableError extends Error {
  * handle whose `release()` detaches the pass and frees native resources.
  *
  * Async because the native side may need to fetch and decode the source
- * URI before the pass is live. Resolves once the first frame has
- * rasterized successfully — earlier callers see a transparent draw.
+ * URI before the pass is live. Resolves when native registration completes. This is not a
+ * first-render acknowledgement.
  *
  * Throws SplatPassNotAvailableError if the native module is absent.
  */
 export async function registerSplatPass(
   opts: SplatPassOpts
 ): Promise<SplatPassHandle> {
+  validateSplatOptions(opts);
   const native = getNativeSplatPass();
-  if (!native) throw new SplatPassNotAvailableError();
+  if (!native?.isAvailable()) throw new SplatPassNotAvailableError();
 
   const maxSplats =
-    opts.quality?.maxSplats ??
-    useSplatPassStore.getState().deviceProfile.maxSplats ??
+    opts.quality?.maxSplats ||
+    useSplatPassStore.getState().deviceProfile.maxSplats ||
     defaults.maxSplatsDefault;
 
   const id = await native.registerPass(opts.sceneNavTag, {
@@ -80,35 +86,25 @@ export async function registerSplatPass(
     format: opts.source.format,
     maxSplats,
     priority: opts.priority ?? 0,
-    has4D: Boolean(opts.getTimestamp),
+    has4D: false,
   });
 
+  const handle = createSplatHandle(
+    id,
+    () => native.splatCount(id),
+    () => native.unregisterPass(id),
+    () => {
+      registrations.delete(id);
+      useSplatPassStore.getState().untrackPass(id);
+    },
+  );
+  registrations.set(id, handle);
   useSplatPassStore.getState().trackPass({
     id,
     uri: opts.source.uri,
     priority: opts.priority ?? 0,
   });
-
-  // The timestamp accessor is held on the JS side and pushed to native
-  // on each render-thread poll. Native bridge stores a weak ref; the
-  // handle owner is responsible for keeping the closure alive.
-  if (opts.getTimestamp) {
-    // Wire the poll in the native module callback table. Implementation
-    // detail of the bridge — see NativeSplatPass.registerPass.
-  }
-
-  let released = false;
-
-  return {
-    id,
-    splatCount: () => native.splatCount(id),
-    release: () => {
-      if (released) return;
-      released = true;
-      void native.unregisterPass(id);
-      useSplatPassStore.getState().untrackPass(id);
-    },
-  };
+  return handle;
 }
 
 /**
@@ -116,6 +112,8 @@ export async function registerSplatPass(
  * already have the id (e.g. from a Zustand selector) and not a handle.
  */
 export async function unregisterSplatPass(id: string): Promise<void> {
+  const handle = registrations.get(id);
+  if (handle) return handle.release();
   const native = getNativeSplatPass();
   if (!native) return;
   await native.unregisterPass(id);
