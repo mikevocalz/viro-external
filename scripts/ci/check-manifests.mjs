@@ -17,7 +17,7 @@ const VIRO_FORK_VERSIONS = {
   '86b989271bdb6d28c5e5be4baa45e6034d1c1318': '3.3.0-moyo.0',
   'baa1a3787a80b61d15b3b07cb9b9d22ada359705': '3.3.0-moyo.1',
   '5fff03b6f92001a58f28d87b3958eab849c9c105': '3.5.0-moyo.1',
-  'f148172e46ef3159cbdaed049f7e392ba8163ead': '3.5.0-moyo.1',
+  '6e780cac453f913d0dbf2442e38f1f67ce942bcf': '3.5.0-moyo.1',
   'be6b44b9eb565f785b50bbfdf45713e181c618f6': '3.5.0-moyo.0',
 };
 // Versions the peer range must accept: stock ReactVision 3.5.0 from npm and

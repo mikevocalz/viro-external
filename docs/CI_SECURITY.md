@@ -34,7 +34,7 @@ Follow the [sibling checkout and runtime setup](GETTING_STARTED.md) with the rev
 
 ```sh
 corepack enable
-corepack prepare pnpm@12.23.0 --activate
+corepack prepare pnpm@12.29.0 --activate
 pnpm install --frozen-lockfile --strict-peer-dependencies=false
 pnpm specs
 node scripts/ci/check-generated-clean.mjs

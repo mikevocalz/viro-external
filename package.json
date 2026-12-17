@@ -2,7 +2,7 @@
   "name": "viro-external-workspace",
   "private": true,
   "version": "3.5.0-moyo.1",
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22.13.0"
   },
@@ -21,6 +21,7 @@
     "packages/*"
   ],
   "devDependencies": {
+    "@react-native/metro-config": "0.89.1",
     "metro-resolver": "0.88.2"
   }
 }
