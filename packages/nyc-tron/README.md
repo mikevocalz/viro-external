@@ -7,7 +7,6 @@ Optional adapter from NYC-Tron's validated `TronTheme` contract to Viro External
 NYC-Tron 2.0 exports `TronTheme`, `validateTheme`, `themeCssVariables`, `tronLightTheme` / `tronDarkTheme`, and the InfraX presets from `@nyc-tron/core`. Its theme provider remains the authority for the ordinary React Native/web subtree. This adapter translates that same validated theme into Viro's world-space UI palette.
 
 ```tsx
-import { ViroUI } from "@reactvision/react-viro";
 import { tronLightTheme } from "@nyc-tron/core/presets/tron";
 import { INFRAX_THEME } from "@nyc-tron/core/presets/infrax";
 import { TronThemeProvider } from "@nyc-tron/ui/components/theme/TronThemeProvider";
@@ -20,7 +19,8 @@ const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined T
   <App />
 </TronThemeProvider>
 
-// Apply before mounting the Viro scene; reapply when the app theme changes.\nconst unmapped = getUnmappedTronThemeTokens(); // inspect unsupported tokens instead of silently discarding them
+// Apply before mounting the Viro scene; reapply when the app theme changes.
+const unmapped = getUnmappedTronThemeTokens(); // inspect unsupported tokens instead of silently discarding them
 applyTronThemeToViro(theme);
 ```
 
@@ -35,7 +35,6 @@ applyTronThemeToViro(theme);
 | `primary` / `onPrimary` | `primary` / `primaryText` |
 | `accent` (fallback `primary`) | `controlLit`, `primaryLit`, `fill`, `warning` |
 | `success` (fallback `primary`) | `success` |
-| `accent` (fallback `primary`) | `warning` |
 | `danger` / `onDanger` | `danger` / `dangerText` |
 | `border` | `track` |
 | `text` / `textMuted` | `text` / `secondaryText`, `disabledText` |
