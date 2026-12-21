@@ -49,7 +49,7 @@ function AppRoot() {
 | `border` | `track` |
 | `text` / `textMuted` | `text` / `secondaryText`, `disabledText` |
 
-The adapter requires Viro's explicit `primaryText` and `dangerText` palette roles (tracked in [Viro PR #99](https://github.com/mikevocalz/viro/pull/99)) so NYC-Tron's `onPrimary` and `onDanger` contrast tokens are not incorrectly applied to ordinary panel text. The adapter fails fast if the loaded Viro fork does not contain both roles.
+The adapter requires Viro's explicit `primaryText` and `dangerText` palette roles (tracked in [Viro PR #99](https://github.com/mikevocalz/viro/pull/99)) so NYC-Tron's `onPrimary` and `onDanger` contrast tokens are not incorrectly applied to ordinary panel text. If a custom `danger` color is supplied, `onDanger` must also be supplied; when danger falls back to primary, `onPrimary` is reused. The adapter fails fast if the loaded Viro fork does not contain both roles.
 
 ## Spatial units
 
