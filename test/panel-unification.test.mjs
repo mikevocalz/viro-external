@@ -133,7 +133,7 @@ test("a nested menu grid inherits movement and Mux preserves its curved hit targ
     assert.doesNotMatch(source, /<MovableNode|onPinch=/);
   }
   const mux = read("packages/viro-external-gui/src/MuxPlayerPanel.tsx");
-  assert.match(mux, /import \\{ CinemaControls, .*\\} from ["']@viro-external\\/ui["']/);
+  assert.match(mux, /import \{ CinemaControls \} from ["']@viro-external\/ui["']/);
   assert.equal((mux.match(/<CinemaControls\\b/g) ?? []).length, 1);
   assert.ok(mux.includes("onTogglePlay={togglePlay}"));
   assert.ok(mux.includes("onSeek={(seconds) =>"));
