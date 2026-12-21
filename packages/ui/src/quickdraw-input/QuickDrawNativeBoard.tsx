@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from "react";
-import { ViroNode, ViroQuad, ViroUICard, ViroUI } from "@reactvision/react-viro";
+import { ViroNode, ViroQuad, ViroUICard } from "@reactvision/react-viro";
 import type { BoardSurfaceGeometry } from "./board-geometry";
 import type { QuickDrawBoardSession } from "./QuickDrawBoardSession";
 import type { QuickDrawBoardSurface, QuickDrawNativeBoardProps, UseBoardRenderer } from "./QuickDrawNativeBoard.types";
@@ -19,7 +19,9 @@ import { useMovableBoardPose } from "./useMovableBoardPose";
  *
  * The paper quad uses `dragTransform="none"`, so drawing never moves the
  * board; a separate grip below the paper does, and a grip drag cancels every
- * stroke first.
+ * stroke first. Paper stays white by default because QuickDraw's default ink
+ * is black; callers may supply an explicit backgroundColor with a coordinated
+ * ink palette when they want a themed paper surface.
  */
 export function QuickDrawNativeBoard(props: QuickDrawNativeBoardProps): React.ReactElement {
   const { nativeBoard = false, fallback, useRenderer, surface } = props;
@@ -41,11 +43,9 @@ function NativeBoardBody(props: BodyProps): React.ReactElement {
     widthM = 1.2,
     heightM = 0.75,
     cornerRadiusM = 0,
-    backgroundColor,
+    backgroundColor = "#FFFFFF",
     interactive = true,
   } = props;
-  const { colors } = ViroUI.useTheme();
-  const resolvedBackgroundColor = backgroundColor ?? colors.card;
   assertLiveSession(session);
   const onErrorRef = useRef(props.onRendererError);
   onErrorRef.current = props.onRendererError;
@@ -59,7 +59,7 @@ function NativeBoardBody(props: BodyProps): React.ReactElement {
     pixelRatio: surface.widthPx / session.boardWidth,
     // Corners come from the shared coverage function at the consumer (ADR 0001, corner ownership).
     cornerRadiusPx: 0,
-    backgroundColor: resolvedBackgroundColor,
+    backgroundColor,
     onError: (error) => onErrorRef.current?.(error),
   });
 
