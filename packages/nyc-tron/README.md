@@ -7,7 +7,7 @@ Optional adapter from NYC-Tron's validated `TronTheme` contract to Viro External
 NYC-Tron 2.0 exports `TronTheme`, `validateTheme`, `themeCssVariables`, `tronLightTheme` / `tronDarkTheme`, and the InfraX presets from `@nyc-tron/core`. Its theme provider remains the authority for the ordinary React Native/web subtree. This adapter translates that same validated theme into Viro's world-space UI palette.
 
 ```tsx
-import { useEffect } from "react";
+import { useLayoutEffect, useState } from "react";
 import { tronLightTheme } from "@nyc-tron/core/presets/tron";
 import { INFRAX_THEME } from "@nyc-tron/core/presets/infrax";
 import { TronThemeProvider } from "@nyc-tron/ui/components/theme/TronThemeProvider";
@@ -16,8 +16,10 @@ import { applyTronThemeToViro, toTronSpatialPanelProps, getUnmappedTronThemeToke
 
 function AppRoot() {
   const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined TronTheme
-  useEffect(() => {
+  const [viroThemeReady, setViroThemeReady] = useState(false);
+  useLayoutEffect(() => {
     applyTronThemeToViro(theme); // one app-level owner; reapply on theme changes
+    setViroThemeReady(true);
   }, [theme]);
 
   const unmapped = getUnmappedTronThemeTokens(); // report tokens with no direct ViroUI equivalent
@@ -26,9 +28,13 @@ function AppRoot() {
   return (
     <TronThemeProvider theme={theme}>
       <App />
-      <SpatialPanel title="Inspector" {...panelProps}>
-        <PanelText text="Theme-aware spatial content" width={1.1} height={0.18} />
-      </SpatialPanel>
+      {viroThemeReady ? (
+        <ViroSceneRoot>
+          <SpatialPanel title="Inspector" {...panelProps}>
+            <PanelText text="Theme-aware spatial content" width={1.1} height={0.18} />
+          </SpatialPanel>
+        </ViroSceneRoot>
+      ) : null}
     </TronThemeProvider>
   );
 }
