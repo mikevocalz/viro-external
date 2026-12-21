@@ -7,6 +7,8 @@ import { resolveVisualDepth, type XRVisualDepth } from "./visual-depth";
 export type PanelButtonProps = {
   label: string;
   onPress?: () => void;
+  onHover?: (hovering: boolean, position: [number, number, number]) => void;
+  onClickState?: (state: number, position: [number, number, number]) => void;
   disabled?: boolean;
   tone?: React.ComponentProps<typeof ViroUIButton>["tone"];
   width?: number;
@@ -18,6 +20,8 @@ export type PanelButtonProps = {
 export function PanelButton({
   label,
   onPress,
+  onHover,
+  onClickState,
   disabled = false,
   tone,
   width = 0.18,
@@ -44,7 +48,15 @@ export function PanelButton({
           ignoreEventHandling />
       )}
       <ViroNode scale={[width / logicalWidth, scaleY, 1]}>
-        <ViroUIButton label={label} width={logicalWidth} tone={tone} disabled={disabled} onPress={onPress ?? noop} />
+        <ViroUIButton
+          label={label}
+          width={logicalWidth}
+          tone={tone}
+          disabled={disabled}
+          onPress={onPress ?? noop}
+          onHover={onHover}
+          onClickState={onClickState}
+        />
       </ViroNode>
       {depth.highlight && !disabled && (
         <ViroPolygon vertices={ViroUI.roundedRect(width * 0.68, height * 0.045, height * 0.02)}
