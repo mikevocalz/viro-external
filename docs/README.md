@@ -14,6 +14,7 @@ Read [getting started](GETTING_STARTED.md), then [layouts](LAYOUTS.md). Use the 
 | Media, drawing, wearables, and platform packages | [Catalogue](MEDIA_AND_COMPONENTS.md) | Package sources and package-level guides |
 | Implementation and verification limits | [Capabilities](CAPABILITIES.md) | [Compositor inventory](PANELS_STATUS.md) |
 | Integration examples | [Examples](examples/README.md) | Source-backed examples and lifecycle tests |
+| NYC-Tron theme bridge | [NYC-Tron integration](integrations/NYC-TRON.md) | [Optional adapter package](../packages/nyc-tron/README.md) |
 
 ## Native whiteboard, native Rive and rounded panels
 
