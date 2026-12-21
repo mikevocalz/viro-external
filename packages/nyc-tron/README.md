@@ -11,7 +11,7 @@ import { ViroUI } from "@reactvision/react-viro";
 import { tronLightTheme } from "@nyc-tron/core/presets/tron";
 import { INFRAX_THEME } from "@nyc-tron/core/presets/infrax";
 import { TronThemeProvider } from "@nyc-tron/ui/components/theme/TronThemeProvider";
-import { applyTronThemeToViro } from "@viro-external/nyc-tron";
+import { applyTronThemeToViro, toTronSpatialPanelProps, getUnmappedTronThemeTokens } from "@viro-external/nyc-tron";
 
 // The app's theme owner chooses the same validated theme for both trees.
 const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined TronTheme
@@ -20,7 +20,7 @@ const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined T
   <App />
 </TronThemeProvider>
 
-// Apply before mounting the Viro scene; reapply when the app theme changes.
+// Apply before mounting the Viro scene; reapply when the app theme changes.\nconst unmapped = getUnmappedTronThemeTokens(); // inspect unsupported tokens instead of silently discarding them
 applyTronThemeToViro(theme);
 ```
 
@@ -33,7 +33,7 @@ applyTronThemeToViro(theme);
 | `surfaceRaised` | `card`, `control` |
 | `surfaceSunken` | `panel` |
 | `primary` / `onPrimary` | `primary` / `primaryText` |
-| `accent` (fallback `primary`) | `controlLit`, `primaryLit`, `fill` |
+| `accent` (fallback `primary`) | `controlLit`, `primaryLit`, `fill`, `warning` |
 | `success` (fallback `primary`) | `success` |
 | `accent` (fallback `primary`) | `warning` |
 | `danger` / `onDanger` | `danger` / `dangerText` |
