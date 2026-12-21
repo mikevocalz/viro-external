@@ -107,7 +107,20 @@ export function toViroUIPalette(theme: TronTheme): ViroUIPalette {
  * scale. controlRadius and borderWidth remain native control metrics and are
  * not misapplied to world-space panel geometry.
  */
-export function getUnmappedTronThemeTokens(options: SpatialPanelThemeOptions = {}): readonly string[] {\n  return Object.freeze([\n    "colors.info",\n    "colors.focus",\n    "shape.controlRadius",\n    "shape.borderWidth",\n    "density",\n    "motion.fastMs",\n    "motion.standardMs",\n    ...(options.metersPerCssPixel === undefined ? ["shape.cardRadius"] : []),\n  ]);\n}\n\nexport function toTronSpatialPanelProps(
+export function getUnmappedTronThemeTokens(options: SpatialPanelThemeOptions = {}): readonly string[] {
+  return Object.freeze([
+    "colors.info",
+    "colors.focus",
+    "shape.controlRadius",
+    "shape.borderWidth",
+    "density",
+    "motion.fastMs",
+    "motion.standardMs",
+    ...(options.metersPerCssPixel === undefined ? ["shape.cardRadius"] : []),
+  ]);
+}
+
+export function toTronSpatialPanelProps(
   theme: TronTheme,
   options: SpatialPanelThemeOptions = {},
 ): TronSpatialPanelProps {
