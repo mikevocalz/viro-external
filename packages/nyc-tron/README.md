@@ -10,6 +10,7 @@ NYC-Tron 2.0 exports `TronTheme`, `validateTheme`, `themeCssVariables`, `tronLig
 import { tronLightTheme } from "@nyc-tron/core/presets/tron";
 import { INFRAX_THEME } from "@nyc-tron/core/presets/infrax";
 import { TronThemeProvider } from "@nyc-tron/ui/components/theme/TronThemeProvider";
+import { SpatialPanel, PanelText } from "@viro-external/ui";
 import { applyTronThemeToViro, toTronSpatialPanelProps, getUnmappedTronThemeTokens } from "@viro-external/nyc-tron";
 
 // The app's theme owner chooses the same validated theme for both trees.
@@ -22,6 +23,10 @@ const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined T
 // Apply before mounting the Viro scene; reapply when the app theme changes.
 const unmapped = getUnmappedTronThemeTokens(); // inspect unsupported tokens instead of silently discarding them
 applyTronThemeToViro(theme);
+
+<SpatialPanel title="Inspector">
+  <PanelText text="Theme-aware spatial content" width={1.1} height={0.18} />
+</SpatialPanel>
 ```
 
 `applyTronThemeToViro` calls `ViroUI.setTheme`, which is process-wide in the current Viro UI kit. It is intentionally an application-level operation, not a subtree provider. The app must have one theme owner and must not mount competing panel-level theme owners.
