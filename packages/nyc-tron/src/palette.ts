@@ -108,6 +108,10 @@ export function toViroUIPalette(theme: TronTheme): ViroUIPalette {
  * not misapplied to world-space panel geometry.
  */
 export function getUnmappedTronThemeTokens(options: SpatialPanelThemeOptions = {}): readonly string[] {
+  const scale = options.metersPerCssPixel;
+  if (scale !== undefined && (!Number.isFinite(scale) || scale <= 0)) {
+    throw new RangeError("metersPerCssPixel must be a finite positive number.");
+  }
   return Object.freeze([
     "colors.info",
     "colors.focus",
