@@ -1,9 +1,10 @@
 export {
   toViroUIPalette,
-  toTronSpatialPanelProps,\n  getUnmappedTronThemeTokens,
+  toTronSpatialPanelProps,
+  getUnmappedTronThemeTokens,
   type TronTheme,
   type ViroUIPalette,
   type SpatialPanelThemeOptions,
   type TronSpatialPanelProps,
 } from "./palette";
-export { applyTronThemeToViro } from "./apply";\n
+export { applyTronThemeToViro } from "./apply";
