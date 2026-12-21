@@ -66,12 +66,13 @@ export function TitleBarButton(props: {
   const { materials } = ViroUI.useTheme();
   const layer = ViroUI.useLayer();
 
-  // Close is a standard UI action and now uses the native Viro UI Kit control.
-  // Pin/pin-off remain custom because the current kit has no pin icon.
-  if (props.icon === "x") {
+  // Close is a standard UI action and uses the native kit control when no
+  // compatibility hover callback is requested. The kit icon button currently
+  // owns hover internally, so preserve the legacy pressable hit target when a
+  // consumer needs hover events bubbled back out.
+  if (props.icon === "x" && !props.onHover) {
     return (
-      <ViroNode position={props.position}
-        onHover={(active: boolean) => props.onHover?.(active)}>
+      <ViroNode position={props.position}>
         <ViroUIIconButton icon="close" size={props.size} tone="secondary" onPress={props.onClick} />
       </ViroNode>
     );
@@ -84,7 +85,7 @@ export function TitleBarButton(props: {
         <ViroPolygon vertices={ViroUI.roundedRect(props.size, props.size, props.size / 4)}
           holes={[]} materials={[hovered ? materials.controlLit : materials.control]}
           renderingOrder={layer.highlight} highAccuracyEvents />
-        <LucideIcon name={props.icon} size={props.size * 0.7} position={[0, 0, 0.002]} />
+        <LucideIcon name={props.icon === "x" ? "x" : props.icon} size={props.size * 0.7} position={[0, 0, 0.002]} />
       </ViroUIPressable>
     </ViroNode>
   );
