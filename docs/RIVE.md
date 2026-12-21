@@ -1,10 +1,10 @@
 # Rive in a Viro scene
 
-[Handbook](README.md) · [Host-lifecycle example](examples/rive-session.ts) · [Native responsibilities](../packages/ui/doc/RiveNativeHost.md)
+[Handbook](README.md) · [Host-lifecycle example](examples/rive-session.ts) · [Native responsibilities](../packages/ui/doc/RiveNativeHost.md) · [ADR 0002: first-class native Rive scene content](adr/0002-native-rive-scene-integration.md)
 
 ## Native Rive panel (`@viro-external/native-panels`, ADR 0001 route B1)
 
-`@viro-external/native-panels` drives ViroCore's own Rive producer, `VRORivePanel` in `libviro_renderer.so`, from JS. Android arm64-v8a only. It is behind a flag and off by default; nothing changes for existing `ViroRivePanel` users until they opt in.
+`@viro-external/native-panels` drives ViroCore's native Rive producer, `VRORivePanel` in `libviro_renderer.so`, through Nitro V1 C++ HybridObjects. The current producer is Android arm64-v8a. It has two distinct rendering routes in ViroCore: a Viro-owned Android Surface for the ordinary panel path, and a shared-context texture ring plus compositor finish pass for OpenXR. The native flag remains opt-in and off by default; existing `ViroRivePanel` users are unchanged until they opt in.
 
 ```tsx
 import { ViroNativeRivePanel } from "@viro-external/native-panels";
@@ -44,6 +44,12 @@ Gaps before the flag can default on:
 - iOS: no implementation; `resolveNativeRive()` returns `undefined` and the component renders `ViroRivePanel`.
 
 Verification so far: NDK 27.1 clang compiles every C++ file for arm64 with and without the renderer; the 18 `VRORivePanel` symbols the objects reference are all exported by the shipped arm64 `libviro_renderer.so`; a host test covers option validation, corner radii, the `RIVE` signature check and file reading; `RiveSurfaceLink.kt` compiles with kotlinc 2.2.21 and its JNI descriptors match the fbjni registration; 15 node tests cover the mount order, bindings diff, pointer mapping and resolver. It has not been built with Gradle or CMake, linked, or run in an app or on a headset.
+
+## Renderer integration status
+
+The Android OpenXR route is more integrated than a generic texture bridge: `VROSceneRendererOpenXR::addRiveCompositorPanel` creates a `VRORivePanel` texture-ring producer, invalidates compositor content from the native frame listener, and maintains a scene fallback while the compositor panel is evicted. This is still a dedicated compositor-panel route, not evidence that every Viro scene renderer/backend has a shared Rive scene-content handle. The Android Surface route remains a separate producer path. iOS/visionOS Metal does not yet have a matching Rive producer in this integration.
+
+The target architecture and backend-by-backend acceptance gates are defined in [ADR 0002](adr/0002-native-rive-scene-integration.md). Do not mark a backend as native-ready based only on the presence of the TypeScript host adapter.
 
 ## Host adapter contract
 
