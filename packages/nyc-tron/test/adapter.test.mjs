@@ -33,13 +33,11 @@ test("maps validated NYC-Tron semantic colors to ViroUI roles", () => {
     primaryLit: "#b04d0c",
     primaryText: "#000d1a",
     dangerText: "#ffffff",
-    successText: "#ffffff",
-    warningText: "#ffffff",
+    successText: "#FFFFFF",
+    warningText: "#FFFFFF",
     success: "#1e7a3c",
     successLit: "#1e7a3c",
-    successText: "#FFFFFF",
     warning: "#b04d0c",
-    warningText: "#FFFFFF",
     warningLit: "#b04d0c",
     danger: "#b42318",
     dangerLit: "#b42318",
@@ -58,20 +56,25 @@ test("does not assume CSS pixels are spatial metres", () => {
 
 test("rejects invalid unit conversion", () => {
   assert.throws(() => toTronSpatialPanelProps(theme, { metersPerCssPixel: 0 }), /finite positive/);
+  assert.throws(() => getUnmappedTronThemeTokens({ metersPerCssPixel: 0 }), /finite positive/);
 });
 
 test("rejects incomplete or invalid theme data", () => {
-  assert.throws(() => toViroUIPalette({ ...theme, colors: { ...theme.colors, onPrimary: "" } }), /validated NYC-Tron/);\n  assert.throws(() => toViroUIPalette({ ...theme, colors: { ...theme.colors, onDanger: undefined } }), /onDanger/);
+  assert.throws(() => toViroUIPalette({ ...theme, colors: { ...theme.colors, onPrimary: "" } }), /validated NYC-Tron/);
+  assert.throws(() => toViroUIPalette({ ...theme, colors: { ...theme.colors, onDanger: undefined } }), /onDanger/);
   assert.throws(() => toTronSpatialPanelProps({ ...theme, shape: { ...theme.shape, cardRadius: -1 } }), /cardRadius/);
 });
 
-test("falls back only for optional semantic colors", () => {
+test("falls back to primary colors and foregrounds when optional status colors are absent", () => {
   const minimal = { ...theme, colors: { ...theme.colors, accent: undefined, success: undefined, info: undefined, danger: undefined } };
   const palette = toViroUIPalette(minimal);
   assert.equal(palette.primaryLit, theme.colors.primary);
-  assert.equal(palette.success, theme.colors.primary);\n  assert.equal(palette.successText, theme.colors.onPrimary);\n  assert.equal(palette.warningText, theme.colors.onPrimary);
+  assert.equal(palette.success, theme.colors.primary);
+  assert.equal(palette.successText, theme.colors.onPrimary);
   assert.equal(palette.warning, theme.colors.primary);
-  assert.equal(palette.danger, theme.colors.primary);\n  assert.equal(palette.dangerText, theme.colors.onPrimary);
+  assert.equal(palette.warningText, theme.colors.onPrimary);
+  assert.equal(palette.danger, theme.colors.primary);
+  assert.equal(palette.dangerText, theme.colors.onPrimary);
 });
 
 test("reports theme tokens without a ViroUI equivalent", () => {
