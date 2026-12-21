@@ -1,6 +1,6 @@
 # NYC-Tron integration
 
-[Package adapter](../packages/nyc-tron/README.md) · [Viro External UI](../packages/ui/README.md) · [Capability matrix](../CAPABILITIES.md)
+[Package adapter](../../packages/nyc-tron/README.md) · [Viro External UI](../../packages/ui/README.md) · [Capability matrix](../CAPABILITIES.md)
 
 ## Responsibility split
 
