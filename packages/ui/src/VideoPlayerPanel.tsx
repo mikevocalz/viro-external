@@ -49,9 +49,6 @@ export function SpatialVideoPlayerPanel({
 }: SpatialVideoPlayerPanelProps): React.ReactElement {
   const snapshot = useSpatialVideoPlayerSnapshot(player);
   const [mode, setMode] = useState<VideoPresentation>(presentation);
-  const basePresentation: VideoPresentation =
-    presentation === "360" ? "flat" : presentation;
-
   const videoWidth = width * 0.92;
   const videoHeight = height * 0.65;
   const controlsY = -height * 0.4;
@@ -76,10 +73,7 @@ export function SpatialVideoPlayerPanel({
       curvature={curvature}
       position={position}
       rotation={rotation}
-      onClose={() => {
-        player.release();
-        onClose?.();
-      }}
+      onClose={onClose}
     >
       <SpatialVideoPlayerView
         player={player}
