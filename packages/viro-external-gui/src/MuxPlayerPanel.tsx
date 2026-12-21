@@ -111,6 +111,13 @@ export interface MuxPanelState {
   scrubFrac: number;
   volDragging: boolean;
   volSliderOpen: boolean;
+  pinned?: boolean;
+  closed?: boolean;
+  surfaceEpoch?: number;
+  curved?: boolean;
+  cardFit?: number;
+  exitPhase?: "idle" | "cover" | "lift";
+  sphereLinger?: boolean;
 }
 const initialPanel: MuxPanelState = {
   textureId: null,
@@ -235,11 +242,11 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   const panelId = persistKey ?? tag ?? "vxg-mux-panel";
   const animKey = useMemo(() => panelId.replace(/[^A-Za-z0-9_]/g, "_"), [panelId]);
   const panel = useMuxPanelStore((s) => s.panels[panelId] ?? initialPanel);
-  const [pinned, setPinned] = React.useState(defaultPinned);
-  const [closed, setClosed] = React.useState(false);
-  const [surfaceEpoch, setSurfaceEpoch] = React.useState(0);
-  const [curved, setCurved] = React.useState(curvature > 0);
-  useEffect(() => setCurved(curvature > 0), [curvature]);
+  const pinned = panel.pinned ?? defaultPinned;
+  const closed = panel.closed ?? false;
+  const surfaceEpoch = panel.surfaceEpoch ?? 0;
+  const curved = panel.curved ?? (curvature > 0);
+  useEffect(() => patchPanel(panelId, { curved: curvature > 0 }), [panelId, curvature]);
   const presentationCurvature = curved ? (curvature > 0 ? curvature : 0.32) : 0;
 
   // The video material is owned HERE (not auto-generated inside the surface)
@@ -252,8 +259,8 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   }, [animKey]);
 
   // ── Layout ────────────────────────────────────────────────────────────
-  const [cardFit, setCardFit] = React.useState(1);
-  useEffect(() => { setCardFit(1); }, [width, height]);
+  const cardFit = panel.cardFit ?? 1;
+  useEffect(() => { patchPanel(panelId, { cardFit: 1 }); }, [panelId, width, height]);
   const chromeW = width + 0.02;
   const headerH = Math.max(0.06, height * 0.1);
   const headerY = height / 2 + headerH / 2 + 0.02;
@@ -504,7 +511,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
 
   // Exit choreography: 'cover' fades the black sphere in, then the video
   // sphere stops rendering and the panel returns, then the cover lifts.
-  const [exitPhase, setExitPhase] = React.useState<"idle" | "cover" | "lift">("idle");
+  const exitPhase = panel.exitPhase ?? "idle";
   const exitSmooth = React.useCallback(() => {
     // Exiting 360 PAUSES playback — the video must not keep playing (or
     // sounding) behind the returning panel (user requirement, 2026-07-08).
@@ -517,11 +524,11 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
       }
       patchPanel(panelId, { isPlaying: false, isBuffering: false });
     }
-    setExitPhase("cover");
+    patchPanel(panelId, { exitPhase: "cover" });
     setTimeout(() => {
       setImmersive(false);
-      setExitPhase("lift");
-      setTimeout(() => setExitPhase("idle"), 360);
+      patchPanel(panelId, { exitPhase: "lift" });
+      setTimeout(() => patchPanel(panelId, { exitPhase: "idle" }), 360);
     }, 240);
   }, [panelId, setImmersive]);
 
@@ -540,15 +547,15 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   );
 
   // Keep the sphere mounted through its 300ms fade-out.
-  const [sphereLinger, setSphereLinger] = React.useState(panel.immersive);
+  const sphereLinger = panel.sphereLinger ?? panel.immersive;
   useEffect(() => {
     if (panel.immersive) {
-      setSphereLinger(true);
+      patchPanel(panelId, { sphereLinger: true });
       return;
     }
-    const t = setTimeout(() => setSphereLinger(false), 350);
+    const t = setTimeout(() => patchPanel(panelId, { sphereLinger: false }), 350);
     return () => clearTimeout(t);
-  }, [panel.immersive]);
+  }, [panelId, panel.immersive]);
   const sphereMounted = panel.immersive || sphereLinger;
 
   // ── Seek (Reported drag deltas → track fraction; 250ms-throttled live seek) ─
@@ -671,7 +678,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
           background={false} billboard={pinned ? false : "y"}
           onMoveStart={onMoveStart} onMove={onMove} onMoveEnd={onMoveEnd}
           onResize={(w, h) => {
-            setCardFit(Math.min(w / frameWidth, h / frameHeight));
+            patchPanel(panelId, { cardFit: Math.min(w / frameWidth, h / frameHeight) });
             onResize?.(w, h);
           }}>
           <ViroUISlot height={frameHeight}>
@@ -745,9 +752,9 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                   title={title}
                   titleFontFamily={titleFontFamily}
                   pinned={pinned}
-                  onTogglePin={() => setPinned((p) => !p)}
+                  onTogglePin={() => patchPanel(panelId, { pinned: !pinned })}
                   onClose={() => {
-                    setClosed(true);
+                    patchPanel(panelId, { closed: true });
                     onClose?.();
                   }}
                   position={[0, headerY, arcF ? 0 : 0.005]}
@@ -794,14 +801,14 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                       return;
                     }
                     setImmersive(false);
-                    setCurved(next === "curved");
+                    patchPanel(panelId, { curved: next === "curved" });
                   }}
                   onTogglePlay={togglePlay}
                   onRetry={() => {
                     const current = getMuxPanelState(panelId);
                     patchPanel(panelId, { error: null, isBuffering: false });
                     if (current.textureId == null) {
-                      setSurfaceEpoch((epoch) => epoch + 1);
+                      patchPanel(panelId, { surfaceEpoch: (getMuxPanelState(panelId).surfaceEpoch ?? 0) + 1 });
                       return;
                     }
                     if (!activeUrl) return;
