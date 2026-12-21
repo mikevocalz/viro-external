@@ -127,7 +127,7 @@ importers:
   packages/nyc-tron:
     devDependencies:
       '@reactvision/react-viro':
-        specifier: link:../../../viro
+        specifier: '>=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0'
         version: link:../../../viro
       '@types/react':
         specifier: 19.3.4
