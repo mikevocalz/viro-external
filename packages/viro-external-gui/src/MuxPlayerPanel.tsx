@@ -776,7 +776,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                 <CinemaControls
                   width={chromeW}
                   position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}
-                  curvature={curvature}
+                  curvature={presentationCurvature}
                   status={{
                     status: panel.error ? "error" : panel.textureId == null ? "loading" : panel.isBuffering ? "buffering" : panel.isPlaying ? "playing" : "paused",
                     error: panel.error ?? undefined,
