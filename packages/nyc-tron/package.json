@@ -19,7 +19,7 @@
     "@nyc-tron/core": { "optional": true }
   },
   "devDependencies": {
-    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": "link:../../../viro",
     "@viro-external/ui": "workspace:*",
     "@types/react": "19.3.4",
     "typescript": "7.0.2"
