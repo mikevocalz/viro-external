@@ -42,6 +42,8 @@ export type ViroUIPalette = {
   primaryLit: string;
   primaryText: string;
   dangerText: string;
+  successText: string;
+  warningText: string;
   success: string;
   successLit: string;
   warning: string;
@@ -88,8 +90,10 @@ export function toViroUIPalette(theme: TronTheme): ViroUIPalette {
     primaryLit: accent,
     primaryText: c.onPrimary,
     dangerText: c.danger === undefined ? c.onPrimary : c.onDanger!,
+    successText: c.success === undefined ? c.onPrimary : contrastForeground(c.success, "success"),
     success,
     successLit: success,
+    warningText: c.accent === undefined ? c.onPrimary : contrastForeground(c.accent, "accent"),
     warning,
     warningLit: warning,
     danger,
@@ -181,4 +185,20 @@ function assertTronTheme(theme: TronTheme): void {
       throw new RangeError(`Invalid NYC-Tron theme metric: ${name}`);
     }
   }
+}
+
+function contrastForeground(background: string, token: string): string {
+  const value = background.trim().replace(/^#/, "");
+  const expanded = value.length === 3 ? value.split("").map((part) => part + part).join("") : value;
+  if (!/^[0-9a-f]{6}$/i.test(expanded)) {
+    throw new TypeError(`NYC-Tron ${token} must be an opaque #RGB or #RRGGBB color so ViroUI can calculate a safe button foreground.`);
+  }
+  const channels = [0, 2, 4].map((offset) => Number.parseInt(expanded.slice(offset, offset + 2), 16) / 255);
+  const linear = channels.map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  );
+  const luminance = linear[0]! * 0.2126 + linear[1]! * 0.7152 + linear[2]! * 0.0722;
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  const blackContrast = (luminance + 0.05) / 0.05;
+  return whiteContrast >= blackContrast ? "#FFFFFF" : "#000000";
 }
