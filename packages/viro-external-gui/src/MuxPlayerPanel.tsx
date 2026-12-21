@@ -441,7 +441,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
     if (s.isPlaying) getPlayer().pause(s.textureId);
     else if (typeof getPlayer().resume === "function") getPlayer().resume(s.textureId);
     else if (activeUrl) getPlayer().play(s.textureId, activeUrl, loop, muted); // old-APK fallback
-    patchPanel(panelId, { isPlaying: !s.isPlaying }); // optimistic; poll corrects
+    patchPanel(panelId, { isPlaying: !s.isPlaying, isBuffering: false }); // optimistic; poll corrects
   }, [panelId, activeUrl, loop, muted]);
 
   const selectEntry = useCallback(
@@ -515,7 +515,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
       } catch {
         // native module missing — nothing to pause
       }
-      patchPanel(panelId, { isPlaying: false });
+      patchPanel(panelId, { isPlaying: false, isBuffering: false });
     }
     setExitPhase("cover");
     setTimeout(() => {
