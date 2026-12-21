@@ -148,6 +148,22 @@ function assertTronTheme(theme: TronTheme): void {
     throw new TypeError("Expected a validated NYC-Tron TronTheme with all required semantic colors.");
   }
   for (const [name, value] of Object.entries({
+    ...Object.fromEntries(Object.entries({
+      danger: theme.colors?.danger,
+      onDanger: theme.colors?.onDanger,
+      accent: theme.colors?.accent,
+      info: theme.colors?.info,
+      success: theme.colors?.success,
+    }).filter(([, value]) => value !== undefined)),
+  })) {
+    if (typeof value !== "string" || value.trim().length === 0) {
+      throw new TypeError(`Invalid NYC-Tron semantic color: ${name}`);
+    }
+  }
+  if (!["comfortable", "compact", "touch"].includes(theme.density)) {
+    throw new TypeError("Invalid NYC-Tron density.");
+  }
+  for (const [name, value] of Object.entries({
     controlRadius: theme.shape?.controlRadius,
     cardRadius: theme.shape?.cardRadius,
     borderWidth: theme.shape?.borderWidth,
