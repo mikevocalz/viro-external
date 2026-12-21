@@ -150,8 +150,8 @@ test("all exported video panels share the canonical CinemaControls surface", () 
   const canonicalMux = read("packages/ui/src/MuxSpatialPlayerPanel.tsx");
   for (const [name, source] of [["generic", generic], ["legacy Mux", legacyMux], ["canonical Mux", canonicalMux]]) {
     assert.ok(source.includes("CinemaControls"), name + " must use CinemaControls");
-
   }
+  assert.ok(legacyMux.includes("@viro-external/ui"), "legacy GUI must consume the shared UI package");
   assert.equal((generic.match(/<CinemaControls\b/g) ?? []).length, 1);
   assert.equal((legacyMux.match(/<CinemaControls\b/g) ?? []).length, 1);
   assert.equal((canonicalMux.match(/<CinemaControls\b/g) ?? []).length, 1);
