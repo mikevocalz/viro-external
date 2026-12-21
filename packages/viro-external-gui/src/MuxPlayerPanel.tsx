@@ -92,6 +92,7 @@ export type MuxPlayerPanelProps = {
 // ── Shared transport state (zustand, MODULE-LEVEL, keyed by persistKey) ────
 export interface MuxPanelState {
   textureId: number | null;
+  error: string | null;
   positionSec: number;
   durationSec: number;
   bufferedSec: number;
@@ -112,6 +113,7 @@ export interface MuxPanelState {
 }
 const initialPanel: MuxPanelState = {
   textureId: null,
+  error: null,
   positionSec: 0,
   durationSec: 0,
   bufferedSec: 0,
@@ -423,6 +425,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
         getPlayer().setVolume(id, s.muted ? 0 : s.volume);
       }
     }
+    patchPanel(panelId, { error: null });
     onReady?.();
   }, [panelId, entries, tokens, loop, muted, onReady]);
 
@@ -716,7 +719,10 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                   loop={loop}
                   muted={muted}
                   onReady={handleReady}
-                  onError={onError}
+                  onError={(error) => {
+                    patchPanel(panelId, { error: String(error) });
+                    onError?.(error);
+                  }}
                   onTextureId={(id) => {
                     console.log(`[VXMUX] panel ${panelId}: textureId=${id}`);
                     patchPanel(panelId, { textureId: id });
@@ -764,7 +770,8 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                   position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}
                   curvature={curvature}
                   status={{
-                    status: panel.textureId == null ? "loading" : panel.isPlaying ? "playing" : "paused",
+                    status: panel.error ? "error" : panel.textureId == null ? "loading" : panel.isPlaying ? "playing" : "paused",
+                    error: panel.error ?? undefined,
                     currentTime: panel.positionSec,
                     duration: panel.durationSec,
                     muted: panel.muted,
@@ -782,6 +789,12 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                     setCurved(next === "curved");
                   }}
                   onTogglePlay={togglePlay}
+                  onRetry={() => {
+                    const current = getMuxPanelState(panelId);
+                    if (current.textureId == null || !activeUrl) return;
+                    getPlayer().play(current.textureId, activeUrl, loop, muted);
+                    patchPanel(panelId, { error: null, isPlaying: true });
+                  }}
                   onSeek={(seconds) => {
                     const duration = getMuxPanelState(panelId).durationSec;
                     if (duration <= 0) return;
