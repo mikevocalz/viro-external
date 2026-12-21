@@ -159,6 +159,10 @@ test("all exported video panels share the canonical CinemaControls surface", () 
   assert.ok(legacyMux.includes("ViroMuxBridgeSurface"), "legacy native renderer remains the media surface");
   assert.ok(legacyMux.includes("positionByIndex"), "playlist resume state remains supported");
   assert.ok(legacyMux.includes("ViroSphere"), "immersive 360 renderer remains supported");
+  assert.ok(legacyMux.includes("isBuffering: typeof st.bufferedSec"));
+  assert.ok(legacyMux.includes("onRetry={() =>"));
+  assert.ok(legacyMux.includes("player.stop(current.textureId)"));
+  assert.ok(legacyMux.includes("setCurved(next === \"curved\")"));
   assert.doesNotMatch(legacyMux, /<ViroUISlider\b|<ViroUIProgressBar\b/, "legacy transport chrome must not be duplicated");
 });
 
