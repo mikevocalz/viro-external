@@ -1,45 +1,67 @@
 # @viro-external/nyc-tron
 
-Optional bridge between NYC-Tron's semantic theme and the existing Viro External spatial UI. This package does not replace `SpatialPanel`, `PanelHeader`, `PanelButton`, `SpatialScrollView`, workspace placement, input, or native hosts.
+Optional adapter from NYC-Tron's validated `TronTheme` contract to Viro External's existing spatial UI and ReactVision Viro UI kit.
 
-## Install / workspace use
+## What it connects
 
-This repository is a source workspace with a sibling Viro fork. Add this package only to applications that use both NYC-Tron and Viro External. The adapter has no runtime dependency on NYC-Tron: the application supplies a resolver for its exact installed Tron version.
-
-## Resolve the active Tron theme
+NYC-Tron 2.0 exports `TronTheme`, `validateTheme`, `themeCssVariables`, `tronLightTheme` / `tronDarkTheme`, and the InfraX presets from `@nyc-tron/core`. Its theme provider remains the authority for the ordinary React Native/web subtree. This adapter translates that same validated theme into Viro's world-space UI palette.
 
 ```tsx
-import {
-  createTronSpatialTheme,
-  toTronSpatialPanelProps,
-} from "@viro-external/nyc-tron";
-import { SpatialPanel } from "@viro-external/ui";
+import { ViroUI } from "@reactvision/react-viro";
+import { tronLightTheme } from "@nyc-tron/core/presets/tron";
+import { INFRAX_THEME } from "@nyc-tron/core/presets/infrax";
+import { TronThemeProvider } from "@nyc-tron/ui/components/theme/TronThemeProvider";
+import { applyTronThemeToViro } from "@viro-external/nyc-tron/apply";
 
-// resolveNyctronTokens is implemented by the app against its pinned Tron API.
-const theme = createTronSpatialTheme({
-  mode: "neon", // "classic" | "infrax"
-  resolveTokens: (mode) => resolveNyctronTokens(mode),
-});
+// The app's theme owner chooses the same validated theme for both trees.
+const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined TronTheme
 
-<SpatialPanel
-  title="Learning workspace"
-  {...toTronSpatialPanelProps(theme)}
->
-  <LessonContent />
-</SpatialPanel>
+<TronThemeProvider theme={theme}>
+  <App />
+</TronThemeProvider>
+
+// Apply before mounting the Viro scene; reapply when the app theme changes.
+applyTronThemeToViro(theme);
 ```
 
-## Ownership and limits
+`applyTronThemeToViro` calls `ViroUI.setTheme`, which is process-wide in the current Viro UI kit. It is intentionally an application-level operation, not a subtree provider. The app must have one theme owner and must not mount competing panel-level theme owners.
 
-- NYC-Tron remains the source of truth for semantic colors, typography, density, and theme selection.
-- This adapter snapshots the semantic colors and translates only the spatial panel options that Viro External already supports.
-- The app may use `theme.tokens.color` when authoring Viro-native content and host-registered materials. Color strings are not silently treated as Viro material names.
-- `surfaceMaterial` must already be registered by the host; this adapter does not allocate GPU resources or register renderer materials.
-- SpatialPanel retains ownership of movement, resizing, pinning, snapping, headers, and input. Spatial Jetpack / XR contracts retain spatial behavior and capability negotiation.
-- No new window, compositor, Rive, media, or renderer capability is implied.
-- Theme changes should produce a new theme snapshot and rerender the scene; there is no process-global theme mutation.
-- The adapter is optional. Web/mobile NYC-Tron rendering remains the app's existing semantic UI path.
+## Semantic mapping
 
-## Platform evidence
+| NYC-Tron `TronTheme` | ViroUI palette |
+| --- | --- |
+| `surfaceRaised` | `card`, `control` |
+| `surfaceSunken` | `panel` |
+| `primary` / `onPrimary` | `primary` / `primaryText` |
+| `accent` (fallback `primary`) | `controlLit`, `primaryLit`, `fill` |
+| `success` (fallback `primary`) | `success` |
+| `info` (fallback `accent`) | `warning` |
+| `danger` (fallback `primary`) | `danger` |
+| `border` | `track` |
+| `text` / `textMuted` | `text` / `secondaryText`, `disabledText` |
 
-This is a portable TypeScript token bridge. It is not evidence of a Viro native build, web renderer parity, controller/hand input, headset behavior, or visionOS support. Record those separately in the capability matrix after testing the exact dependency SHAs on real targets.
+The adapter requires Viro's explicit `primaryText` palette role (tracked in [Viro PR #99](https://github.com/mikevocalz/viro/pull/99)) so NYC-Tron's `onPrimary` contrast token is not incorrectly applied to ordinary panel text. The adapter must be built against a Viro fork revision containing that change.
+
+## Spatial units
+
+NYC-Tron's `cardRadius` and `controlRadius` are CSS-pixel theme metrics; Viro's `SpatialPanel.cornerRadius` is world-space metres. The adapter does not silently equate them. If the app has an explicit design-scale conversion, pass `metersPerCssPixel` to `toTronSpatialPanelProps`. Otherwise it leaves the Viro panel's authored radius unchanged. Border width, density and motion remain host/control metrics and are not misapplied to panel geometry.
+
+```tsx
+const panelProps = toTronSpatialPanelProps(theme, {
+  metersPerCssPixel: 0.001, // example only: use the app's measured design scale
+});
+<SpatialPanel {...panelProps}>...</SpatialPanel>
+```
+
+## Ownership
+
+- NYC-Tron owns semantic theme values, type scale, density and ordinary app UI.
+- Spatial Jetpack / the shared XR contracts own spatial intent, capabilities, placement and modality semantics.
+- Viro External owns `SpatialPanel`, `PanelHeader`, `PanelButton`, scrolling, workspace composition and native host lifecycle.
+- ReactVision Viro owns the renderer and ViroUI material/palette implementation.
+
+This adapter does not duplicate panel controls, invent a separate spatial workspace, or claim a new renderer/platform capability.
+
+## Theme preset availability
+
+This adapter accepts any valid `TronTheme`, including app-defined neon/classic themes. The currently inspected NYC-Tron 2.0 main branch exposes the neutral Tron light/dark presets and InfraX light/dark presets; it does not yet expose stable named `neon` or `classic` theme constants. Do not import those names until the NYC-Tron theme work lands and publishes them.
