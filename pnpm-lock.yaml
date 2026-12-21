@@ -124,6 +124,21 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  packages/nyc-tron:
+    devDependencies:
+      '@reactvision/react-viro':
+        specifier: link:../../../viro
+        version: link:../../../viro
+      '@types/react':
+        specifier: 19.3.4
+        version: 19.3.4
+      '@viro-external/ui':
+        specifier: workspace:*
+        version: link:../ui
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   packages/openxr:
     devDependencies:
       '@viro-external/xr-contract':
