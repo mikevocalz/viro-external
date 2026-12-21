@@ -21,6 +21,10 @@ export interface Button3DProps extends Omit<Control3DProps, "children"> {
   materialName?: string;
 }
 
+const CLICK_DOWN = 1;
+const CLICK_UP = 2;
+const CLICKED = 3;
+
 export function Button3D(props: Button3DProps): React.ReactElement {
   const {
     text,
@@ -56,7 +60,9 @@ export function Button3D(props: Button3DProps): React.ReactElement {
     if (materialName) createPlaceholderMaterial(materialName);
   }, [materialName]);
 
-  const usesKitButton = text !== undefined && !imageUrl && !materialName;
+  // ViroUIButton owns hit testing on the kit path. Keep explicit legacy text
+  // colors on the Text3D path because the kit button exposes theme tones only.
+  const usesKitButton = text !== undefined && !imageUrl && !materialName && fontColor === defaults.button.fontColor;
   const textNode = text !== undefined ? (
     <Text3D text={text} color={fontColor} width={widthMeters} height={heightMeters}
       position={[0, 0, 0.011]} textAlign="center" fontWeight="600" />
@@ -68,18 +74,28 @@ export function Button3D(props: Button3DProps): React.ReactElement {
       rotation={rotation}
       scale={scale}
       visible={visible}
-      onPointerEnter={onPointerEnter}
-      onPointerOut={onPointerOut}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerClick={onPointerClick}
+      onPointerEnter={usesKitButton ? undefined : onPointerEnter}
+      onPointerOut={usesKitButton ? undefined : onPointerOut}
+      onPointerDown={usesKitButton ? undefined : onPointerDown}
+      onPointerUp={usesKitButton ? undefined : onPointerUp}
+      onPointerClick={usesKitButton ? undefined : onPointerClick}
     >
       {usesKitButton ? (
-        // Standard GUI buttons use Viro's native UI Kit control. The wrapper
-        // preserves the legacy world-space dimensions and pointer contract.
-        // Control3D owns the compatibility click callbacks; PanelButton owns
-        // the kit's hover/press visuals.
-        <PanelButton label={text} width={widthMeters} height={heightMeters} onPress={() => undefined} />
+        <PanelButton
+          label={text!}
+          width={widthMeters}
+          height={heightMeters}
+          onPress={() => undefined}
+          onHover={(hovering, pointerPosition) => {
+            if (hovering) onPointerEnter?.({ position: pointerPosition });
+            else onPointerOut?.();
+          }}
+          onClickState={(state, pointerPosition) => {
+            if (state === CLICK_DOWN) onPointerDown?.({ position: pointerPosition });
+            else if (state === CLICK_UP) onPointerUp?.({ position: pointerPosition });
+            else if (state === CLICKED) onPointerClick?.({ position: pointerPosition });
+          }}
+        />
       ) : (
         <>
           {materialName ? (
