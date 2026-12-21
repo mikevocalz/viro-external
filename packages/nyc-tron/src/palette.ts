@@ -151,7 +151,11 @@ function assertTronTheme(theme: TronTheme): void {
   if (required.some((value) => typeof value !== "string" || value.trim().length === 0)) {
     throw new TypeError("Expected a validated NYC-Tron TronTheme with all required semantic colors.");
   }
-  if (theme.colors?.danger !== undefined && theme.colors.onDanger === undefined) {\n    throw new TypeError("NYC-Tron themes must provide onDanger when defining a custom danger color.");\n  }\n  for (const [name, value] of Object.entries({\n    ...Object.fromEntries(Object.entries({
+  if (theme.colors?.danger !== undefined && theme.colors.onDanger === undefined) {
+    throw new TypeError("NYC-Tron themes must provide onDanger when defining a custom danger color.");
+  }
+  for (const [name, value] of Object.entries({
+    ...Object.fromEntries(Object.entries({
       danger: theme.colors?.danger,
       onDanger: theme.colors?.onDanger,
       accent: theme.colors?.accent,
