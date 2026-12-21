@@ -22,10 +22,12 @@ export function PanelText({
   width,
   height,
   position,
-  color = "#F7F8FC",
+  color,
   align = "left",
   weight = "normal",
 }: PanelTextProps): React.ReactElement {
+  const { colors } = ViroUI.useTheme();
+  const resolvedColor = color ?? colors.text;
   const bold = weight === "bold" || weight === "700" || weight === "600";
   // Measure at the kit's native text resolution. Scale the entire line box
   // uniformly, allowing multiline text to wrap inside the authored height.
@@ -44,7 +46,7 @@ export function PanelText({
   if (!scale) return <></>;
   return (
     <ViroNode position={position} scale={[scale, scale, 1]}>
-      <ViroUIText text={text} color={color} width={width / scale} align={align} bold={bold} />
+      <ViroUIText text={text} color={resolvedColor} width={width / scale} align={align} bold={bold} />
     </ViroNode>
   );
 }
