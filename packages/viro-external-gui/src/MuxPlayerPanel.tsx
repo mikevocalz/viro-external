@@ -97,6 +97,7 @@ export interface MuxPanelState {
   durationSec: number;
   bufferedSec: number;
   isPlaying: boolean;
+  isBuffering: boolean;
   /** Last non-zero volume intent 0..1 (the unmute / slider value). */
   volume: number;
   muted: boolean;
@@ -118,6 +119,7 @@ const initialPanel: MuxPanelState = {
   durationSec: 0,
   bufferedSec: 0,
   isPlaying: false,
+  isBuffering: false,
   volume: 1,
   muted: false,
   drawerOpen: false,
@@ -339,7 +341,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   // (the store persists; the texture does not), and on unmount pause the
   // player but KEEP the store — that's the whole point of the persistence.
   useEffect(() => {
-    patchPanel(panelId, { textureId: null, scrubbing: false, volDragging: false, drawerOpen: false });
+    patchPanel(panelId, { textureId: null, error: null, isBuffering: false, scrubbing: false, volDragging: false, drawerOpen: false });
     return () => {
       const s = getMuxPanelState(panelId);
       if (s.textureId != null) {
@@ -377,6 +379,8 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
             durationSec: st.durationSec,
             bufferedSec: st.bufferedSec ?? 0,
             isPlaying: st.isPlaying,
+            isBuffering: typeof st.bufferedSec === "number" && st.bufferedSec > 0 &&
+              st.isPlaying && st.bufferedSec <= st.positionSec + 0.15,
           };
           const cur = getMuxPanelState(panelId);
           if (!cur.volDragging && typeof st.volume === "number") {
@@ -425,7 +429,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
         getPlayer().setVolume(id, s.muted ? 0 : s.volume);
       }
     }
-    patchPanel(panelId, { error: null });
+    patchPanel(panelId, { error: null, isBuffering: false });
     onReady?.();
   }, [panelId, entries, tokens, loop, muted, onReady]);
 
@@ -720,7 +724,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                   muted={muted}
                   onReady={handleReady}
                   onError={(error) => {
-                    patchPanel(panelId, { error: String(error) });
+                    patchPanel(panelId, { error: String(error), isBuffering: false });
                     onError?.(error);
                   }}
                   onTextureId={(id) => {
@@ -770,7 +774,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                   position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}
                   curvature={curvature}
                   status={{
-                    status: panel.error ? "error" : panel.textureId == null ? "loading" : panel.isPlaying ? "playing" : "paused",
+                    status: panel.error ? "error" : panel.textureId == null ? "loading" : panel.isBuffering ? "buffering" : panel.isPlaying ? "playing" : "paused",
                     error: panel.error ?? undefined,
                     currentTime: panel.positionSec,
                     duration: panel.durationSec,
@@ -793,7 +797,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                     const current = getMuxPanelState(panelId);
                     if (current.textureId == null || !activeUrl) return;
                     getPlayer().play(current.textureId, activeUrl, loop, muted);
-                    patchPanel(panelId, { error: null, isPlaying: true });
+                    patchPanel(panelId, { error: null, isBuffering: false, isPlaying: true });
                   }}
                   onSeek={(seconds) => {
                     const duration = getMuxPanelState(panelId).durationSec;
