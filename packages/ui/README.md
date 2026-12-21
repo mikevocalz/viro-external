@@ -1,6 +1,6 @@
 # @viro-external/ui
 
-Use the 3.5 Moyo build pinned in [RELEASE.md](../../RELEASE.md) for the complete panel feature set. ViroUI supplies the card face, headers, actions, text, images, switches, sliders and native scroll areas.
+Use the 3.5 Moyo build pinned in [RELEASE.md](../../RELEASE.md) for the complete panel feature set. ViroUI supplies the card face, headers, actions, text, images, switches, sliders and native scroll areas. `PanelText` defaults to the active ViroUI text token, and the native QuickDraw board defaults its paper to the active card token; explicit caller colors still take precedence.
 
 `SpatialPanel` renders one `ViroUICard`. Drag its bottom bar to move it. Drag any corner to resize it while the opposite corner stays fixed. `movable` and `resizable` default to true. Use `minWidth` and `onResize(width, height)` to set a floor and observe size changes in metres. A child function receives the current dimensions. Fixed-size children scale uniformly. `ViroUIPanel` groups controls inside the card.
 
