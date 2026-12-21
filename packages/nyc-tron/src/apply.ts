@@ -11,7 +11,7 @@ import { toViroUIPalette, type TronTheme } from "./palette";
  * TronThemeProvider and CSS/Uniwind tokens.
  */
 export function applyTronThemeToViro(theme: TronTheme): void {
-  if (!("primaryText" in ViroUI.THEME) || !("dangerText" in ViroUI.THEME)) {
+  if (!("primaryText" in ViroUI.THEME) || !("dangerText" in ViroUI.THEME) || !("successText" in ViroUI.THEME) || !("warningText" in ViroUI.THEME)) {
     throw new Error(
       "This NYC-Tron adapter requires the Viro UI semantic foreground roles from mikevocalz/viro PR #99. Update the sibling Viro fork before applying themes.",
     );
