@@ -43,13 +43,13 @@ function AppRoot() {
 | `surfaceRaised` | `card`, `control` |
 | `surfaceSunken` | `panel` |
 | `primary` / `onPrimary` | `primary` / `primaryText` |
-| `accent` (fallback `primary`) | `controlLit`, `primaryLit`, `fill`, `warning` |
-| `success` (fallback `primary`) | `success` |
+| `accent` (fallback `primary`) | `controlLit`, `primaryLit`, `fill`, `warning` / derived `warningText` |
+| `success` (fallback `primary`) | `success` / derived `successText` |
 | `danger` / `onDanger` | `danger` / `dangerText` |
 | `border` | `track` |
 | `text` / `textMuted` | `text` / `secondaryText`, `disabledText` |
 
-The adapter requires Viro's explicit `primaryText` and `dangerText` palette roles (tracked in [Viro PR #99](https://github.com/mikevocalz/viro/pull/99)) so NYC-Tron's `onPrimary` and `onDanger` contrast tokens are not incorrectly applied to ordinary panel text. If a custom `danger` color is supplied, `onDanger` must also be supplied; when danger falls back to primary, `onPrimary` is reused. The adapter fails fast if the loaded Viro fork does not contain both roles.
+The adapter requires Viro's explicit `primaryText`, `dangerText`, `successText` and `warningText` palette roles (tracked in [Viro PR #99](https://github.com/mikevocalz/viro/pull/99)) so NYC-Tron's `onPrimary` and `onDanger` contrast tokens are not incorrectly applied to ordinary panel text. If a custom `danger` color is supplied, `onDanger` must also be supplied; when danger falls back to primary, `onPrimary` is reused. Custom `success` and `accent` values must be opaque `#RGB` or `#RRGGBB` colors so the adapter can calculate a high-contrast black/white foreground; absent values fall back to primary/onPrimary. The adapter fails fast if the loaded Viro fork does not contain all four roles.
 
 ## Spatial units
 
