@@ -237,6 +237,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   const panel = useMuxPanelStore((s) => s.panels[panelId] ?? initialPanel);
   const [pinned, setPinned] = React.useState(defaultPinned);
   const [closed, setClosed] = React.useState(false);
+  const [surfaceEpoch, setSurfaceEpoch] = React.useState(0);
   const [curved, setCurved] = React.useState(curvature > 0);
   useEffect(() => setCurved(curvature > 0), [curvature]);
   const presentationCurvature = curved ? (curvature > 0 ? curvature : 0.32) : 0;
@@ -714,6 +715,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
 
                 {/* Video stays independent of the card grab bar. */}
                 <ViroMuxBridgeSurface
+                  key={surfaceEpoch}
                   {...surfaceRest}
                   materialName={videoMaterial}
                   url={initialUrl.current ?? undefined}
@@ -795,9 +797,17 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                   onTogglePlay={togglePlay}
                   onRetry={() => {
                     const current = getMuxPanelState(panelId);
-                    if (current.textureId == null || !activeUrl) return;
-                    getPlayer().play(current.textureId, activeUrl, loop, muted);
-                    patchPanel(panelId, { error: null, isBuffering: false, isPlaying: true });
+                    patchPanel(panelId, { error: null, isBuffering: false });
+                    if (current.textureId == null) {
+                      setSurfaceEpoch((epoch) => epoch + 1);
+                      return;
+                    }
+                    if (!activeUrl) return;
+                    const player = getPlayer();
+                    player.stop(current.textureId);
+                    player.play(current.textureId, activeUrl, loop, muted);
+                    if (current.positionSec > 2) player.seekTo(current.textureId, current.positionSec);
+                    patchPanel(panelId, { isPlaying: true });
                   }}
                   onSeek={(seconds) => {
                     const duration = getMuxPanelState(panelId).durationSec;
