@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toTronSpatialPanelProps, toViroUIPalette } from "../src/palette.ts";
+import { getUnmappedTronThemeTokens, toTronSpatialPanelProps, toViroUIPalette } from "../src/palette.ts";
 
 const theme = {
   colors: {
@@ -31,7 +31,7 @@ test("maps validated NYC-Tron semantic colors to ViroUI roles", () => {
     controlLit: "#b04d0c",
     primary: "#f37021",
     primaryLit: "#b04d0c",
-    primaryText: "#000d1a",
+    primaryText: "#000d1a",\n    dangerText: "#ffffff",
     success: "#1e7a3c",
     successLit: "#1e7a3c",
     warning: "#1d5fa8",
@@ -67,4 +67,20 @@ test("falls back only for optional semantic colors", () => {
   assert.equal(palette.success, theme.colors.primary);
   assert.equal(palette.warning, theme.colors.primary);
   assert.equal(palette.danger, theme.colors.primary);
+});
+
+test("reports theme tokens without a ViroUI equivalent", () => {
+  assert.deepEqual(getUnmappedTronThemeTokens(), [
+    "colors.info",
+    "colors.focus",
+    "shape.controlRadius",
+    "shape.borderWidth",
+    "density",
+    "motion.fastMs",
+    "motion.standardMs",
+    "shape.cardRadius",
+  ]);
+  assert.deepEqual(getUnmappedTronThemeTokens({ metersPerCssPixel: 0.001 }).slice(-1), [
+    "motion.standardMs",
+  ]);
 });
