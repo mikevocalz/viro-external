@@ -34,7 +34,7 @@ test("maps validated NYC-Tron semantic colors to ViroUI roles", () => {
     primaryText: "#000d1a",\n    dangerText: "#ffffff",
     success: "#1e7a3c",
     successLit: "#1e7a3c",
-    warning: "#1d5fa8",
+    warning: "#b04d0c",
     warningLit: "#1d5fa8",
     danger: "#b42318",
     dangerLit: "#b42318",
