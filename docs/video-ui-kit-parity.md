@@ -58,16 +58,15 @@ The canonical path and every compatibility facade must be verified for:
 
 ## Required work before calling the migration complete
 
-- Migrate `VideoPlayerPanel` to the shared cinema transport controls, or document
-  and test a deliberate minimal-player contract with equivalent Viro UI Kit
-  primitives and no bespoke control implementation.
-- Replace the legacy `MuxPlayerPanel` control/chrome implementation with a
-  compatibility facade over the canonical player and shared controls. Preserve
-  playlist, persistence, movement/resizing, pin/follow, custom URL, and curved/
-  360 behavior; do not remove a capability without an explicit migration path.
-- Add adapter/contract tests proving that the legacy facade delegates to the
-  canonical controls and that each supported mode maps to the correct renderer
-  presentation.
+- `VideoPlayerPanel` now delegates its transport surface to shared `CinemaControls`.
+- Legacy `MuxPlayerPanel` now delegates play/pause, seek, mute and volume to the
+  same shared `CinemaControls`; its native Mux bridge remains the renderer, while
+  its playlist drawer, persisted per-entry resume, movable/resizable card,
+  pin/follow, curved presentation and 360 sphere remain intact. Duplicate legacy
+  play/seek/volume chrome has been removed from its render tree.
+- Validate both adapters with contract tests and full package typechecks. Confirm
+  mode transitions, seek clamping, volume/mute restoration and cleanup on a real
+  Viro runtime; source-level parity alone is not device qualification.
 - Run all public workspace checks and the protected private Viro validation on
   the merge candidate. Keep physical device/headset qualification separate and
   report exactly which platforms were exercised; do not infer visionOS or PICO
@@ -83,5 +82,6 @@ The canonical path and every compatibility facade must be verified for:
   progress bar for video position; use those rather than recreating standard
   controls with custom geometry.
 
-This audit is not a claim that the remaining work or device qualification is
-already complete.
+The two legacy entry points now use the shared standard transport component.
+The native bridge adapter still needs runtime/typecheck verification, and no
+physical headset/device qualification is claimed by this source migration.
