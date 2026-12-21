@@ -20,7 +20,7 @@ import { ViroNativeRivePanel } from "@viro-external/native-panels";
 />
 ```
 
-Both routes use the same transparent ViroUI card. Its bottom bar moves the panel and its four corner handles resize the frame without replacing the running animation. Inside a `SpatialPanel`, the panel inherits its parent’s handles. Set `card={false}` for independently hosted content. See [scene controls and input](guides/native-rive-panels.md).
+`ViroNativeRivePanel`'s native Surface route and its `ViroRivePanel` fallback share the same transparent ViroUI card. Its bottom bar moves the panel and its four corner handles resize the frame without replacing the running animation. Inside a `SpatialPanel`, the panel inherits its parent’s handles. Set `card={false}` for independently hosted content. This card behavior does **not** describe the separate OpenXR compositor-panel API in `@viro-external/spatial-panels`: compositor panels use their own compositor handle and scene fallback, and resizing requires disposing and recreating the panel. See [scene controls and input](guides/native-rive-panels.md).
 
 With `nativeRive` on, `source` set, and `RivePanel.isAvailable` true, the component creates a `canvasSource` material with `blendMode: "PremultiplyAlpha"` and the corner radius, then a `RiveFile` and a `RivePanel` for that surface id. Otherwise it renders `ViroRivePanel` with the same props. **Rollback: set `nativeRive` back to false** (or leave it unset).
 
