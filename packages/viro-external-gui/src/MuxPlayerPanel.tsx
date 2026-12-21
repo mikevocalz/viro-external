@@ -28,7 +28,7 @@ import { ClippedImage3D } from "./ClippedImage3D";
 import { FluentMaterials, registerFluentMaterials } from "./materials";
 import { roundedPlateBuffers } from "./roundedPlate";
 import { arcPlateBuffers, makeArcFrame, polarPose, type ArcFrame } from "./arc";
-import { LucideIcon, type LucideIconName } from "./LucideIcon";
+import { LucideIcon } from "./LucideIcon";
 import { Text3D } from "./Text3D";
 import { PanelHeader3D, TitleBarButton } from "./PanelHeader3D";
 import { CinemaControls } from "@viro-external/ui";
@@ -92,12 +92,12 @@ export type MuxPlayerPanelProps = {
 // ── Shared transport state (zustand, MODULE-LEVEL, keyed by persistKey) ────
 export interface MuxPanelState {
   textureId: number | null;
-  error: string | null;
+  error?: string | null;
   positionSec: number;
   durationSec: number;
   bufferedSec: number;
   isPlaying: boolean;
-  isBuffering: boolean;
+  isBuffering?: boolean;
   /** Last non-zero volume intent 0..1 (the unmute / slider value). */
   volume: number;
   muted: boolean;
