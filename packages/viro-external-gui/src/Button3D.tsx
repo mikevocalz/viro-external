@@ -21,10 +21,6 @@ export interface Button3DProps extends Omit<Control3DProps, "children"> {
   materialName?: string;
 }
 
-const CLICK_DOWN = 1;
-const CLICK_UP = 2;
-const CLICKED = 3;
-
 export function Button3D(props: Button3DProps): React.ReactElement {
   const {
     text,
@@ -62,7 +58,10 @@ export function Button3D(props: Button3DProps): React.ReactElement {
 
   // ViroUIButton owns hit testing on the kit path. Keep explicit legacy text
   // colors on the Text3D path because the kit button exposes theme tones only.
-  const usesKitButton = text !== undefined && !imageUrl && !materialName && fontColor === defaults.button.fontColor;
+  // Keep the legacy Control3D hit target whenever consumers request pointer callbacks:
+  // ViroUIButton exposes press/hover, but not the full down/up/click-state contract.
+  const hasLegacyPointerCallbacks = Boolean(onPointerEnter || onPointerOut || onPointerDown || onPointerUp || onPointerClick);
+  const usesKitButton = text !== undefined && !imageUrl && !materialName && fontColor === defaults.button.fontColor && !hasLegacyPointerCallbacks;
   const textNode = text !== undefined ? (
     <Text3D text={text} color={fontColor} width={widthMeters} height={heightMeters}
       position={[0, 0, 0.011]} textAlign="center" fontWeight="600" />
@@ -86,15 +85,6 @@ export function Button3D(props: Button3DProps): React.ReactElement {
           width={widthMeters}
           height={heightMeters}
           onPress={() => undefined}
-          onHover={(hovering, pointerPosition) => {
-            if (hovering) onPointerEnter?.({ position: pointerPosition });
-            else onPointerOut?.();
-          }}
-          onClickState={(state, pointerPosition) => {
-            if (state === CLICK_DOWN) onPointerDown?.({ position: pointerPosition });
-            else if (state === CLICK_UP) onPointerUp?.({ position: pointerPosition });
-            else if (state === CLICKED) onPointerClick?.({ position: pointerPosition });
-          }}
         />
       ) : (
         <>
