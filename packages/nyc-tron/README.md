@@ -11,7 +11,7 @@ import { ViroUI } from "@reactvision/react-viro";
 import { tronLightTheme } from "@nyc-tron/core/presets/tron";
 import { INFRAX_THEME } from "@nyc-tron/core/presets/infrax";
 import { TronThemeProvider } from "@nyc-tron/ui/components/theme/TronThemeProvider";
-import { applyTronThemeToViro } from "@viro-external/nyc-tron/apply";
+import { applyTronThemeToViro } from "@viro-external/nyc-tron";
 
 // The app's theme owner chooses the same validated theme for both trees.
 const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined TronTheme
@@ -35,12 +35,12 @@ applyTronThemeToViro(theme);
 | `primary` / `onPrimary` | `primary` / `primaryText` |
 | `accent` (fallback `primary`) | `controlLit`, `primaryLit`, `fill` |
 | `success` (fallback `primary`) | `success` |
-| `info` (fallback `accent`) | `warning` |
-| `danger` (fallback `primary`) | `danger` |
+| `accent` (fallback `primary`) | `warning` |
+| `danger` / `onDanger` | `danger` / `dangerText` |
 | `border` | `track` |
 | `text` / `textMuted` | `text` / `secondaryText`, `disabledText` |
 
-The adapter requires Viro's explicit `primaryText` palette role (tracked in [Viro PR #99](https://github.com/mikevocalz/viro/pull/99)) so NYC-Tron's `onPrimary` contrast token is not incorrectly applied to ordinary panel text. The adapter must be built against a Viro fork revision containing that change.
+The adapter requires Viro's explicit `primaryText` and `dangerText` palette roles (tracked in [Viro PR #99](https://github.com/mikevocalz/viro/pull/99)) so NYC-Tron's `onPrimary` and `onDanger` contrast tokens are not incorrectly applied to ordinary panel text. The adapter fails fast if the loaded Viro fork does not contain both roles.
 
 ## Spatial units
 
@@ -64,4 +64,4 @@ This adapter does not duplicate panel controls, invent a separate spatial worksp
 
 ## Theme preset availability
 
-This adapter accepts any valid `TronTheme`, including app-defined neon/classic themes. The currently inspected NYC-Tron 2.0 main branch exposes the neutral Tron light/dark presets and InfraX light/dark presets; it does not yet expose stable named `neon` or `classic` theme constants. Do not import those names until the NYC-Tron theme work lands and publishes them.
+This adapter accepts any valid `TronTheme`, including app-defined neon/classic themes. The currently inspected NYC-Tron 2.0 main branch exposes the neutral Tron light/dark presets and InfraX light/dark presets; it does not yet expose stable named `neon` or `classic` theme constants. Do not import those names until the NYC-Tron theme work lands and publishes them. `getUnmappedTronThemeTokens()` reports theme values without a direct ViroUI equivalent (`info`, `focus`, radius/border metrics, density and motion; plus `cardRadius` until an explicit metres conversion is supplied).
