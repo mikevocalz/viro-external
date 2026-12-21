@@ -144,6 +144,23 @@ test("a nested menu grid inherits movement and Mux preserves its curved hit targ
   assert.ok(mux.includes("arcF && arcDrawer"));
 });
 
+test("all exported video panels share the canonical CinemaControls surface", () => {
+  const generic = read("packages/ui/src/VideoPlayerPanel.tsx");
+  const legacyMux = read("packages/viro-external-gui/src/MuxPlayerPanel.tsx");
+  const canonicalMux = read("packages/ui/src/MuxSpatialPlayerPanel.tsx");
+  for (const [name, source] of [["generic", generic], ["legacy Mux", legacyMux], ["canonical Mux", canonicalMux]]) {
+    assert.ok(source.includes("CinemaControls"), name + " must use CinemaControls");
+    assert.ok(source.includes("@viro-external/ui") || name === "generic", name + " must resolve the UI Kit package");
+  }
+  assert.equal((generic.match(/<CinemaControls\\b/g) ?? []).length, 1);
+  assert.equal((legacyMux.match(/<CinemaControls\\b/g) ?? []).length, 1);
+  assert.equal((canonicalMux.match(/<CinemaControls\\b/g) ?? []).length, 1);
+  assert.doesNotMatch(generic, /SpatialMediaControlBar/);
+  assert.ok(legacyMux.includes("ViroMuxBridgeSurface"), "legacy native renderer remains the media surface");
+  assert.ok(legacyMux.includes("positionByIndex"), "playlist resume state remains supported");
+  assert.ok(legacyMux.includes("ViroSphere"), "immersive 360 renderer remains supported");
+});
+
 test("ViroUICard owns movement and corner resizing on every panel and dock", () => {
   for (const path of [
     "ui/src/SpatialPanel", "viro-external-core/src/ViroSlate",
