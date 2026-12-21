@@ -1,6 +1,7 @@
 import React from "react";
 import { ViroNode, ViroQuad, ViroUIPanel, ViroUIImage } from "@reactvision/react-viro";
-import { createPlaceholderMaterial, type Vec3 } from "react-native-viro-mux";
+import { PanelButton } from "@viro-external/ui";
+import { createPlaceholderMaterial } from "react-native-viro-mux";
 import defaults from "../config/defaults.json";
 import { Text3D } from "./Text3D";
 import { Control3D, type Control3DProps } from "./Control3D";
@@ -55,6 +56,7 @@ export function Button3D(props: Button3DProps): React.ReactElement {
     if (materialName) createPlaceholderMaterial(materialName);
   }, [materialName]);
 
+  const usesKitButton = text !== undefined && !imageUrl && !materialName;
   const textNode = text !== undefined ? (
     <Text3D text={text} color={fontColor} width={widthMeters} height={heightMeters}
       position={[0, 0, 0.011]} textAlign="center" fontWeight="600" />
@@ -72,17 +74,27 @@ export function Button3D(props: Button3DProps): React.ReactElement {
       onPointerUp={onPointerUp}
       onPointerClick={onPointerClick}
     >
-      {materialName ? (
-        <ViroQuad width={widthMeters} height={heightMeters} materials={[materialName]} />
+      {usesKitButton ? (
+        // Standard GUI buttons use Viro's native UI Kit control. The wrapper
+        // preserves the legacy world-space dimensions and pointer contract.
+        // Control3D owns the compatibility click callbacks; PanelButton owns
+        // the kit's hover/press visuals.
+        <PanelButton label={text} width={widthMeters} height={heightMeters} onPress={() => undefined} />
       ) : (
-        <ViroUIPanel width={widthMeters} height={heightMeters} />
+        <>
+          {materialName ? (
+            <ViroQuad width={widthMeters} height={heightMeters} materials={[materialName]} />
+          ) : (
+            <ViroUIPanel width={widthMeters} height={heightMeters} />
+          )}
+          {imageUrl && (
+            <ViroNode ignoreEventHandling>
+              <ViroUIImage source={{ uri: imageUrl }} width={widthMeters} height={heightMeters} />
+            </ViroNode>
+          )}
+          {textNode}
+        </>
       )}
-      {imageUrl && (
-        <ViroNode ignoreEventHandling>
-          <ViroUIImage source={{ uri: imageUrl }} width={widthMeters} height={heightMeters} />
-        </ViroNode>
-      )}
-      {textNode}
     </Control3D>
   );
 }
