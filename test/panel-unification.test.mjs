@@ -133,10 +133,15 @@ test("a nested menu grid inherits movement and Mux preserves its curved hit targ
     assert.doesNotMatch(source, /<MovableNode|onPinch=/);
   }
   const mux = read("packages/viro-external-gui/src/MuxPlayerPanel.tsx");
-  assert.equal((mux.match(/<ViroUISlider width=\{(?:trackW|volW)/g) ?? []).length, 2);
-  assert.ok(mux.includes("<ViroUIProgressBar "));
-  assert.ok(mux.includes("arcF && canSeek && Array.from"));
-  assert.ok(mux.includes("Number.isFinite(panel.durationSec)"));
+  assert.match(mux, /import \\{ CinemaControls, .*\\} from ["']@viro-external\\/ui["']/);
+  assert.equal((mux.match(/<CinemaControls\\b/g) ?? []).length, 1);
+  assert.ok(mux.includes("onTogglePlay={togglePlay}"));
+  assert.ok(mux.includes("onSeek={(seconds) =>"));
+  assert.ok(mux.includes("onVolume={(volume) =>"));
+  assert.ok(mux.includes("entries.length > 0"));
+  assert.ok(mux.includes("positionByIndex"));
+  assert.ok(mux.includes("ViroSphere"));
+  assert.ok(mux.includes("arcF && arcDrawer"));
 });
 
 test("ViroUICard owns movement and corner resizing on every panel and dock", () => {
