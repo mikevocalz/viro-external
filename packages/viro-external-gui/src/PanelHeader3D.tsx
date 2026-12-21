@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
+import { create } from "zustand";
 import { ViroGeometry, ViroNode, ViroPolygon, ViroUI, ViroUIIconButton, ViroUIPanel, ViroUIPressable } from "@reactvision/react-viro";
 import type { Vec3 } from "react-native-viro-mux";
 import { FluentMaterials, registerFluentMaterials } from "./materials";
@@ -33,6 +34,22 @@ export interface PanelHeader3DProps {
   arc?: ArcFrame;
 }
 
+type TitleBarHoverStore = {
+  hovered: Record<string, boolean>;
+  setHovered: (id: string, value: boolean) => void;
+  clear: (id: string) => void;
+};
+
+const useTitleBarHoverStore = create<TitleBarHoverStore>((set) => ({
+  hovered: {},
+  setHovered: (id, value) => set((state) => ({ hovered: { ...state.hovered, [id]: value } })),
+  clear: (id) => set((state) => {
+    const hovered = { ...state.hovered };
+    delete hovered[id];
+    return { hovered };
+  }),
+}));
+
 /** Small icon button used in the title bar (close / pin). */
 export function TitleBarButton(props: {
   icon: LucideIconName;
@@ -41,7 +58,11 @@ export function TitleBarButton(props: {
   onClick: () => void;
   onHover?: (active: boolean) => void;
 }): React.ReactElement {
-  const [hovered, setHovered] = useState(false);
+  const instanceId = React.useId();
+  const hovered = useTitleBarHoverStore((state) => state.hovered[instanceId] ?? false);
+  const setHovered = useTitleBarHoverStore((state) => state.setHovered);
+  const clearHovered = useTitleBarHoverStore((state) => state.clear);
+  React.useEffect(() => () => clearHovered(instanceId), [instanceId, clearHovered]);
   const { materials } = ViroUI.useTheme();
   const layer = ViroUI.useLayer();
 
@@ -59,7 +80,7 @@ export function TitleBarButton(props: {
   return (
     <ViroNode position={props.position}>
       <ViroUIPressable width={props.size} height={props.size} onPress={props.onClick}
-        onHover={(active) => { setHovered(active); props.onHover?.(active); }}>
+        onHover={(active) => { setHovered(instanceId, active); props.onHover?.(active); }}>
         <ViroPolygon vertices={ViroUI.roundedRect(props.size, props.size, props.size / 4)}
           holes={[]} materials={[hovered ? materials.controlLit : materials.control]}
           renderingOrder={layer.highlight} highAccuracyEvents />
