@@ -233,6 +233,9 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   const panel = useMuxPanelStore((s) => s.panels[panelId] ?? initialPanel);
   const [pinned, setPinned] = React.useState(defaultPinned);
   const [closed, setClosed] = React.useState(false);
+  const [curved, setCurved] = React.useState(curvature > 0);
+  useEffect(() => setCurved(curvature > 0), [curvature]);
+  const presentationCurvature = curved ? curvature : 0;
 
   // The video material is owned HERE (not auto-generated inside the surface)
   // so the 360 sphere can share the SAME live external-texture material —
@@ -250,10 +253,10 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   const headerH = Math.max(0.06, height * 0.1);
   const headerY = height / 2 + headerH / 2 + 0.02;
 
-  const ctrlH = Math.max(0.09, height * 0.14);
+  const ctrlH = Math.max(0.09, chromeW * 0.138);
   const ctrlY = -height / 2 - ctrlH / 2 - 0.02;
   // Concentric-arc frame (null → flat layout). Chrome 8mm proud of the video.
-  const arcF: ArcFrame | null = useMemo(() => makeArcFrame(width, curvature, 0.008), [width, curvature]);
+  const arcF: ArcFrame | null = useMemo(() => makeArcFrame(width, presentationCurvature, 0.008), [width, presentationCurvature]);
 
   const entries = playlist ?? [];
   const drawerW = Math.max(0.44, width * 0.36);
@@ -727,7 +730,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                   url={initialUrl.current ?? undefined}
                   width={width}
                   height={height}
-                  curvature={curvature}
+                  curvature={presentationCurvature}
                   loop={loop}
                   muted={muted}
                   onReady={handleReady}
@@ -786,9 +789,16 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                     volume: panel.volume,
                     loop,
                   }}
-                  mode={panel.immersive ? "360" : curvature > 0 ? "curved" : "flat"}
-                  modes={[panel.immersive ? "360" : curvature > 0 ? "curved" : "flat"]}
-                  onMode={(next) => setImmersive(next === "360")}
+                  mode={panel.immersive ? "360" : curved ? "curved" : "flat"}
+                  modes={entries[panel.activeIndex]?.projection === "360" ? ["flat", "curved", "360"] : ["flat", "curved"]}
+                  onMode={(next) => {
+                    if (next === "360") {
+                      setImmersive(true);
+                      return;
+                    }
+                    setImmersive(false);
+                    setCurved(next === "curved");
+                  }}
                   onTogglePlay={togglePlay}
                   onSeek={(seconds) => {
                     const duration = getMuxPanelState(panelId).durationSec;
