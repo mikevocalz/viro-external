@@ -124,6 +124,8 @@ jobs:
           pnpm --filter @viro-external/mux test
           pnpm --filter @viro-external/ui typecheck
           pnpm --filter @viro-external/ui test:world-slot
+          pnpm --filter @viro-external/nyc-tron typecheck
+          pnpm --filter @viro-external/nyc-tron test
           pnpm --filter @viro-external/native-panels typecheck
           pnpm --filter @viro-external/native-panels test
           pnpm --filter @viro-external/spatial-panels typecheck
