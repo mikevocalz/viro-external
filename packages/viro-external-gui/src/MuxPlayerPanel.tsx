@@ -235,7 +235,7 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   const [closed, setClosed] = React.useState(false);
   const [curved, setCurved] = React.useState(curvature > 0);
   useEffect(() => setCurved(curvature > 0), [curvature]);
-  const presentationCurvature = curved ? curvature : 0;
+  const presentationCurvature = curved ? (curvature > 0 ? curvature : 0.32) : 0;
 
   // The video material is owned HERE (not auto-generated inside the surface)
   // so the 360 sphere can share the SAME live external-texture material —
