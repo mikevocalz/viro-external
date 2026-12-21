@@ -7,26 +7,31 @@ Optional adapter from NYC-Tron's validated `TronTheme` contract to Viro External
 NYC-Tron 2.0 exports `TronTheme`, `validateTheme`, `themeCssVariables`, `tronLightTheme` / `tronDarkTheme`, and the InfraX presets from `@nyc-tron/core`. Its theme provider remains the authority for the ordinary React Native/web subtree. This adapter translates that same validated theme into Viro's world-space UI palette.
 
 ```tsx
+import { useEffect } from "react";
 import { tronLightTheme } from "@nyc-tron/core/presets/tron";
 import { INFRAX_THEME } from "@nyc-tron/core/presets/infrax";
 import { TronThemeProvider } from "@nyc-tron/ui/components/theme/TronThemeProvider";
 import { SpatialPanel, PanelText } from "@viro-external/ui";
 import { applyTronThemeToViro, toTronSpatialPanelProps, getUnmappedTronThemeTokens } from "@viro-external/nyc-tron";
 
-// The app's theme owner chooses the same validated theme for both trees.
-const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined TronTheme
+function AppRoot() {
+  const theme = INFRAX_THEME; // or tronLightTheme / tronDarkTheme / app-defined TronTheme
+  useEffect(() => {
+    applyTronThemeToViro(theme); // one app-level owner; reapply on theme changes
+  }, [theme]);
 
-<TronThemeProvider theme={theme}>
-  <App />
-</TronThemeProvider>
+  const unmapped = getUnmappedTronThemeTokens(); // report tokens with no direct ViroUI equivalent
+  const panelProps = toTronSpatialPanelProps(theme); // no CSS px -> metre conversion assumed
 
-// Apply before mounting the Viro scene; reapply when the app theme changes.
-const unmapped = getUnmappedTronThemeTokens(); // inspect unsupported tokens instead of silently discarding them
-applyTronThemeToViro(theme);
-
-<SpatialPanel title="Inspector">
-  <PanelText text="Theme-aware spatial content" width={1.1} height={0.18} />
-</SpatialPanel>
+  return (
+    <TronThemeProvider theme={theme}>
+      <App />
+      <SpatialPanel title="Inspector" {...panelProps}>
+        <PanelText text="Theme-aware spatial content" width={1.1} height={0.18} />
+      </SpatialPanel>
+    </TronThemeProvider>
+  );
+}
 ```
 
 `applyTronThemeToViro` calls `ViroUI.setTheme`, which is process-wide in the current Viro UI kit. It is intentionally an application-level operation, not a subtree provider. The app must have one theme owner and must not mount competing panel-level theme owners.
