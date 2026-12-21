@@ -159,6 +159,7 @@ test("all exported video panels share the canonical CinemaControls surface", () 
   assert.ok(legacyMux.includes("ViroMuxBridgeSurface"), "legacy native renderer remains the media surface");
   assert.ok(legacyMux.includes("positionByIndex"), "playlist resume state remains supported");
   assert.ok(legacyMux.includes("ViroSphere"), "immersive 360 renderer remains supported");
+  assert.doesNotMatch(legacyMux, /<ViroUISlider\\b|<ViroUIProgressBar\\b/, "legacy transport chrome must not be duplicated");
 });
 
 test("ViroUICard owns movement and corner resizing on every panel and dock", () => {
