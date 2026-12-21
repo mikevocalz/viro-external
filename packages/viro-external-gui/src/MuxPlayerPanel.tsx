@@ -472,6 +472,8 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
         activeIndex: index,
         drawerOpen: false,
         isPlaying: true,
+        isBuffering: false,
+        error: null,
         positionSec: resume,
         positionByIndex,
         immersive,
