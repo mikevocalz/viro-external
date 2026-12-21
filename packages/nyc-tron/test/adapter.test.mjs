@@ -57,7 +57,7 @@ test("rejects invalid unit conversion", () => {
 });
 
 test("rejects incomplete or invalid theme data", () => {
-  assert.throws(() => toViroUIPalette({ ...theme, colors: { ...theme.colors, onPrimary: "" } }), /validated NYC-Tron/);
+  assert.throws(() => toViroUIPalette({ ...theme, colors: { ...theme.colors, onPrimary: "" } }), /validated NYC-Tron/);\n  assert.throws(() => toViroUIPalette({ ...theme, colors: { ...theme.colors, onDanger: undefined } }), /onDanger/);
   assert.throws(() => toTronSpatialPanelProps({ ...theme, shape: { ...theme.shape, cardRadius: -1 } }), /cardRadius/);
 });
 
@@ -67,7 +67,7 @@ test("falls back only for optional semantic colors", () => {
   assert.equal(palette.primaryLit, theme.colors.primary);
   assert.equal(palette.success, theme.colors.primary);
   assert.equal(palette.warning, theme.colors.primary);
-  assert.equal(palette.danger, theme.colors.primary);
+  assert.equal(palette.danger, theme.colors.primary);\n  assert.equal(palette.dangerText, theme.colors.onPrimary);
 });
 
 test("reports theme tokens without a ViroUI equivalent", () => {
