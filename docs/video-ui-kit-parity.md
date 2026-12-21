@@ -11,7 +11,7 @@ Viro's native video renderer / the media adapter owns decoding and frame output.
 | --- | --- | --- |
 | `@viro-external/ui/MuxSpatialPlayerPanel` | Uses `CinemaControls`; transport controls use `ViroUIIconButton`, `ViroUIButton`, `ViroUISlider`, `ViroUIText`; flat panel uses `SpatialPanel`; curved backing geometry is custom | Canonical Mux path; UI Kit-backed |
 | `CinemaCompanion` / `CinemaCaptions` | Uses Viro UI Kit text, panels, dropdowns, buttons and pressables | UI Kit-backed; custom row composition is retained for transcript/playlist semantics |
-| `@viro-external/ui/VideoPlayerPanel` | Uses `SpatialMediaControlBar`, whose actions delegate to `PanelButton` / `ViroUIButton` | Partially migrated; lacks the shared cinema transport/timeline surface |
+| `@viro-external/ui/VideoPlayerPanel` | Uses shared `CinemaControls` for play/pause, seek, mute/volume and presentation selection; renderer remains `SpatialVideoPlayerView` | Source migrated; typecheck/runtime validation pending |
 | `@viro-external/gui/MuxPlayerPanel` | Legacy `ViroMuxBridgeSurface` renderer with its own chrome, custom title/close/pin controls, custom drawer and curved scrubber; it uses some Viro sliders/progress primitives but does not delegate the standard control surface to `CinemaControls` | Migration gap; keep only as a compatibility facade after parity is proven |
 | `@viro-external/gui` exports | Still publicly exports `MuxPlayerPanel` | Must preserve source compatibility while routing standard controls to the canonical UI |
 
