@@ -34,7 +34,7 @@ import { arcPlateBuffers, makeArcFrame, polarPose, type ArcFrame } from "./arc";
 import { LucideIcon, type LucideIconName } from "./LucideIcon";
 import { Text3D } from "./Text3D";
 import { PanelHeader3D, TitleBarButton } from "./PanelHeader3D";
-import { SpatialHitTarget } from "@viro-external/ui";
+import { CinemaControls, SpatialHitTarget } from "@viro-external/ui";
 
 /**
  * The Mux video dock, gui-side: ViroMuxBridgeSurface + the SAME PanelHeader3D
@@ -945,171 +945,38 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                   leftAccessoryWidth={headerH * 0.8 * (entries.length > 0 ? 2.45 : 1.4)}
                 />
 
-                {/* Control bar — full-width plate under the video (arc: concentric). */}
-                <ViroNode position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}>
-                  {arcF ? (
-                    <ViroGeometry vertices={ctrlPlate.vertices} normals={ctrlPlate.normals}
-                      texcoords={ctrlPlate.texcoords} triangleIndices={ctrlPlate.triangleIndices}
-                      materials={[FluentMaterials.slateTitleBar]} />
-                  ) : (
-                    <ViroNode>
-                      <ViroUIPanel width={chromeW} height={ctrlH} />
-                    </ViroNode>
-                  )}
-
-                  {/* Play / pause. */}
-                  <BarIconButton
-                    icon={panel.isPlaying ? "pause" : "play"}
-                    size={btn}
-                    pose={pose(playX, DZ.ctrl)}
-                    onClick={togglePlay}
-                  />
-
-                  {/* Current time. */}
-                  <ViroNode position={curTimePose.position} rotation={curTimePose.rotation}>
-                    <Text3D
-                      text={formatTime(shownSec)}
-                      fontFamily={timeFontFamily}
-                      color="#C8C8D4"
-                      width={timeW}
-                      height={ctrlH * 0.5}
-                      fillRatio={0.85}
-                    />
-                  </ViroNode>
-
-                  {arcF ? (
-                    <>
-                      {seekStrips}
-                      {trackPlate && (
-                        <ViroGeometry vertices={trackPlate.vertices} normals={trackPlate.normals}
-                          texcoords={trackPlate.texcoords} triangleIndices={trackPlate.triangleIndices}
-                          materials={[M.track]} ignoreEventHandling />
-                      )}
-                      {bufferedPlate && (
-                        <ViroGeometry vertices={bufferedPlate.vertices} normals={bufferedPlate.normals}
-                          texcoords={bufferedPlate.texcoords} triangleIndices={bufferedPlate.triangleIndices}
-                          materials={[M.buffered]} ignoreEventHandling />
-                      )}
-                      {playedPlate && (
-                        <ViroGeometry vertices={playedPlate.vertices} normals={playedPlate.normals}
-                          texcoords={playedPlate.texcoords} triangleIndices={playedPlate.triangleIndices}
-                          materials={[M.fill]} ignoreEventHandling />
-                      )}
-                      {/* Thumb — round, grows 1.4× on hover/drag, drag to scrub. */}
-                      <ViroNode
-                        position={thumbPose.position}
-                        rotation={thumbPose.rotation}
-                        dragType="ReportOnly"
-                        onDrag={(pos: number[]) => {
-                          const p = pos as [number, number, number];
-                          if (!canSeek) return;
-                          if (!lastDrag.current) {
-                            lastDrag.current = p;
-                            patchPanel(panelId, { scrubbing: true, scrubFrac: playedFrac });
-                            return;
-                          }
-                          const dx = p[0] - lastDrag.current[0];
-                          lastDrag.current = p;
-                          const s = getMuxPanelState(panelId);
-                          const frac = Math.min(1, Math.max(0, s.scrubFrac + dx / trackW));
-                          patchPanel(panelId, { scrubFrac: frac });
-                          commitSeek(frac, false);
-                        }}
-                        onClickState={(state: number) => {
-                          if (state === 2 && lastDrag.current) {
-                            lastDrag.current = null;
-                            const frac = getMuxPanelState(panelId).scrubFrac;
-                            commitSeek(frac, true);
-                            patchPanel(panelId, { scrubbing: false });
-                          }
-                        }}
-                      >
-                        <ViroNode
-                          animation={{
-                            name: thumbHot || panel.scrubbing ? "vxgMuxThumbGrow" : "vxgMuxThumbShrink",
-                            run: true,
-                            loop: false,
-                          }}
-                        >
-                          <ThumbDot size={thumbSize} onHover={setThumbHot} />
-                        </ViroNode>
-                      </ViroNode>
-                    </>
-                  ) : (
-                    <ViroNode position={[(trackLeft + trackRight) / 2, 0, DZ.track]}
-                      scale={[seekScale, seekScale, 1]}>
-                      <ViroNode position={[0, -ViroUI.BUTTON_H / 2, 0]} ignoreEventHandling>
-                        <ViroUIProgressBar width={trackW / seekScale} progress={bufferedFrac} />
-                      </ViroNode>
-                      <ViroUISlider width={trackW / seekScale} value={playedFrac}
-                        steps={canSeek ? Math.ceil(panel.durationSec) : 1} disabled={!canSeek}
-                        onChange={(frac) => {
-                          patchPanel(panelId, { scrubbing: true, scrubFrac: frac });
-                          commitSeek(frac, false);
-                        }}
-                        onChangeEnd={(frac) => {
-                          commitSeek(frac, true);
-                          patchPanel(panelId, { scrubbing: false, positionSec: frac * panel.durationSec });
-                        }} />
-                    </ViroNode>
-                  )}
-
-                  {/* Duration. */}
-                  <ViroNode position={durPose.position} rotation={durPose.rotation}>
-                    <Text3D
-                      text={formatTime(panel.durationSec)}
-                      fontFamily={timeFontFamily}
-                      color="#C8C8D4"
-                      width={timeW}
-                      height={ctrlH * 0.5}
-                      fillRatio={0.85}
-                    />
-                  </ViroNode>
-
-                  {/* Volume cluster: hover-expanding slider + mute toggle. Arc-posed
-                      at its right anchor, 6mm proud — the 0.16m flat slider's chord
-                      sagitta (~1.9mm) keeps ≥4mm clearance over the plate. */}
-                  <ViroNode
-                    position={volClusterPose.position}
-                    rotation={volClusterPose.rotation}
-                    scale={[0.15, 1, 1]}
-                    opacity={0.15}
-                    animation={{
-                      name: panel.volSliderOpen ? "vxgMuxVolOpen" : "vxgMuxVolClose",
-                      run: true,
-                      loop: false,
-                    }}
-                  >
-                    {/* Children offset −w/2 so scaleX expands leftward from the icon. */}
-                    <ViroNode position={[-volW / 2, 0, 0]} onHover={volHover}>
-                      <ViroNode scale={[volScale, volScale, 1]}>
-                        <ViroUISlider width={volW / volScale} value={volFrac}
-                          steps={defaults.mux.volumeSteps} disabled={!panel.volSliderOpen}
-                          onChange={(v) => {
-                            const last = getMuxPanelState(panelId).volume;
-                            patchPanel(panelId, { volDragging: true, volume: v > 0 ? v : last, muted: v === 0 });
-                            const now = Date.now();
-                            if (now - lastVolSent.current >= defaults.mux.volumeIntervalMs) {
-                              lastVolSent.current = now;
-                              applyVolume(v);
-                            }
-                          }}
-                          onChangeEnd={(v) => {
-                            applyVolume(v);
-                            patchPanel(panelId, { volDragging: false });
-                            if (!volHovered.current) volHover(false);
-                          }} />
-                      </ViroNode>
-                    </ViroNode>
-                  </ViroNode>
-                  <BarIconButton
-                    icon={panel.muted ? "volume-x" : "volume-2"}
-                    size={volIcon}
-                    pose={pose(volIconX, DZ.ctrl)}
-                    onClick={toggleMute}
-                    onHover={volHover}
-                  />
-                </ViroNode>
+                {/* Shared Viro UI Kit transport. The Mux bridge remains the renderer;
+                    CinemaControls owns the standard spatial playback chrome. */}
+                <CinemaControls
+                  width={chromeW}
+                  position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}
+                  curvature={curvature}
+                  status={{
+                    status: panel.textureId == null ? "loading" : panel.isPlaying ? "playing" : "paused",
+                    currentTime: panel.positionSec,
+                    duration: panel.durationSec,
+                    muted: panel.muted,
+                    volume: panel.volume,
+                    loop,
+                  }}
+                  mode={panel.immersive ? "360" : curvature > 0 ? "curved" : "flat"}
+                  modes={[panel.immersive ? "360" : curvature > 0 ? "curved" : "flat"]}
+                  onMode={(next) => setImmersive(next === "360")}
+                  onTogglePlay={togglePlay}
+                  onSeek={(seconds) => {
+                    const duration = getMuxPanelState(panelId).durationSec;
+                    if (duration <= 0) return;
+                    const fraction = Math.max(0, Math.min(1, seconds / duration));
+                    commitSeek(fraction, true);
+                    patchPanel(panelId, { positionSec: fraction * duration, scrubbing: false });
+                  }}
+                  onMute={() => toggleMute()}
+                  onVolume={(volume) => {
+                    const next = Math.max(0, Math.min(1, volume));
+                    patchPanel(panelId, { volume: next, muted: next === 0 });
+                    applyVolume(next);
+                  }}
+                />
               </ViroNode>
 
             </ViroNode>
