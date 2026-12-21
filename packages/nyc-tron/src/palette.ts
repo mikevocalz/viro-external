@@ -41,6 +41,7 @@ export type ViroUIPalette = {
   primary: string;
   primaryLit: string;
   primaryText: string;
+  dangerText: string;
   success: string;
   successLit: string;
   warning: string;
@@ -76,7 +77,7 @@ export function toViroUIPalette(theme: TronTheme): ViroUIPalette {
   const primary = c.primary;
   const accent = color(c.accent, primary);
   const success = color(c.success, primary);
-  const warning = color(c.info, accent);
+  const warning = accent;
   const danger = color(c.danger, primary);
   return {
     card: c.surfaceRaised,
@@ -86,6 +87,7 @@ export function toViroUIPalette(theme: TronTheme): ViroUIPalette {
     primary,
     primaryLit: accent,
     primaryText: c.onPrimary,
+    dangerText: color(c.onDanger, c.text),
     success,
     successLit: success,
     warning,
@@ -105,7 +107,7 @@ export function toViroUIPalette(theme: TronTheme): ViroUIPalette {
  * scale. controlRadius and borderWidth remain native control metrics and are
  * not misapplied to world-space panel geometry.
  */
-export function toTronSpatialPanelProps(
+export function getUnmappedTronThemeTokens(options: SpatialPanelThemeOptions = {}): readonly string[] {\n  return Object.freeze([\n    "colors.info",\n    "colors.focus",\n    "shape.controlRadius",\n    "shape.borderWidth",\n    "density",\n    "motion.fastMs",\n    "motion.standardMs",\n    ...(options.metersPerCssPixel === undefined ? ["shape.cardRadius"] : []),\n  ]);\n}\n\nexport function toTronSpatialPanelProps(
   theme: TronTheme,
   options: SpatialPanelThemeOptions = {},
 ): TronSpatialPanelProps {
