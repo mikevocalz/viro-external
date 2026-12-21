@@ -568,24 +568,6 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
     [panelId]
   );
 
-  const toggleMute = useCallback(() => {
-    const s = getMuxPanelState(panelId);
-    if (s.textureId == null) return;
-    if (typeof getPlayer().setVolume !== "function") {
-      console.log(`[VXMUX] panel ${panelId}: setVolume missing — rebuild + install the APK for mute/volume`);
-      return;
-    }
-    if (s.muted) {
-      getPlayer().setVolume(s.textureId, s.volume > 0 ? s.volume : -1); // -1 = native last-non-zero restore
-      console.log(`[VXMUX] panel ${panelId}: unmute → ${s.volume > 0 ? s.volume.toFixed(2) : "native-last"}`);
-      patchPanel(panelId, { muted: false });
-    } else {
-      getPlayer().setVolume(s.textureId, 0);
-      console.log(`[VXMUX] panel ${panelId}: mute`);
-      patchPanel(panelId, { muted: true });
-    }
-  }, [panelId]);
-
   const drawerPlate = useMemo(
     () => (arcF ? arcPlateBuffers(arcF, -drawerW / 2, drawerW / 2, drawerH, DRAWER_DZ) : null),
     [arcF, drawerW, drawerH]
@@ -807,7 +789,13 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                     commitSeek(fraction, true);
                     patchPanel(panelId, { positionSec: fraction * duration, scrubbing: false });
                   }}
-                  onMute={() => toggleMute()}
+                  onMute={(muted) => {
+                    const current = getMuxPanelState(panelId);
+                    if (current.textureId == null) return;
+                    const volume = muted ? 0 : current.volume > 0 ? current.volume : 1;
+                    applyVolume(volume);
+                    patchPanel(panelId, { muted, volume: muted ? current.volume : volume });
+                  }}
                   onVolume={(volume) => {
                     const next = Math.max(0, Math.min(1, volume));
                     patchPanel(panelId, { volume: next, muted: next === 0 });
