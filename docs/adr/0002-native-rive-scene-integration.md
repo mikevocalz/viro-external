@@ -11,8 +11,8 @@ The ReactVision Viro UI Kit is declarative scene composition, not a UIKit/Androi
 
 The current Viro External implementation already has a real native Android producer:
 - `VRORivePanel` owns a worker thread, Rive runtime objects and a dedicated EGL context.
-- The ordinary panel path renders to a Viro-owned Android Surface through `CanvasSurfaces`.
-- The OpenXR path can render into a shared-context texture ring and publish frames to the XR compositor.
+- The ordinary panel path renders to a Viro-owned Android Surface through `CanvasSurfaces`. In `ViroNativeRivePanel`, this native mode and its existing fallback use the shared ViroUI card affordances for move/resize.
+- The OpenXR path can render into a shared-context texture ring and publish frames to the XR compositor. This compositor route is separate from the `ViroUI` card: the spatial-panels compositor handle cannot resize in place; callers must dispose and recreate it when dimensions change.
 - Nitro V1 C++ HybridObjects expose files, panels, typed view-model writes, pointer dispatch and lifecycle.
 - `@viro-external/ui` currently exposes a host adapter contract; it does not instantiate a native Viro scene node itself.
 
