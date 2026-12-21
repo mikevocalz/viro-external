@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { create } from "zustand";
 import { ViroNode } from "@reactvision/react-viro";
 import {
   SpatialVideoPlayer,
@@ -34,6 +35,22 @@ export type SpatialVideoPlayerPanelProps = {
 
 const PRESENTATIONS: readonly VideoPresentation[] = ["flat", "curved", "360"];
 
+type VideoPresentationStore = {
+  modes: Record<string, VideoPresentation>;
+  setMode: (id: string, mode: VideoPresentation) => void;
+  clearMode: (id: string) => void;
+};
+
+const useVideoPresentationStore = create<VideoPresentationStore>((set) => ({
+  modes: {},
+  setMode: (id, mode) => set((state) => ({ modes: { ...state.modes, [id]: mode } })),
+  clearMode: (id) => set((state) => {
+    const modes = { ...state.modes };
+    delete modes[id];
+    return { modes };
+  }),
+}));
+
 export function SpatialVideoPlayerPanel({
   player,
   title = "Video",
@@ -48,7 +65,10 @@ export function SpatialVideoPlayerPanel({
   onClose,
 }: SpatialVideoPlayerPanelProps): React.ReactElement {
   const snapshot = useSpatialVideoPlayerSnapshot(player);
-  const [mode, setMode] = useState<VideoPresentation>(presentation);
+  const instanceId = React.useId();
+  const mode = useVideoPresentationStore((state) => state.modes[instanceId] ?? presentation);
+  const setMode = useVideoPresentationStore((state) => state.setMode);
+  const clearMode = useVideoPresentationStore((state) => state.clearMode);
   const videoWidth = width * 0.92;
   const videoHeight = height * 0.65;
   const controlsY = -height * 0.4;
@@ -58,8 +78,9 @@ export function SpatialVideoPlayerPanel({
   }, [onStatusChange, snapshot]);
 
   useEffect(() => {
-    setMode(presentation);
-  }, [presentation]);
+    setMode(instanceId, presentation);
+    return () => clearMode(instanceId);
+  }, [instanceId, presentation, setMode, clearMode]);
 
   return (
     <SpatialPanel
@@ -93,7 +114,7 @@ export function SpatialVideoPlayerPanel({
           modes={PRESENTATIONS}
           onMode={(next) => {
             if (PRESENTATIONS.includes(next as VideoPresentation)) {
-              setMode(next as VideoPresentation);
+              setMode(instanceId, next as VideoPresentation);
             }
           }}
           onTogglePlay={() => player.togglePlay()}
