@@ -4,6 +4,8 @@
 
 ## Spatial UI
 
+For NYC-Tron semantic theme integration, see the optional [NYC-Tron adapter](integrations/NYC-TRON.md) and [`@viro-external/nyc-tron`](../packages/nyc-tron/README.md). It maps theme snapshots into existing panel props; it does not replace the UI components or create native capabilities.
+
 | Public surface | Use it for | Notes |
 | --- | --- | --- |
 | `SpatialPanel` | Panel background, movement, scaling, header and actions | Square/rounded/curved scene geometry; see [layouts](LAYOUTS.md) |

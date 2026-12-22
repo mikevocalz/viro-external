@@ -1,6 +1,6 @@
 # @viro-external/ui
 
-Use the 3.5 Moyo build pinned in [RELEASE.md](../../RELEASE.md) for the complete panel feature set. ViroUI supplies the card face, headers, actions, text, images, switches, sliders and native scroll areas.
+Use the 3.5 Moyo build pinned in [RELEASE.md](../../RELEASE.md) for the complete panel feature set. ViroUI supplies the card face, headers, actions, text, images, switches, sliders and native scroll areas. `PanelText` defaults to the active ViroUI text token. The native QuickDraw board keeps its paper white by default because its default ink is black; callers may supply an explicit paper color when they coordinate a contrasting ink palette.
 
 `SpatialPanel` renders one `ViroUICard`. Drag its bottom bar to move it. Drag any corner to resize it while the opposite corner stays fixed. `movable` and `resizable` default to true. Use `minWidth` and `onResize(width, height)` to set a floor and observe size changes in metres. A child function receives the current dimensions. Fixed-size children scale uniformly. `ViroUIPanel` groups controls inside the card.
 
@@ -66,7 +66,6 @@ The default workspace places panels on a 2.6 m comfort arc with 28 degree side o
 Keep the surface, controls and input targets inside the same card. Adding a second draggable parent can separate the controls from the panel.
 
 This engine-level layout is intentionally separate from OS-level Meta `SpatialWindow` and PICO `WindowContainer`/Subwindow presentation. The shared XR contract decides which presentation is appropriate.
-
 
 ## Web interaction parity
 

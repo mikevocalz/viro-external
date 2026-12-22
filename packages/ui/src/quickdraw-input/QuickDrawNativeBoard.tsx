@@ -19,7 +19,9 @@ import { useMovableBoardPose } from "./useMovableBoardPose";
  *
  * The paper quad uses `dragTransform="none"`, so drawing never moves the
  * board; a separate grip below the paper does, and a grip drag cancels every
- * stroke first.
+ * stroke first. Paper stays white by default because QuickDraw's default ink
+ * is black; callers may supply an explicit backgroundColor with a coordinated
+ * ink palette when they want a themed paper surface.
  */
 export function QuickDrawNativeBoard(props: QuickDrawNativeBoardProps): React.ReactElement {
   const { nativeBoard = false, fallback, useRenderer, surface } = props;

@@ -1,0 +1,23 @@
+{
+  "name": "@viro-external/nyc-tron",
+  "version": "0.1.0",
+  "description": "Optional NYC-Tron theme adapter for Viro External spatial UI.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "files": ["src", "README.md"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
+    "@viro-external/ui": "0.3.0"
+  },
+  "devDependencies": {
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
+    "@viro-external/ui": "workspace:*",
+    "@types/react": "19.3.4",
+    "typescript": "7.0.2"
+  }
+}
