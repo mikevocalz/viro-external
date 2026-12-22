@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect } from "react";
+import { create } from "zustand";
 import { ViroNode } from "@reactvision/react-viro";
 import {
   SpatialVideoPlayer,
@@ -10,7 +11,7 @@ import {
   type VideoPresentation,
 } from "@viro-external/media";
 import type { Vec3 } from "@viro-external/core";
-import { SpatialMediaControlBar } from "./SpatialMediaControlBar";
+import { CinemaControls } from "./CinemaControls";
 import {
   SpatialPanel,
   type SpatialPanelShape,
@@ -32,6 +33,24 @@ export type SpatialVideoPlayerPanelProps = {
   onClose?: () => void;
 };
 
+const PRESENTATIONS: readonly VideoPresentation[] = ["flat", "curved", "360"];
+
+type VideoPresentationStore = {
+  modes: Record<string, VideoPresentation>;
+  setMode: (id: string, mode: VideoPresentation) => void;
+  clearMode: (id: string) => void;
+};
+
+const useVideoPresentationStore = create<VideoPresentationStore>((set) => ({
+  modes: {},
+  setMode: (id, mode) => set((state) => ({ modes: { ...state.modes, [id]: mode } })),
+  clearMode: (id) => set((state) => {
+    const modes = { ...state.modes };
+    delete modes[id];
+    return { modes };
+  }),
+}));
+
 export function SpatialVideoPlayerPanel({
   player,
   title = "Video",
@@ -46,50 +65,36 @@ export function SpatialVideoPlayerPanel({
   onClose,
 }: SpatialVideoPlayerPanelProps): React.ReactElement {
   const snapshot = useSpatialVideoPlayerSnapshot(player);
-  const [mode, setMode] =
-    useState<VideoPresentation>(presentation);
-  const basePresentation: VideoPresentation =
-    presentation === "360" ? "flat" : presentation;
-
+  const instanceId = React.useId();
+  const mode = useVideoPresentationStore((state) => state.modes[instanceId] ?? presentation);
+  const setMode = useVideoPresentationStore((state) => state.setMode);
+  const clearMode = useVideoPresentationStore((state) => state.clearMode);
   const videoWidth = width * 0.92;
   const videoHeight = height * 0.65;
   const controlsY = -height * 0.4;
-  const status = snapshot.status;
-  const subtitle =
-    status.duration > 0
-      ? `${status.status} · ${formatTime(status.currentTime)} / ${formatTime(status.duration)}`
-      : status.status;
 
-  React.useEffect(() => {
+  useEffect(() => {
     onStatusChange?.(snapshot);
   }, [onStatusChange, snapshot]);
+
+  useEffect(() => {
+    setMode(instanceId, presentation);
+    return () => clearMode(instanceId);
+  }, [instanceId, presentation, setMode, clearMode]);
 
   return (
     <SpatialPanel
       title={title}
-      subtitle={subtitle}
+      subtitle={snapshot.status.duration > 0
+        ? `${snapshot.status.status} · ${formatTime(snapshot.status.currentTime)} / ${formatTime(snapshot.status.duration)}`
+        : snapshot.status.status}
       width={width}
       height={height}
       shape={shape}
       curvature={curvature}
       position={position}
       rotation={rotation}
-      onClose={() => {
-        player.release();
-        onClose?.();
-      }}
-      headerActions={[
-        {
-          id: "mode",
-          label: mode === "360" ? "2D" : "360",
-          onPress: () =>
-            setMode((current) =>
-              current === "360"
-                ? basePresentation
-                : "360"
-            ),
-        },
-      ]}
+      onClose={onClose}
     >
       <SpatialVideoPlayerView
         player={player}
@@ -100,24 +105,24 @@ export function SpatialVideoPlayerPanel({
         position={[0, height * 0.08, 0.02]}
       />
 
-      <SpatialMediaControlBar
-        position={[0, controlsY, 0.03]}
-        controls={[
-          {
-            id: "play",
-            label: snapshot.paused ? "Play" : "Pause",
-            onPress: () => player.togglePlay(),
-          },
-          {
-            id: "mute",
-            label: snapshot.muted ? "Unmute" : "Mute",
-            onPress: () => player.setMuted(!snapshot.muted),
-          },
-          { id: "back", label: "-10s", width: 0.18, onPress: () => player.seekBy(-10) },
-          { id: "forward", label: "+10s", width: 0.18, onPress: () => player.seekBy(10) },
-          { id: "replay", label: "Replay", width: 0.2, onPress: () => player.replay() },
-        ]}
-      />
+      <ViroNode position={[0, controlsY, 0.045]}>
+        <CinemaControls
+          width={videoWidth}
+          status={snapshot.status}
+          paused={snapshot.paused}
+          mode={mode}
+          modes={PRESENTATIONS}
+          onMode={(next) => {
+            if (PRESENTATIONS.includes(next as VideoPresentation)) {
+              setMode(instanceId, next as VideoPresentation);
+            }
+          }}
+          onTogglePlay={() => player.togglePlay()}
+          onSeek={(seconds) => player.seekTo(seconds)}
+          onMute={(next) => player.setMuted(next)}
+          onVolume={(next) => player.setVolume(next)}
+        />
+      </ViroNode>
     </SpatialPanel>
   );
 }
