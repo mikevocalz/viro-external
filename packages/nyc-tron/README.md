@@ -6,6 +6,8 @@ Optional adapter from NYC-Tron's validated `TronTheme` contract to Viro External
 
 NYC-Tron 2.0 exports `TronTheme`, `validateTheme`, `themeCssVariables`, `tronLightTheme` / `tronDarkTheme`, and the InfraX presets from `@nyc-tron/core`. Its theme provider remains the authority for the ordinary React Native/web subtree. This adapter translates that same validated theme into Viro's world-space UI palette.
 
+`@nyc-tron/core` is not on npm, so this package does not list it as a peer dependency. The app supplies it from its own NYC-Tron checkout. The adapter only needs an object with the `TronTheme` shape.
+
 ```tsx
 import { useLayoutEffect, useState } from "react";
 import { tronLightTheme } from "@nyc-tron/core/presets/tron";
