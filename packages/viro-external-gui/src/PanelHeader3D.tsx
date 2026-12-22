@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
-import { ViroGeometry, ViroNode, ViroPolygon, ViroUI, ViroUIPanel, ViroUIPressable } from "@reactvision/react-viro";
+import React, { useMemo } from "react";
+import { create } from "zustand";
+import { ViroGeometry, ViroNode, ViroPolygon, ViroUI, ViroUIIconButton, ViroUIPanel, ViroUIPressable } from "@reactvision/react-viro";
 import type { Vec3 } from "react-native-viro-mux";
 import { FluentMaterials, registerFluentMaterials } from "./materials";
 import { arcPlateBuffers, polarPose, type ArcFrame } from "./arc";
@@ -25,31 +26,29 @@ export interface PanelHeader3DProps {
   /** Hover feedback bubble-up (slate flares its border on chrome hover). */
   onHover?: (hovered: boolean) => void;
   position?: Vec3;
-  /**
-   * Optional control slotted INSIDE the bar at its left edge (e.g. a
-   * hamburger menu toggle). Rendered in header-local space — the slot origin
-   * is the accessory button center. The title shifts right to make room.
-   * Dependency note: gui depends on react-native-viro-mux (never the other
-   * way), so mux-flavored headers pass their accessory in from gui-side
-   * composition (MuxPlayerPanel) rather than importing gui from mux.
-   */
+  /** Optional control slotted INSIDE the bar at its left edge. */
   leftAccessory?: React.ReactNode;
-  /**
-   * Meters of bar (from the left edge) the accessory occupies. Defaults to a
-   * single button's slot; pass a wider value for multi-button accessories so
-   * the title starts after them.
-   */
+  /** Meters of bar (from the left edge) the accessory occupies. */
   leftAccessoryWidth?: number;
-  /**
-   * When set, the bar is rendered as a cylindrical arc concentric with the
-   * video mesh (see src/arc.ts — same radius/chord relation as
-   * buildCurvedMesh): the backplate becomes an arc plate at the chrome
-   * radius and every control is arc-placed at θ = x/chromeRadius with
-   * rotation [0, −θ·180/π, 0]. `position` should then be [0, barY, 0] —
-   * the axis offset (frame.axisZ) is applied internally.
-   */
+  /** Cylindrical arc frame for curved media chrome. */
   arc?: ArcFrame;
 }
+
+type TitleBarHoverStore = {
+  hovered: Record<string, boolean>;
+  setHovered: (id: string, value: boolean) => void;
+  clear: (id: string) => void;
+};
+
+const useTitleBarHoverStore = create<TitleBarHoverStore>((set) => ({
+  hovered: {},
+  setHovered: (id, value) => set((state) => ({ hovered: { ...state.hovered, [id]: value } })),
+  clear: (id) => set((state) => {
+    const hovered = { ...state.hovered };
+    delete hovered[id];
+    return { hovered };
+  }),
+}));
 
 /** Small icon button used in the title bar (close / pin). */
 export function TitleBarButton(props: {
@@ -59,17 +58,34 @@ export function TitleBarButton(props: {
   onClick: () => void;
   onHover?: (active: boolean) => void;
 }): React.ReactElement {
-  const [hovered, setHovered] = useState(false);
+  const instanceId = React.useId();
+  const hovered = useTitleBarHoverStore((state) => state.hovered[instanceId] ?? false);
+  const setHovered = useTitleBarHoverStore((state) => state.setHovered);
+  const clearHovered = useTitleBarHoverStore((state) => state.clear);
+  React.useEffect(() => () => clearHovered(instanceId), [instanceId, clearHovered]);
   const { materials } = ViroUI.useTheme();
   const layer = ViroUI.useLayer();
+
+  // Close is a standard UI action and uses the native kit control when no
+  // compatibility hover callback is requested. The kit icon button currently
+  // owns hover internally, so preserve the legacy pressable hit target when a
+  // consumer needs hover events bubbled back out.
+  if (props.icon === "x" && !props.onHover) {
+    return (
+      <ViroNode position={props.position}>
+        <ViroUIIconButton icon="close" size={props.size} tone="secondary" onPress={props.onClick} />
+      </ViroNode>
+    );
+  }
+
   return (
     <ViroNode position={props.position}>
       <ViroUIPressable width={props.size} height={props.size} onPress={props.onClick}
-        onHover={(active) => { setHovered(active); props.onHover?.(active); }}>
+        onHover={(active) => { setHovered(instanceId, active); props.onHover?.(active); }}>
         <ViroPolygon vertices={ViroUI.roundedRect(props.size, props.size, props.size / 4)}
           holes={[]} materials={[hovered ? materials.controlLit : materials.control]}
           renderingOrder={layer.highlight} highAccuracyEvents />
-        <LucideIcon name={props.icon} size={props.size * 0.7} position={[0, 0, 0.002]} />
+        <LucideIcon name={props.icon === "x" ? "x" : props.icon} size={props.size * 0.7} position={[0, 0, 0.002]} />
       </ViroUIPressable>
     </ViroNode>
   );
@@ -81,25 +97,18 @@ export function PanelHeader3D(props: PanelHeader3DProps): React.ReactElement {
   registerFluentMaterials();
 
   const bar = useMemo(
-    () =>
-      arc
-        ? arcPlateBuffers(arc, -width / 2, width / 2, barHeight, 0)
-        : null,
+    () => arc ? arcPlateBuffers(arc, -width / 2, width / 2, barHeight, 0) : null,
     [arc, width, barHeight]
   );
   const btnSize = barHeight * 0.8;
 
-  // Title layout. Legacy formula unless leftAccessoryWidth is given.
   const accW = leftAccessory !== undefined ? (leftAccessoryWidth ?? btnSize * 1.4) : 0;
-  const rightW = btnSize * 2.4; // pin + close
+  const rightW = btnSize * 2.4;
   let titleW: number;
   let titleX: number;
   if (leftAccessoryWidth !== undefined || arc) {
     const titleLeft = -width / 2 + accW + 0.015;
     titleW = Math.max(0.1, width / 2 - rightW - titleLeft - 0.015);
-    // Arc mode: flat text can't be curved — cap the box so its tangent-plane
-    // sagitta stays small, and float it 18mm proud (worst-case ends sink
-    // ~15mm on a 0.45m box at r≈1.65 → ≥2mm clearance over the plate).
     if (arc) titleW = Math.min(titleW, 0.45);
     titleX = titleLeft + titleW / 2;
   } else {
@@ -111,20 +120,11 @@ export function PanelHeader3D(props: PanelHeader3DProps): React.ReactElement {
   const pinX = width / 2 - btnSize * 1.7;
   const closeX = width / 2 - btnSize * 0.7;
 
-  const titleEl =
-    title !== undefined ? (
-      <Text3D
-        text={title}
-        fontFamily={titleFontFamily}
-        color="#EDEDF2"
-        width={titleW}
-        height={barHeight * 0.85}
-        textAlign="left"
-        fontWeight="600"
-        fillRatio={0.9}
-        position={arc ? undefined : [titleX, 0, 0.003]}
-      />
-    ) : null;
+  const titleEl = title !== undefined ? (
+    <Text3D text={title} fontFamily={titleFontFamily} color="#EDEDF2"
+      width={titleW} height={barHeight * 0.85} textAlign="left"
+      fontWeight="600" fillRatio={0.9} position={arc ? undefined : [titleX, 0, 0.003]} />
+  ) : null;
 
   if (arc && bar) {
     const accPose = polarPose(arc, accX, 0.004);
@@ -134,20 +134,11 @@ export function PanelHeader3D(props: PanelHeader3DProps): React.ReactElement {
     return (
       <ViroNode position={position}>
         <ViroNode position={[0, 0, arc.axisZ]}>
-          <ViroGeometry
-            vertices={bar.vertices}
-            normals={bar.normals}
-            texcoords={bar.texcoords}
-            triangleIndices={bar.triangleIndices}
-            materials={[FluentMaterials.slateTitleBar]}
-            onHover={onHover ? (h: boolean) => onHover(h) : undefined}
-          />
-          {leftAccessory !== undefined && (
-            <ViroNode position={accPose.position} rotation={accPose.rotation}>{leftAccessory}</ViroNode>
-          )}
-          {titleEl && (
-            <ViroNode position={titlePose.position} rotation={titlePose.rotation}>{titleEl}</ViroNode>
-          )}
+          <ViroGeometry vertices={bar.vertices} normals={bar.normals} texcoords={bar.texcoords}
+            triangleIndices={bar.triangleIndices} materials={[FluentMaterials.slateTitleBar]}
+            onHover={onHover ? (h: boolean) => onHover(h) : undefined} />
+          {leftAccessory !== undefined && <ViroNode position={accPose.position} rotation={accPose.rotation}>{leftAccessory}</ViroNode>}
+          {titleEl && <ViroNode position={titlePose.position} rotation={titlePose.rotation}>{titleEl}</ViroNode>}
           <ViroNode position={pinPose.position} rotation={pinPose.rotation}>
             <TitleBarButton icon={pinned ? "pin" : "pin-off"} size={btnSize} position={[0, 0, 0]} onClick={onTogglePin} />
           </ViroNode>
@@ -164,18 +155,10 @@ export function PanelHeader3D(props: PanelHeader3DProps): React.ReactElement {
       <ViroNode onHover={onHover ? (active: boolean) => onHover(active) : undefined}>
         <ViroUIPanel width={width} height={barHeight} />
       </ViroNode>
-      {leftAccessory !== undefined && (
-        <ViroNode position={[accX, 0, 0.003]}>{leftAccessory}</ViroNode>
-      )}
+      {leftAccessory !== undefined && <ViroNode position={[accX, 0, 0.003]}>{leftAccessory}</ViroNode>}
       {titleEl}
-      {/* Follow (pin) toggle — Babylon slate's follow button. */}
-      <TitleBarButton
-        icon={pinned ? "pin" : "pin-off"}
-        size={btnSize}
-        position={[pinX, 0, 0.003]}
-        onClick={onTogglePin}
-      />
-      {/* Close. */}
+      <TitleBarButton icon={pinned ? "pin" : "pin-off"} size={btnSize}
+        position={[pinX, 0, 0.003]} onClick={onTogglePin} />
       <TitleBarButton icon="x" size={btnSize} position={[closeX, 0, 0.003]} onClick={onClose} />
     </ViroNode>
   );

@@ -1,6 +1,7 @@
 import React from "react";
 import { ViroNode, ViroQuad, ViroUIPanel, ViroUIImage } from "@reactvision/react-viro";
-import { createPlaceholderMaterial, type Vec3 } from "react-native-viro-mux";
+import { PanelButton } from "@viro-external/ui";
+import { createPlaceholderMaterial } from "react-native-viro-mux";
 import defaults from "../config/defaults.json";
 import { Text3D } from "./Text3D";
 import { Control3D, type Control3DProps } from "./Control3D";
@@ -55,6 +56,12 @@ export function Button3D(props: Button3DProps): React.ReactElement {
     if (materialName) createPlaceholderMaterial(materialName);
   }, [materialName]);
 
+  // ViroUIButton owns hit testing on the kit path. Keep explicit legacy text
+  // colors on the Text3D path because the kit button exposes theme tones only.
+  // Keep the legacy Control3D hit target whenever consumers request pointer callbacks:
+  // ViroUIButton exposes press/hover, but not the full down/up/click-state contract.
+  const hasLegacyPointerCallbacks = Boolean(onPointerEnter || onPointerOut || onPointerDown || onPointerUp || onPointerClick);
+  const usesKitButton = text !== undefined && !imageUrl && !materialName && fontColor === defaults.button.fontColor && !hasLegacyPointerCallbacks;
   const textNode = text !== undefined ? (
     <Text3D text={text} color={fontColor} width={widthMeters} height={heightMeters}
       position={[0, 0, 0.011]} textAlign="center" fontWeight="600" />
@@ -66,23 +73,34 @@ export function Button3D(props: Button3DProps): React.ReactElement {
       rotation={rotation}
       scale={scale}
       visible={visible}
-      onPointerEnter={onPointerEnter}
-      onPointerOut={onPointerOut}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerClick={onPointerClick}
+      onPointerEnter={usesKitButton ? undefined : onPointerEnter}
+      onPointerOut={usesKitButton ? undefined : onPointerOut}
+      onPointerDown={usesKitButton ? undefined : onPointerDown}
+      onPointerUp={usesKitButton ? undefined : onPointerUp}
+      onPointerClick={usesKitButton ? undefined : onPointerClick}
     >
-      {materialName ? (
-        <ViroQuad width={widthMeters} height={heightMeters} materials={[materialName]} />
+      {usesKitButton ? (
+        <PanelButton
+          label={text!}
+          width={widthMeters}
+          height={heightMeters}
+          onPress={() => undefined}
+        />
       ) : (
-        <ViroUIPanel width={widthMeters} height={heightMeters} />
+        <>
+          {materialName ? (
+            <ViroQuad width={widthMeters} height={heightMeters} materials={[materialName]} />
+          ) : (
+            <ViroUIPanel width={widthMeters} height={heightMeters} />
+          )}
+          {imageUrl && (
+            <ViroNode ignoreEventHandling>
+              <ViroUIImage source={{ uri: imageUrl }} width={widthMeters} height={heightMeters} />
+            </ViroNode>
+          )}
+          {textNode}
+        </>
       )}
-      {imageUrl && (
-        <ViroNode ignoreEventHandling>
-          <ViroUIImage source={{ uri: imageUrl }} width={widthMeters} height={heightMeters} />
-        </ViroNode>
-      )}
-      {textNode}
     </Control3D>
   );
 }

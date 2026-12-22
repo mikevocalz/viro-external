@@ -1,33 +1,41 @@
 # Architecture — @viro-external/gui
 
-Babylon's `GUI3D` control tree ported to ViroReact. Pure TS — no new native code. Every control composes primitives from:
+Babylon's GUI3D control tree is retained as a compatibility API, but standard
+spatial primitives are delegated to ReactVision Viro UI Kit 3.5.0+. The
+package adds composition and capabilities that are not in the kit; it must
+not fork the kit's standard cards, text, buttons, sliders or scrolling.
 
-- `react-native-viro-mux`: `MovableNode`, `ViroGPUTexture`, `MovableProps`.
-- `@viro-external/core`: `ViroSlate`, `ViroCylinderSurface`, `buildCylinderGeometry`.
-- `@reactvision/react-viro` 3.5.0 supplies ViroUI controls, typography and themes. `@viro-external/ui` provides the shared panel and slider adapters.
+- `@reactvision/react-viro`: Viro UI Kit primitives, theme, native rendering,
+  pointer handling and controls.
+- `@viro-external/ui`: canonical spatial panel, header, button, scrolling,
+  media and theme-aware adapters.
+- `react-native-viro-mux`: compatibility movement, texture and media bridge.
+- `@viro-external/core`: spatial geometry and native core extensions.
 
-## Wave 1 (this prompt — shipped)
+## Primitive ownership and migration map
 
-| Component             | Babylon class             | Composes |
-| --------------------- | ------------------------- | -------- |
-| `Control3D` (base)    | `Control3D`               | `ViroNode` + Viro events (`onHover`, `onClickState`) |
-| `Container3D`         | `Container3D`             | `ViroNode` + layout delegate |
-| `Button3D`            | `Button3D`                | `ViroUIPanel`, optional textures and the `Control3D` state machine |
-| `HolographicButton`   | `HolographicButton`       | `Button3D` with holographic styling |
-| `StackPanel3D`        | `StackPanel3D`            | `Container3D` + linear `_arrangeChildren` |
-| `CylinderPanel`       | `CylinderPanel`           | `Container3D` + `buildCylinderGeometry` arc layout |
-| `HolographicSlate`    | `HolographicSlate`        | `SpatialPanel` adapter |
-| `SceneZone`           | (placement scaffolding)   | `ViroNode` reading from `config.zones` |
-| `useGuiStore`         | (Zustand store)           | runtime control state |
+| Component | UI Kit ownership | Retained external responsibility |
+| --- | --- | --- |
+| `Control3D` | Viro pointer events | Babylon-compatible callback contract |
+| `Button3D` | `PanelButton` → `ViroUIButton` by default | Custom image/material button fallback and legacy dimensions |
+| `HolographicButton` | Custom-only | Volumetric backplate, glow, tooltip and Fluent material behavior |
+| `Text3D` | `ViroUIText` for supported text | Custom font family, truncation and baseline compatibility |
+| `PanelHeader3D` | `ViroUIPanel` and `ViroUIIconButton` for close | Curved header geometry and pin affordance |
+| `Slider3D` | `GlassesSlider` → `ViroUISlider` | Legacy keyed Zustand state and custom-material thumb fallback |
+| `ScrollPanel3D` | `ViroUIScrollView` + `ViroUISlot` | Fixed-size legacy row contract |
+| `StackPanel3D` / `Container3D` | No direct equivalent | Deterministic legacy child arrangement |
+| `HolographicSlate` / `CylinderPanel` | `SpatialPanel` → `ViroUICard` | Legacy prop names and cylindrical child layout |
 
-## Wave 2 (PROMPT-6) — extension surface
+## Design rule
 
-`VolumeBasedPanel` base, `SpherePanel`, `ScatterPanel`, `PlanePanel`, `Slider3D`, `TouchHolographicButton`, `TouchHolographicMenu`, `MeshButton3D`. Each subclasses Wave 1 — the base APIs here must be extension-friendly (especially `Container3D._arrangeChildren`).
+When Viro adds a standard primitive, use it through the canonical adapter.
+Do not recreate the same control with quads, polygons, custom hit targets or
+parallel state. Preserve bespoke geometry only when it provides a spatial
+capability absent from the UI Kit.
 
-## Placement discipline
+## Platform qualification
 
-Hard rule: components default to local origin. World transforms belong to `SceneZone` (see `doc/Composition.md`). The zone table is in `config/defaults.json` → `zones`.
-
-## Movability discipline
-
-Hard rule: containers move; children don't drag loose. Implemented via a React context `MovablePanelContext`. A child control inside a movable panel disables its own `movable` prop and warns in dev.
+The UI Kit is documented as confirmed on iOS, Android, Meta Quest and web.
+visionOS qualification must remain separate until the exact native renderer
+and UI Kit path is tested. PICO support must likewise be recorded from actual
+device evidence, not inferred from Quest or Android support.
