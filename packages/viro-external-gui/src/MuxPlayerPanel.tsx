@@ -349,7 +349,10 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
   // (the store persists; the texture does not), and on unmount pause the
   // player but KEEP the store — that's the whole point of the persistence.
   useEffect(() => {
-    patchPanel(panelId, { textureId: null, error: null, isBuffering: false, scrubbing: false, volDragging: false, drawerOpen: false });
+    patchPanel(panelId, {
+      textureId: null, error: null, isBuffering: false, scrubbing: false, volDragging: false, drawerOpen: false,
+      closed: false, exitPhase: "idle", // a panel closed last time opens again on remount
+    });
     return () => {
       const s = getMuxPanelState(panelId);
       if (s.textureId != null) {
@@ -779,10 +782,11 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
                 />
 
                 {/* Shared Viro UI Kit transport. The Mux bridge remains the renderer;
-                    CinemaControls owns the standard spatial playback chrome. */}
+                    CinemaControls owns the standard spatial playback chrome. Its curve
+                    has the video mesh's origin, not the cylinder axis. */}
                 <CinemaControls
                   width={chromeW}
-                  position={[0, ctrlY, arcF ? arcF.axisZ : 0.012]}
+                  position={[0, ctrlY, 0.012]}
                   curvature={presentationCurvature}
                   status={{
                     status: panel.error ? "error" : panel.textureId == null ? "loading" : panel.isBuffering ? "buffering" : panel.isPlaying ? "playing" : "paused",
@@ -937,4 +941,3 @@ export function MuxPlayerPanel(props: MuxPlayerPanelProps): React.ReactElement {
     </ViroNode>
   );
 }
-

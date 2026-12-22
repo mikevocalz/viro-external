@@ -162,7 +162,9 @@ test("all exported video panels share the canonical CinemaControls surface", () 
   assert.ok(legacyMux.includes("isBuffering: typeof st.bufferedSec"));
   assert.ok(legacyMux.includes("onRetry={() =>"));
   assert.ok(legacyMux.includes("player.stop(current.textureId)"));
-  assert.ok(legacyMux.includes("setCurved(next === \"curved\")"));
+  assert.ok(legacyMux.includes("curved: next === \"curved\""));
+  assert.match(legacyMux, /<CinemaControls\s+width=\{chromeW\}\s+position=\{\[0, ctrlY, 0\.012\]\}/, "curved transport sits at the video origin");
+  assert.match(legacyMux, /closed: false, exitPhase: "idle"/, "a closed panel reopens when it is mounted again");
   assert.doesNotMatch(legacyMux, /<ViroUISlider\b|<ViroUIProgressBar\b/, "legacy transport chrome must not be duplicated");
 });
 
