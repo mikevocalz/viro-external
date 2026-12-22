@@ -11,12 +11,8 @@
     "test": "node --experimental-strip-types --test test/*.test.mjs"
   },
   "peerDependencies": {
-    "@nyc-tron/core": "2.0.0",
     "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
     "@viro-external/ui": "0.3.0"
-  },
-  "peerDependenciesMeta": {
-    "@nyc-tron/core": { "optional": true }
   },
   "devDependencies": {
     "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
