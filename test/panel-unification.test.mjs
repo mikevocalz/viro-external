@@ -133,10 +133,39 @@ test("a nested menu grid inherits movement and Mux preserves its curved hit targ
     assert.doesNotMatch(source, /<MovableNode|onPinch=/);
   }
   const mux = read("packages/viro-external-gui/src/MuxPlayerPanel.tsx");
-  assert.equal((mux.match(/<ViroUISlider width=\{(?:trackW|volW)/g) ?? []).length, 2);
-  assert.ok(mux.includes("<ViroUIProgressBar "));
-  assert.ok(mux.includes("arcF && canSeek && Array.from"));
-  assert.ok(mux.includes("Number.isFinite(panel.durationSec)"));
+  assert.match(mux, /import \{ CinemaControls \} from ["']@viro-external\/ui["']/);
+  assert.equal((mux.match(/<CinemaControls\b/g) ?? []).length, 1);
+  assert.ok(mux.includes("onTogglePlay={togglePlay}"));
+  assert.ok(mux.includes("onSeek={(seconds) =>"));
+  assert.ok(mux.includes("onVolume={(volume) =>"));
+  assert.ok(mux.includes("entries.length > 0"));
+  assert.ok(mux.includes("positionByIndex"));
+  assert.ok(mux.includes("ViroSphere"));
+  assert.ok(mux.includes("arcF && arcDrawer"));
+});
+
+test("all exported video panels share the canonical CinemaControls surface", () => {
+  const generic = read("packages/ui/src/VideoPlayerPanel.tsx");
+  const legacyMux = read("packages/viro-external-gui/src/MuxPlayerPanel.tsx");
+  const canonicalMux = read("packages/ui/src/MuxSpatialPlayerPanel.tsx");
+  for (const [name, source] of [["generic", generic], ["legacy Mux", legacyMux], ["canonical Mux", canonicalMux]]) {
+    assert.ok(source.includes("CinemaControls"), name + " must use CinemaControls");
+  }
+  assert.ok(legacyMux.includes("@viro-external/ui"), "legacy GUI must consume the shared UI package");
+  assert.equal((generic.match(/<CinemaControls\b/g) ?? []).length, 1);
+  assert.equal((legacyMux.match(/<CinemaControls\b/g) ?? []).length, 1);
+  assert.equal((canonicalMux.match(/<CinemaControls\b/g) ?? []).length, 1);
+  assert.doesNotMatch(generic, /SpatialMediaControlBar/);
+  assert.ok(legacyMux.includes("ViroMuxBridgeSurface"), "legacy native renderer remains the media surface");
+  assert.ok(legacyMux.includes("positionByIndex"), "playlist resume state remains supported");
+  assert.ok(legacyMux.includes("ViroSphere"), "immersive 360 renderer remains supported");
+  assert.ok(legacyMux.includes("isBuffering: typeof st.bufferedSec"));
+  assert.ok(legacyMux.includes("onRetry={() =>"));
+  assert.ok(legacyMux.includes("player.stop(current.textureId)"));
+  assert.ok(legacyMux.includes("curved: next === \"curved\""));
+  assert.match(legacyMux, /<CinemaControls\s+width=\{chromeW\}\s+position=\{\[0, ctrlY, 0\.012\]\}/, "curved transport sits at the video origin");
+  assert.match(legacyMux, /closed: false, exitPhase: "idle"/, "a closed panel reopens when it is mounted again");
+  assert.doesNotMatch(legacyMux, /<ViroUISlider\b|<ViroUIProgressBar\b/, "legacy transport chrome must not be duplicated");
 });
 
 test("ViroUICard owns movement and corner resizing on every panel and dock", () => {
