@@ -79,6 +79,8 @@ export interface QuickDrawNativeBoardProps {
   useRenderer?: UseBoardRenderer;
   /** Optional Android canvas surface, paired with useRenderer. */
   surface?: QuickDrawBoardSurface;
+  /** Subscribe to native Muse / MX Ink samples and route them into the session. @default true */
+  spatialInput?: boolean;
   /** Paper width in metres. @default 1.2 */
   widthM?: number;
   /** Paper height in metres. @default 0.75 */

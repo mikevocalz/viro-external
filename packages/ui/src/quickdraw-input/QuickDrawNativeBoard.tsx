@@ -8,6 +8,7 @@ import type { BoardSurfaceGeometry } from "./board-geometry";
 import type { QuickDrawBoardSession } from "./QuickDrawBoardSession";
 import type { QuickDrawBoardSurface, QuickDrawNativeBoardProps, UseBoardRenderer } from "./QuickDrawNativeBoard.types";
 import { inkShapeToViroVertices } from "./quickdraw-viro-geometry";
+import { SpatialPenInput } from "../MusePenInput";
 import { useBoardPaperInput } from "./useBoardPaperInput";
 import { useMovableBoardPose } from "./useMovableBoardPose";
 
@@ -42,12 +43,24 @@ type RevisionState = { revision: number; bump: () => void };
  * ink palette when they want a themed paper surface.
  */
 export function QuickDrawNativeBoard(props: QuickDrawNativeBoardProps): React.ReactElement {
-  const { nativeBoard = false, fallback, useRenderer, surface } = props;
+  const { nativeBoard = false, fallback, useRenderer, surface, interactive = true, spatialInput = true, session } = props;
   if (!nativeBoard) return <>{fallback ?? null}</>;
-  if (useRenderer && surface) {
-    return <NativeBoardBody {...props} useRenderer={useRenderer} surface={surface} />;
-  }
-  return <GeometryBoardScene {...props} />;
+  const board = useRenderer && surface
+    ? <NativeBoardBody {...props} useRenderer={useRenderer} surface={surface} />
+    : <GeometryBoardScene {...props} />;
+  return (
+    <>
+      {spatialInput && interactive ? (
+        <SpatialPenInput
+          enabled
+          onSample={(sample) => {
+            if (!session.disposed) session.input.handlePenSample(sample);
+          }}
+        />
+      ) : null}
+      {board}
+    </>
+  );
 }
 
 type BodyProps = QuickDrawNativeBoardProps & { useRenderer: UseBoardRenderer; surface: QuickDrawBoardSurface };
