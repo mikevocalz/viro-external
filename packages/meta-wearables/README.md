@@ -26,8 +26,8 @@ The package names no specific glasses models. Capabilities vary by model, so the
 
 | Peer dependency | Range |
 | --- | --- |
-| `expo` | `>=58.0.0 <59.0.0` |
-| `@expo/config-plugins` | `>=58.0.0 <59.0.0` |
+| `expo` | `>=58.0.0 <60.0.0` |
+| `@expo/config-plugins` | `>=58.0.0 <60.0.0` |
 | `react-native` | `>=0.88.0-rc.0 <0.89.0` |
 | `@viro-external/xr-contract` | `workspace:*` |
 

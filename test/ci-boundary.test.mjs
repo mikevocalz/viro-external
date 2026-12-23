@@ -35,16 +35,16 @@ test('all callers are read-only and pass only secrets: inherit', () => {
   }
 });
 
-test('private Viro checkout pins the same 3.5 source as the access probe', () => {
+test('private Viro checkout pins the same 3.6 source as the access probe', () => {
   const action = read('.github/actions/checkout-viro/action.yml');
   const probe = read('scripts/ci/check-viro-access.mjs');
   const match = action.match(/ref: ([a-f0-9]{40})/);
   assert.ok(match, 'private checkout must pin a full SHA');
   assert.ok(probe.includes(`VIRO_REVISION = '${match[1]}'`), 'credential probe must check the exact same revision');
-  assert.match(action, /Expected Viro 3\.5\.0 fork/);
+  assert.match(action, /Expected Viro 3\.6\.0 fork/);
 });
 
-test('local Viro and ViroCore 3.5 source pins match the protected checkout', () => {
+test('local Viro and ViroCore 3.6 source pins match the protected checkout', () => {
   const action = read('.github/actions/checkout-viro/action.yml');
   const sync = read('scripts/sync-viro-3-1.sh');
   const match = action.match(/ref: ([a-f0-9]{40})/);
