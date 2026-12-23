@@ -1,35 +1,38 @@
 import { useEffect, useRef } from "react";
 import * as Viro from "@reactvision/react-viro";
-import type { MusePenInputProps, MusePenSample } from "@viro-external/xr-contract";
+import type {
+  SpatialPenInputProps,
+  SpatialStylusSample,
+} from "@viro-external/xr-contract";
 
-// Fork-only API (moyodev viro, visionOS spatial-stylus bridge); absent in
-// upstream v3.0.1, so probe instead of importing directly.
-type SpatialStylusSample = {
-  tracked: boolean;
-  position: readonly [number, number, number] | null;
-  headPosition: readonly [number, number, number] | null;
-  tipPressed: boolean;
-  primaryPressed: boolean;
-  secondaryPressed: boolean;
-  pressure: number;
+// The spatial stylus subscription is a fork-only API. It is present in the
+// Viro builds that provide native Muse / MX Ink samples; upstream remains safe.
+type NativeSpatialStylusSample = Omit<SpatialStylusSample, "phase" | "timestamp" | "timestampMs"> & {
+  poseTimestampMs?: number;
 };
 const subscribeSpatialStylus = (
   Viro as {
     subscribeSpatialStylus?: (
-      listener: (sample: SpatialStylusSample) => void
+      listener: (sample: NativeSpatialStylusSample) => void
     ) => () => void;
   }
 ).subscribeSpatialStylus;
 
-function toMuseSample(
-  sample: SpatialStylusSample,
+function toSpatialPenSample(
+  sample: NativeSpatialStylusSample,
   previousPressed: boolean
-): MusePenSample {
+): SpatialStylusSample {
+  const tipPressure = sample.tipPressure ?? sample.pressure ?? 0;
+  const buttonPressure = sample.buttonPressure ?? 0;
+  const tipPressed = !!sample.tipPressed || tipPressure > 0.01;
   const pressed =
-    sample.tipPressed || sample.primaryPressed || sample.secondaryPressed;
+    tipPressed ||
+    !!sample.primaryPressed ||
+    !!sample.secondaryPressed ||
+    buttonPressure > 0.01;
 
-  let phase: MusePenSample["phase"];
-  if (!sample.tracked) {
+  let phase: SpatialStylusSample["phase"];
+  if (!sample.tracked || sample.active === false) {
     phase = "cancel";
   } else if (pressed && !previousPressed) {
     phase = "down";
@@ -41,51 +44,45 @@ function toMuseSample(
     phase = "hover";
   }
 
+  const pressure = tipPressure > 0.01
+    ? tipPressure
+    : buttonPressure > 0.01
+      ? buttonPressure
+      : sample.pressure ?? 0;
+
   return {
-    tracked: sample.tracked,
+    ...sample,
     phase,
-    position: sample.position
-      ? [sample.position[0], sample.position[1], sample.position[2]]
-      : null,
-    headPosition: sample.headPosition
-      ? [sample.headPosition[0], sample.headPosition[1], sample.headPosition[2]]
-      : null,
-    tipPressed: sample.tipPressed,
-    primaryPressed: sample.primaryPressed,
-    secondaryPressed: sample.secondaryPressed,
-    pressure: sample.pressure,
+    tipPressed,
+    primaryPressed: !!sample.primaryPressed,
+    secondaryPressed: !!sample.secondaryPressed,
+    tipPressure,
+    buttonPressure,
+    pressure,
     timestamp: Date.now(),
-    timestampMs: performance.now(),
+    timestampMs: sample.poseTimestampMs ?? performance.now(),
   };
 }
 
 /**
- * Bridges Viro's native Logitech Muse stream to a renderer-independent
- * QuickDraw input callback. Viro owns the native GameController /
- * AccessoryTrackingProvider integration.
+ * Bridges Viro's native spatial stylus stream to a renderer-independent input
+ * callback. Muse and MX Ink share this path; the device-specific native work is
+ * owned by Viro.
  */
-export function MusePenInput({
-  enabled = true,
-  onSample,
-}: MusePenInputProps): null {
+export function SpatialPenInput({ enabled = true, onSample }: SpatialPenInputProps): null {
   const callback = useRef(onSample);
   const pressed = useRef(false);
   callback.current = onSample;
 
   useEffect(() => {
     if (!enabled || !subscribeSpatialStylus) return;
-
     pressed.current = false;
     const unsubscribe = subscribeSpatialStylus((sample) => {
-      const nextPressed =
-        sample.tipPressed || sample.primaryPressed || sample.secondaryPressed;
-      const wasPressed = pressed.current;
-
-      callback.current(toMuseSample(sample, wasPressed));
-
-      pressed.current = sample.tracked && nextPressed;
+      const normalized = toSpatialPenSample(sample, pressed.current);
+      callback.current(normalized);
+      pressed.current = sample.tracked && normalized.phase !== "cancel" &&
+        (normalized.phase === "down" || normalized.phase === "move");
     });
-
     return () => {
       unsubscribe();
       pressed.current = false;
@@ -94,3 +91,6 @@ export function MusePenInput({
 
   return null;
 }
+
+/** @deprecated Use SpatialPenInput. */
+export const MusePenInput = SpatialPenInput;

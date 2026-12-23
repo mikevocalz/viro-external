@@ -1,33 +1,54 @@
 export type MusePenPhase = "hover" | "down" | "move" | "up" | "cancel";
+export type SpatialPenPhase = MusePenPhase;
 
-export type MusePenSample = {
+/**
+ * Device-neutral spatial stylus sample. Logitech Muse (visionOS) and Logitech
+ * MX Ink (Quest/OpenXR) normalize into this contract.
+ */
+export type SpatialStylusSample = {
+  active?: boolean;
   tracked: boolean;
-  phase: MusePenPhase;
+  phase: SpatialPenPhase;
   position: readonly [number, number, number] | null;
   headPosition: readonly [number, number, number] | null;
+  /** MX Ink aim pose; null on providers that do not expose it. */
+  aimPosition?: readonly [number, number, number] | null;
+  aimOrientation?: readonly [number, number, number, number] | null;
+  /** Tip pose orientation, when supplied by the device. */
+  orientation?: readonly [number, number, number, number] | null;
   tipPressed: boolean;
   primaryPressed: boolean;
   secondaryPressed: boolean;
-  /** Pressure as the stylus stream reports it. Passed through, never synthesized. */
+  /** Tip force. Undefined means the device did not expose a separate channel. */
+  tipPressure?: number | null;
+  /** Pressure-sensitive middle button force (MX Ink). */
+  buttonPressure?: number | null;
+  frontDoubleTap?: boolean;
+  backDoubleTap?: boolean;
+  systemPressed?: boolean;
+  docked?: boolean;
+  handedness?: "left" | "right" | "unknown";
+  deviceId?: string;
+  /** Compatibility pressure alias: tip force, otherwise button force. */
   pressure: number;
-  /** @deprecated Wall-clock milliseconds (`Date.now()`); can jump. Use `timestampMs`. */
+  /** @deprecated Wall-clock milliseconds; can jump. Use timestampMs. */
   timestamp: number;
-  /** Milliseconds on a monotonic clock (`performance.now()`), the clock board pointer events use. */
+  /** Monotonic device/runtime timestamp in milliseconds when available. */
   timestampMs?: number;
+  poseTimestampMs?: number;
 };
 
-export type MusePenInputProps = {
+/** Backwards-compatible name for existing Muse consumers. */
+export type MusePenSample = SpatialStylusSample;
+
+export type SpatialPenInputProps = {
   enabled?: boolean;
-  onSample: (sample: MusePenSample) => void;
+  onSample: (sample: SpatialStylusSample) => void;
 };
 
-/**
- * Platform-neutral contract for the Logitech Muse stream exposed by
- * @reactvision/react-viro on visionOS.
- *
- * The Viro native layer owns GameController/AccessoryTrackingProvider.
- * This package only translates that stream into QuickDraw-friendly phases.
- */
+/** Backwards-compatible prop name. */
+export type MusePenInputProps = SpatialPenInputProps;
+
 export type MusePenInputHandle = {
   dispose(): void;
 };
