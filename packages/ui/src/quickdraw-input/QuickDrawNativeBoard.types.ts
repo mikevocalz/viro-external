@@ -68,16 +68,16 @@ export interface QuickDrawNativeBoardProps {
   /** Document, editor and input. Created outside React; survives remounts. */
   session: QuickDrawBoardSession;
   /**
-   * Draw the paper with the native renderer. Off by default until device
-   * parity with the WebView board is shown; `fallback` renders while off.
+   * Use native Viro rendering. Android uses the injected canvas renderer;
+   * other platforms use Viro geometry for pressure-ink strokes.
    * @default false
    */
   nativeBoard?: boolean;
-  /** The WebView board, shown while `nativeBoard` is off or the native renderer is unavailable or failed. */
-  fallback: React.ReactNode;
-  /** Required when `nativeBoard` is on. */
+  /** Optional compatibility fallback, shown only when nativeBoard is off. */
+  fallback?: React.ReactNode;
+  /** Optional Android canvas renderer. When absent, Viro geometry is used. */
   useRenderer?: UseBoardRenderer;
-  /** Required when `nativeBoard` is on. */
+  /** Optional Android canvas surface, paired with useRenderer. */
   surface?: QuickDrawBoardSurface;
   /** Paper width in metres. @default 1.2 */
   widthM?: number;
