@@ -27,8 +27,8 @@ export function inkShapeToViroVertices(
   const vertices: Array<[number, number]> = [];
 
   for (let i = 0; i + 1 < outline.length; i += 2) {
-    let px = shape.x + outline[i];
-    let py = shape.y + outline[i + 1];
+    let px = shape.x + outline[i]!;
+    let py = shape.y + outline[i + 1]!;
     if (angle) {
       const dx = px - cx;
       const dy = py - cy;

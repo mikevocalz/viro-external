@@ -54,7 +54,7 @@ export function QuickDrawNativeBoard(props: QuickDrawNativeBoardProps): React.Re
         <SpatialPenInput
           enabled
           onSample={(sample) => {
-            if (!session.disposed) session.input.handlePenSample(sample);
+            if (!session.isDisposed) session.input.handlePenSample(sample);
           }}
         />
       ) : null}
