@@ -1,5 +1,21 @@
 # viro-external — DECISIONS.md (workspace-level)
 
+## 2026-12-23 — Viro 3.6.0 fork and Expo SDK 59.0.7
+
+1. **`VIRO_REVISION`, `VIRO_SHA`, the checkout-viro ref and `VIRO_FORK_VERSIONS`
+   move to viro `3.6.0-moyo.0`** ([viro #101](https://github.com/mikevocalz/viro/pull/101)),
+   and `VIROCORE_SHA` to virocore `3.6.0-moyo.0`
+   ([virocore #135](https://github.com/mikevocalz/virocore/pull/135)): the
+   upstream ReactVision v3.5.1 and v3.6.0 merges.
+2. **The shared Viro peer range gains `>=3.6.0-moyo.0 <4.0.0`.** Semver accepts a
+   prerelease only when the range names one of the same `major.minor.patch`, so
+   `>=3.5.0-moyo.0` rejected the 3.6 fork. Nothing here needs a 3.6 API, so 3.5
+   stays supported.
+3. **Expo packages follow `expo@59.0.7`'s `bundledNativeModules.json`:** `expo`
+   59.0.7, `expo-modules-core` 59.0.6 and `@expo/config-plugins` 59.0.4. SDK 59 is
+   still npm's `next` tag. React 19.3.0 and React Native 0.89.1 are what 59.0.7
+   bundles, so they stay.
+
 ## 2026-11-28 — CI links Viro 3.3.0-moyo.1
 
 1. **`VIRO_REVISION`, `VIRO_SHA`, the checkout-viro ref and `VIRO_FORK_VERSIONS`

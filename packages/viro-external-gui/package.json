@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0 || >=3.6.0-moyo.0 <4.0.0",
     "@viro-external/core": "workspace:*",
     "@viro-external/ui": "workspace:*",
     "react": ">=19.3.0 <20.0.0",
@@ -23,7 +23,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0",
+    "@reactvision/react-viro": ">=3.5.0 <4.0.0 || >=3.5.0-moyo.0 <4.0.0 || >=3.6.0-moyo.0 <4.0.0",
     "@types/react": "19.3.4",
     "@viro-external/core": "workspace:*",
     "@viro-external/ui": "workspace:*",
