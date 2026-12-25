@@ -5,6 +5,15 @@ break the API, the scene wire format or the Lens host inputs; a patch bump
 never does. `api/specs.api.d.ts` and `api/specs-lens-core.api.d.ts` are the
 API of record for each release (see [doc/Release.md](./doc/Release.md)).
 
+## Unreleased
+
+### Added
+
+- xr-contract: `SpatialStylusSample`, `SpatialPenPhase` and
+  `SpatialPenInputProps`, one pen contract for Logitech Muse and Logitech
+  MX Ink. `MusePenSample` and `MusePenInputProps` are aliases of the new
+  types, and every field added to the sample is optional.
+
 ## 0.3.1 · 2026-12-16
 
 Paired with xr-contract 0.3.1 and the Viro 3.5.0 Moyo integration. Viro renders

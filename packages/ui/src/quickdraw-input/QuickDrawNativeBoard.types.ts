@@ -73,12 +73,22 @@ export interface QuickDrawNativeBoardProps {
    * @default false
    */
   nativeBoard?: boolean;
-  /** The WebView board, shown while `nativeBoard` is off or the native renderer is unavailable or failed. */
-  fallback: React.ReactNode;
-  /** Required when `nativeBoard` is on. */
+  /**
+   * The WebView board, shown while `nativeBoard` is off or the native renderer
+   * is missing, unavailable or failed. Without it, Viro geometry draws the
+   * pressure-ink strokes, and nothing else of the document.
+   */
+  fallback?: React.ReactNode;
+  /** The native canvas renderer (Android), paired with `surface`. */
   useRenderer?: UseBoardRenderer;
-  /** Required when `nativeBoard` is on. */
+  /** The canvas surface, paired with `useRenderer`. */
   surface?: QuickDrawBoardSurface;
+  /**
+   * Route the native Muse / MX Ink samples into the session. Turn it off in an
+   * app that already passes them to `session.input.handlePenSample`.
+   * @default true
+   */
+  spatialInput?: boolean;
   /** Paper width in metres. @default 1.2 */
   widthM?: number;
   /** Paper height in metres. @default 0.75 */

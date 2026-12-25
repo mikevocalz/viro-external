@@ -47,7 +47,7 @@ export interface BoardInputRouterOptions {
 }
 
 /**
- * One input path from Viro scene hits and the Muse pen to a QuickDraw board.
+ * One input path from Viro scene hits and the spatial pen to a QuickDraw board.
  *
  * It maps world hits to paper UV, owns pointer capture, and emits
  * {@linkcode QuickDrawPointerEvent}s to listeners. Each device has its own
