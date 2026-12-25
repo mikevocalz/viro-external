@@ -92,7 +92,7 @@ import { useWhiteboardRenderer } from "@viro-external/native-panels";
 What the component does:
 
 - Sends a full snapshot, then one coalesced diff per frame, with the headless board's camera and overlay (selection, laser, eraser trail).
-- Routes Viro controller rays and the Muse pen through the session's input router into the headless board.
+- Routes Viro controller rays and the Muse or MX Ink pen through the session's input router into the headless board.
 - Uses the ViroUI grab bar below the board. A nested board shares the parent card. Standalone drawing dimensions stay fixed for pen accuracy.
 - Shows `fallback` when the flag is off, or when the renderer reports `unavailable` or `failed`.
 

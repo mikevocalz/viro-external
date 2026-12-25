@@ -214,6 +214,31 @@ describe("board input router: Muse pen", () => {
     assert.deepEqual(events.map((e) => e.timestampMs), [10, 18, 26, 34], "uses the stream's monotonic clock");
   });
 
+  test("at the board, one press of a pen that reports its hand draws once", () => {
+    const { router, events } = setup();
+    const inRightHand = { handedness: "right" };
+    router.handleViroHover(true, at(0, 0), 1);
+    router.handlePenSample(pen("hover", [0, 0, 0.05], inRightHand));
+    router.handleViroClickState(1, at(0, 0), 1);
+    router.handlePenSample(pen("down", [0, 0, 0.005], inRightHand));
+    router.handleViroDrag(dragTo(at(0.1, 0), at(0, 0)), 1);
+    router.handlePenSample(pen("up", [0, 0, 0.005], inRightHand));
+    assert.deepEqual(events.map((e) => [e.source, e.phase]), [
+      ["controller", "hover"], ["controller", "leave"], ["pen", "hover"], ["pen", "down"], ["pen", "up"],
+    ]);
+  });
+
+  test("the pen leaves the other hand's ray, and its own ray away from the board, alone", () => {
+    const { router, events } = setup();
+    router.handlePenSample(pen("hover", [0, 0, 0.05], { handedness: "left" }));
+    router.handleViroClickState(1, at(0, 0), 1);
+    router.handleViroClickState(2, at(0, 0), 1);
+    router.handlePenSample(pen("hover", [0, 0, 1], { handedness: "left" }));
+    router.handleViroClickState(1, at(0, 0), 4);
+    router.handleViroClickState(2, at(0, 0), 4);
+    assert.deepEqual(events.filter((e) => e.source === "controller").map((e) => e.phase), ["down", "up", "down", "up"]);
+  });
+
   test("a press in the air does not draw; tracking loss cancels only the pen", () => {
     const { router, events } = setup();
     router.handlePenSample(pen("down", [0, 0, 0.2]));

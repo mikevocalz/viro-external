@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
-import { ViroMaterials, ViroNode, ViroPolygon, ViroQuad, ViroUI, ViroUICard } from "@reactvision/react-viro";
+import { ViroGeometry, ViroMaterials, ViroNode, ViroQuad, ViroUI, ViroUICard } from "@reactvision/react-viro";
 import { themeOf } from "@quickdrawjs/core";
 import type { StoreApi } from "zustand/vanilla";
 import type { BoardSurfaceGeometry } from "./board-geometry";
 import type { QuickDrawBoardSession } from "./QuickDrawBoardSession";
 import type { QuickDrawBoardSurface, QuickDrawNativeBoardProps, UseBoardRenderer } from "./QuickDrawNativeBoard.types";
-import { inkShapeToViroVertices } from "./quickdraw-viro-geometry";
+import { inkShapeToViroMesh } from "./quickdraw-viro-geometry";
 import { SpatialPenInput } from "../MusePenInput";
 import { useBoardPaperInput } from "./useBoardPaperInput";
 import { useMovableBoardPose } from "./useMovableBoardPose";
@@ -27,12 +27,13 @@ type RevisionState = { revision: number; bump: () => void };
 
 /**
  * The QuickDraw board as native Viro scene content. On Android the injected
- * native renderer draws the full document into a canvasSource material. On
- * platforms without that texture renderer, Viro polygon geometry renders
- * pressure-ink strokes directly; native mode never falls back to a WebView.
- * Muse and MX Ink reach the same session input router through SpatialPenInput.
+ * native renderer draws the full document into a canvasSource material. Muse
+ * and MX Ink reach the session's input router through SpatialPenInput.
  *
- * With nativeBoard off (the default), the optional fallback is rendered.
+ * With nativeBoard off (the default), or when the renderer is missing,
+ * unavailable or failed, `fallback` (the WebView board) renders instead.
+ * Without a fallback, Viro geometry draws the pressure-ink strokes, and only
+ * those: text, images, shapes and dashed lines stay in the document unseen.
  * The Store and its history live in the session, so remounting, resizing or
  * replacing the surface never loses the document.
  *
@@ -43,23 +44,21 @@ type RevisionState = { revision: number; bump: () => void };
  * ink palette when they want a themed paper surface.
  */
 export function QuickDrawNativeBoard(props: QuickDrawNativeBoardProps): React.ReactElement {
-  const { nativeBoard = false, fallback, useRenderer, surface, interactive = true, spatialInput = true, session } = props;
+  const { nativeBoard = false, fallback, useRenderer, surface } = props;
   if (!nativeBoard) return <>{fallback ?? null}</>;
-  const board = useRenderer && surface
-    ? <NativeBoardBody {...props} useRenderer={useRenderer} surface={surface} />
-    : <GeometryBoardScene {...props} />;
+  if (useRenderer && surface) return <NativeBoardBody {...props} useRenderer={useRenderer} surface={surface} />;
+  return <>{fallback ?? <GeometryBoardScene {...props} />}</>;
+}
+
+/** Feeds the session from the pen. Mounted only with a board that shows the session's own document. */
+function BoardPenInput({ session, enabled }: { session: QuickDrawBoardSession; enabled: boolean }): React.ReactElement {
   return (
-    <>
-      {spatialInput && interactive ? (
-        <SpatialPenInput
-          enabled
-          onSample={(sample) => {
-            if (!session.isDisposed) session.input.handlePenSample(sample);
-          }}
-        />
-      ) : null}
-      {board}
-    </>
+    <SpatialPenInput
+      enabled={enabled}
+      onSample={(sample) => {
+        if (!session.isDisposed) session.input.handlePenSample(sample);
+      }}
+    />
   );
 }
 
@@ -68,6 +67,7 @@ type BodyProps = QuickDrawNativeBoardProps & { useRenderer: UseBoardRenderer; su
 function NativeBoardBody(props: BodyProps): React.ReactElement {
   const {
     session,
+    fallback,
     useRenderer,
     surface,
     widthM = 1.2,
@@ -93,7 +93,9 @@ function NativeBoardBody(props: BodyProps): React.ReactElement {
     onError: (error) => onErrorRef.current?.(error),
   });
 
-  if (status.kind !== "ready") return <GeometryBoardScene {...props} />;
+  if (status.kind === "unavailable" || status.kind === "failed") {
+    return <>{fallback ?? <GeometryBoardScene {...props} />}</>;
+  }
   return (
     <BoardScene
       {...props}
@@ -109,7 +111,7 @@ function NativeBoardBody(props: BodyProps): React.ReactElement {
 type SceneProps = BodyProps & { widthM: number; heightM: number; cornerRadiusM: number; interactive: boolean };
 
 function BoardScene(props: SceneProps): React.ReactElement {
-  const { session, surface, widthM, heightM, cornerRadiusM, interactive, movable = true } = props;
+  const { session, surface, widthM, heightM, cornerRadiusM, interactive, movable = true, spatialInput = true } = props;
   const pose = useMovableBoardPose({
     router: session.input,
     position: props.position,
@@ -141,6 +143,7 @@ function BoardScene(props: SceneProps): React.ReactElement {
   const paper = <ViroQuad width={widthM} height={heightM} materials={[surface.materialName]} {...paperInput} />;
   return (
     <ViroNode ref={pose.node} onTransformUpdate={pose.refresh} position={pose.position} rotation={props.rotation} scale={props.scale}>
+      <BoardPenInput session={session} enabled={spatialInput && interactive} />
       {pose.nested ? paper : (
         <ViroUICard width={widthM} height={heightM} background={false} billboard={false}
           movable={movable} resizable={false} controlledPosition
@@ -152,7 +155,6 @@ function BoardScene(props: SceneProps): React.ReactElement {
   );
 }
 
-
 function GeometryBoardScene(props: QuickDrawNativeBoardProps): React.ReactElement {
   const {
     session,
@@ -162,6 +164,7 @@ function GeometryBoardScene(props: QuickDrawNativeBoardProps): React.ReactElemen
     backgroundColor = "#FFFFFF",
     interactive = true,
     movable = true,
+    spatialInput = true,
   } = props;
   assertLiveSession(session);
 
@@ -179,7 +182,7 @@ function GeometryBoardScene(props: QuickDrawNativeBoardProps): React.ReactElemen
 
   const paperMaterial = flatMaterial("quickDrawPaper", backgroundColor);
   const theme = themeOf("light");
-  const polygons = useMemo(() => session.store.shapes()
+  const strokes = useMemo(() => session.store.shapes()
     .filter((shape) => shape.type === "draw")
     .sort((a, b) => a.z - b.z)
     .map((shape) => {
@@ -187,12 +190,11 @@ function GeometryBoardScene(props: QuickDrawNativeBoardProps): React.ReactElemen
       const color = theme.colors[colorId]?.stroke ?? theme.colors.black.stroke;
       return {
         id: shape.id,
-        vertices: inkShapeToViroVertices(shape, session.boardWidth, session.boardHeight, widthM, heightM),
+        mesh: inkShapeToViroMesh(shape, session.boardWidth, session.boardHeight, widthM, heightM),
         material: flatMaterial("quickDrawInk", color),
         z: shape.z,
       };
-    })
-    .filter((shape) => shape.vertices.length >= 3),
+    }),
   [session.store, session.boardWidth, session.boardHeight, widthM, heightM, revision]);
 
   const pose = useMovableBoardPose({
@@ -223,13 +225,14 @@ function GeometryBoardScene(props: QuickDrawNativeBoardProps): React.ReactElemen
   const paper = (
     <>
       <ViroQuad width={widthM} height={heightM} materials={[paperMaterial]} {...paperInput} />
-      {polygons.map((shape) => (
-        <ViroPolygon
+      {strokes.map((shape) => shape.mesh && (
+        // The ink lies in front of the paper; rays have to reach the paper.
+        <ViroGeometry
           key={shape.id}
-          vertices={shape.vertices}
-          holes={[]}
+          {...shape.mesh}
           materials={[shape.material]}
           position={[0, 0, 0.001 + Math.max(0, shape.z) * 0.000001]}
+          ignoreEventHandling
         />
       ))}
     </>
@@ -237,6 +240,7 @@ function GeometryBoardScene(props: QuickDrawNativeBoardProps): React.ReactElemen
 
   return (
     <ViroNode ref={pose.node} onTransformUpdate={pose.refresh} position={pose.position} rotation={props.rotation} scale={props.scale}>
+      <BoardPenInput session={session} enabled={spatialInput && interactive} />
       {pose.nested ? paper : (
         <ViroUICard width={widthM} height={heightM} background={false} billboard={false}
           movable={movable} resizable={false} controlledPosition

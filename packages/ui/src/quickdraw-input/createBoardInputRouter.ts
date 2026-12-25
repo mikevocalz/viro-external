@@ -16,6 +16,9 @@ import type { BoardInputCancelReason, BoardInputRouter, BoardInputRouterOptions 
 const CLICK_DOWN = 1;
 const CLICK_UP = 2;
 const EYE_GAZE_SOURCE = 12;
+// The controller ray of each hand (ViroEventSource). The hand that holds an MX
+// Ink keeps its ray.
+const HAND_RAY_SOURCE = { left: 4, right: 1 } as const;
 
 type PointerState = {
   readonly pointerId: number;
@@ -55,6 +58,8 @@ export function createBoardInputRouter(options: BoardInputRouterOptions = {}): B
   let isEnabled = true;
   let isMoving = false;
   let isDisposed = false;
+  /** Ray source of the hand holding the pen, when the pen reports a hand. */
+  let penRaySource: number | undefined;
 
   const isLive = () => !isDisposed && isEnabled && !isMoving && geometry !== undefined && boardWorld !== undefined;
 
@@ -117,6 +122,18 @@ export function createBoardInputRouter(options: BoardInputRouterOptions = {}): B
 
   const viroKey = (source: number) => `viro:${source}`;
 
+  // One press of the pen's middle button is both ink and that hand's click. At
+  // the board the pen draws, so the ray of the same hand must not draw too.
+  const isPenRayAtBoard = (source: number) => {
+    const pen = pointers.get("pen:muse");
+    return source === penRaySource && pen !== undefined && (pen.isCaptured || pen.isHovering);
+  };
+
+  const cancelPenRay = () => {
+    const ray = penRaySource === undefined ? undefined : pointers.get(viroKey(penRaySource));
+    if (ray !== undefined) cancelState(ray, now());
+  };
+
   const router: BoardInputRouter = {
     get capturedCount() {
       let n = 0;
@@ -157,6 +174,7 @@ export function createBoardInputRouter(options: BoardInputRouterOptions = {}): B
       const state = pointerFor(viroKey(source), kind);
       const t = now();
       if (clickState === CLICK_DOWN) {
+        if (isPenRayAtBoard(source)) return;
         // An empty position is a background hit or a click Viro re-routed by
         // its grace window: it is not on the paper.
         if (state.isCaptured || !hasPoint(position)) return;
@@ -199,7 +217,7 @@ export function createBoardInputRouter(options: BoardInputRouterOptions = {}): B
       const kind = classify(source);
       if (kind === "ignore") return;
       const state = pointerFor(viroKey(source), kind);
-      if (state.isCaptured) return;
+      if (state.isCaptured || isPenRayAtBoard(source)) return;
       const t = now();
       const hit = isHovering && hasPoint(position) ? map(position) : undefined;
       if (hit !== undefined && hit.kind === "on-plane" && hit.isOnPaper) {
@@ -219,6 +237,8 @@ export function createBoardInputRouter(options: BoardInputRouterOptions = {}): B
         cancelState(state, t);
         return;
       }
+      const hand = sample.handedness;
+      penRaySource = hand === "left" || hand === "right" ? HAND_RAY_SOURCE[hand] : undefined;
       const projected = penProjection(sample.position);
       const pressure = penPressure(sample);
       switch (sample.phase) {
@@ -227,6 +247,7 @@ export function createBoardInputRouter(options: BoardInputRouterOptions = {}): B
           if (!projected.isOnPaper) return;
           state.isCaptured = true;
           state.isHovering = false;
+          cancelPenRay();
           emit(state, "down", clampedUv(projected.paperUv), t, pressure);
           return;
         }
@@ -246,6 +267,7 @@ export function createBoardInputRouter(options: BoardInputRouterOptions = {}): B
         case "hover": {
           if (state.isCaptured) return;
           if (projected !== undefined && projected.isOnPaper && projected.distanceM <= penHoverDistanceM) {
+            if (!state.isHovering) cancelPenRay();
             state.isHovering = true;
             emit(state, "hover", clampedUv(projected.paperUv), t);
           } else if (state.isHovering) {

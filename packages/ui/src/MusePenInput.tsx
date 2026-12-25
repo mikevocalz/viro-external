@@ -22,14 +22,12 @@ function toSpatialPenSample(
   sample: NativeSpatialStylusSample,
   previousPressed: boolean
 ): SpatialStylusSample {
-  const tipPressure = sample.tipPressure ?? sample.pressure ?? 0;
-  const buttonPressure = sample.buttonPressure ?? 0;
-  const tipPressed = !!sample.tipPressed || tipPressure > 0.01;
+  // Only the MX Ink reports a middle-button force, and it has no pressed flag.
   const pressed =
-    tipPressed ||
-    !!sample.primaryPressed ||
-    !!sample.secondaryPressed ||
-    buttonPressure > 0.01;
+    sample.tipPressed ||
+    sample.primaryPressed ||
+    sample.secondaryPressed ||
+    (sample.buttonPressure ?? 0) > 0.01;
 
   let phase: SpatialStylusSample["phase"];
   if (!sample.tracked || sample.active === false) {
@@ -44,21 +42,9 @@ function toSpatialPenSample(
     phase = "hover";
   }
 
-  const pressure = tipPressure > 0.01
-    ? tipPressure
-    : buttonPressure > 0.01
-      ? buttonPressure
-      : sample.pressure ?? 0;
-
   return {
     ...sample,
     phase,
-    tipPressed,
-    primaryPressed: !!sample.primaryPressed,
-    secondaryPressed: !!sample.secondaryPressed,
-    tipPressure,
-    buttonPressure,
-    pressure,
     timestamp: Date.now(),
     timestampMs: sample.poseTimestampMs ?? performance.now(),
   };
