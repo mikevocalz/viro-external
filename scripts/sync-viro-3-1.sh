@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Reproducible Viro 3.5.0 + ViroCore 3.5.0 source pair for Expo SDK 59.
+# Reproducible Viro 3.6.0 + ViroCore 3.6.0 source pair for Expo SDK 59.
 # Never reset local work, move an unrelated branch, or substitute a newer
 # native renderer without its matching React bridge and ABI verification.
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 PARENT="$(dirname "$ROOT")"
-readonly VIRO_SHA="c6068c77ecb260b996c8cdf3c6228f0a5d6dbc97"
-readonly VIROCORE_SHA="c2d44e1ad0df3f9fe8d60b5ec270fa0cfd890eed"
+readonly VIRO_SHA="b4e089f39b691db80c07b968199faf9df3229d9c"
+readonly VIROCORE_SHA="9bef388df4311a6d09c2aa7d848997d3bc8b4cbd"
 
 sync_repo() {
   local name="$1"
@@ -54,14 +54,14 @@ node - "$PARENT/viro/package.json" "$PARENT/virocore/VERSION" <<'NODE'
 const fs = require('node:fs');
 const viro = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const notes = fs.readFileSync(process.argv[3], 'utf8');
-if (viro.version !== '3.5.0-moyo.1') {
-  throw Error('Expected Viro 3.5.0 Moyo SDK 59 fork; found ' + viro.version);
+if (viro.version !== '3.6.0-moyo.0') {
+  throw Error('Expected Viro 3.6.0 Moyo SDK 59 fork; found ' + viro.version);
 }
 if (notes.trim() !== viro.version) {
   throw Error('ViroCore version does not match the bridge; stop before building.');
 }
 console.log('Verified Viro source: ' + viro.version + ' (Expo SDK 59 / RN 0.89 fork)');
-console.log('Verified ViroCore source: v3.5.0');
+console.log('Verified ViroCore source: v3.6.0');
 console.log('Source validation alone does not update AARs, Apple frameworks or web/WASM binaries.');
 NODE
 printf 'Viro revision: '; git -C "$PARENT/viro" rev-parse HEAD
