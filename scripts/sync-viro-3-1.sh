@@ -6,8 +6,8 @@ set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 PARENT="$(dirname "$ROOT")"
-readonly VIRO_SHA="b4e089f39b691db80c07b968199faf9df3229d9c"
-readonly VIROCORE_SHA="9bef388df4311a6d09c2aa7d848997d3bc8b4cbd"
+readonly VIRO_SHA="1af924794e76ea2f0503f2756e088b113d7dab44"
+readonly VIROCORE_SHA="badac538c4923fa5369b77904519af066d712f82"
 
 sync_repo() {
   local name="$1"
@@ -54,7 +54,7 @@ node - "$PARENT/viro/package.json" "$PARENT/virocore/VERSION" <<'NODE'
 const fs = require('node:fs');
 const viro = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const notes = fs.readFileSync(process.argv[3], 'utf8');
-if (viro.version !== '3.6.0-moyo.0') {
+if (viro.version !== '3.6.0') {
   throw Error('Expected Viro 3.6.0 Moyo SDK 59 fork; found ' + viro.version);
 }
 if (notes.trim() !== viro.version) {
