@@ -33,7 +33,7 @@ runs:
       uses: actions/checkout@v7
       with:
         repository: mikevocalz/viro
-        ref: b4e089f39b691db80c07b968199faf9df3229d9c
+        ref: 1af924794e76ea2f0503f2756e088b113d7dab44
         token: ${{ inputs.token }}
         path: .spatial-deps/viro
         persist-credentials: false
@@ -45,7 +45,7 @@ runs:
           exit 1
         fi
         mv .spatial-deps/viro ../viro
-        node -e "const p=require('../viro/package.json'); if (p.version !== '3.6.0-moyo.0') { throw Error('Expected Viro 3.6.0 fork, got '+p.version); } console.log('Viro '+p.version)"
+        node -e "const p=require('../viro/package.json'); if (p.version !== '3.6.0') { throw Error('Expected Viro 3.6.0 fork, got '+p.version); } console.log('Viro '+p.version)"
     # Viro stopped tracking dist/ (viro da1e7f8d). Without it, "types":
     # "dist/index.d.ts" resolves nowhere and TypeScript falls back to viro's
     # index.ts, typechecking the whole fork source under this repo's stricter
