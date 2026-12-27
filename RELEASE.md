@@ -9,7 +9,7 @@ The merge plan below records the original November release. The current 3.6 sour
 This is a workspace release; individual Viro External package versions keep their own numbering. The supported React-Viro peer range already includes stable 3.6.0. Keep the existing prerelease compatibility until the apps pinned to it migrate.
 
 1. Verify the [ViroCore 3.6.0 candidate](https://github.com/mikevocalz/virocore/pull/136) and [paired Viro release candidate](https://github.com/mikevocalz/viro/pull/103). Use a Viro commit that contains rebuilt Android and iOS libraries whose provenance names the exact 3.6.0 renderer source. Consume the corresponding paired artifact on visionOS; don't substitute an older checked-in framework.
-2. Move the three Viro pin readers together (the sync helper, checkout action and access probe), update the sync helper's ViroCore SHA, and register the new exact Viro version in the manifest check. This draft points at the reviewed source candidates for source checks only. Move all Viro pins to the commit that actually contains the rebuilt binaries before merging.
+2. Move the three Viro pin readers together (the sync helper, checkout action and access probe), update the sync helper's ViroCore SHA, and register the new exact Viro version in the manifest check. The pins now point to the Viro commit containing the rebuilt Android and iOS libraries from [paired workflow run 52012298935](https://github.com/mikevocalz/viro/actions/runs/52012298935). VisionOS uses the artifact from that same run.
 3. Run the trusted spatial validation and test a clean downstream install with the paired Viro package and the Viro External tarballs. Keep host, simulator and physical-device results separate. After approval, tag the coordinated release and attach the tested artifacts. Do not run the legacy release script below for this release: it targets older PR numbers.
 
 ## Packages and install specs
@@ -49,7 +49,7 @@ viro-external has no release branches. On `main`, every package except `@viro-ex
 
 Porting expo-pico's release-branch workflow here would give viro-external real `github:` specs. Nobody has done that.
 
-All packages that import Viro require version 3.5.0 or later within 3.x. The peer range includes the Moyo prerelease. CI checks out `mikevocalz/viro` at `1af924794e76ea2f0503f2756e088b113d7dab44` with `mikevocalz/virocore` pinned to `badac538c4923fa5369b77904519af066d712f82` in the source sync helper. Rebuild the matching native renderer and bridge before shipping. The web renderer requires `@reactvision/viro-web-renderer@^1.5.2`.
+All packages that import Viro require version 3.5.0 or later within 3.x. The peer range includes the Moyo prerelease. CI checks out `mikevocalz/viro` at `9c91ff4b963ae6d045c1cc3e0c1093fac796e5cd` with `mikevocalz/virocore` pinned to `badac538c4923fa5369b77904519af066d712f82` in the source sync helper. Keep the staged renderer and bridge together; verify a clean downstream install before shipping. The web renderer requires `@reactvision/viro-web-renderer@^1.5.2`.
 
 The 3.5 ViroUICard owns the bottom grab bar and four resize handles. Use the pinned Moyo fork for transparent faces, external textures, board pose tracking and snap-on-release. Its optional `background`, `onMoveStart`, `onMove`, `onMoveEnd` and `controlledPosition` props are outside the stock ReactVision scene validator schema. Card interaction tests run in the Viro fork.
 

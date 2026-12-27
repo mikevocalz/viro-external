@@ -33,7 +33,7 @@ runs:
       uses: actions/checkout@v7
       with:
         repository: mikevocalz/viro
-        ref: 1af924794e76ea2f0503f2756e088b113d7dab44
+        ref: 9c91ff4b963ae6d045c1cc3e0c1093fac796e5cd
         token: ${{ inputs.token }}
         path: .spatial-deps/viro
         persist-credentials: false
