@@ -1,5 +1,7 @@
 # Viro External
 
+Workspace release: 3.6.0. See the [paired release checklist](RELEASE.md#360-coordinated-release-candidate).
+
 ### Spatial workspaces, interactive panels, native media, and renderer integrations for Viro.
 
 Compose a three-panel workspace, add a curved inspector, connect a Rive artboard to a native host, or carry a video controller between views. Viro External separates reusable React composition from platform-owned windows, input, rendering, and GPU resources.
