@@ -89,8 +89,8 @@ void main() {
     mat3 T = J * W;
     mat3 cov2D3 = T * cov3D * transpose(T);
     mat2 cov2D = mat2(cov2D3[0].xy, cov2D3[1].xy);
-    cov2D[0][0] += 0.0003;   // NDC-scale low-pass AA
-    cov2D[1][1] += 0.0003;
+    cov2D[0][0] += 0.00000025;   // NDC-scale low-pass AA: ~0.55px sigma
+    cov2D[1][1] += 0.00000025;   // (0.3 px^2 variance at 2160px across NDC 2)
 
     float det = cov2D[0][0] * cov2D[1][1] - cov2D[0][1] * cov2D[1][0];
     if (det <= 0.0) {
